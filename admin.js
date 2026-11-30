@@ -3715,7 +3715,7 @@ ${itemLines}
     const base = waLinkFromPhone(o.customer && o.customer.phone);
     return `<div style="background:#fff3f3;border:1px solid #f3c9c9;border-radius:12px;padding:10px 12px;margin:10px 0;">
       <div style="font-weight:700;font-size:14px;">💸 Reembolso pendiente: ${formatPrice(r.monto)}</div>
-      <div class="meta">Faltó al armar: ${escapeHtml(falt.join(", "))}. ${o.source === "mercadopago" ? "Pagó con tarjeta: hazlo desde Mercado Pago." : "Pagó por transferencia."}</div>
+      <div class="meta">Faltó al armar: ${escapeHtml(falt.join(", "))}. ${o.source === "mercadopago" ? `Pagó con tarjeta: en Mercado Pago entra a Actividad, abre el pago${o.paymentId ? ` #${escapeHtml(String(o.paymentId))}` : ""}, toca "Devolver dinero" y haz una devolución parcial de ${formatPrice(r.monto)}.` : "Pagó por transferencia: pídele su CLABE y transfiérele."}</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         ${base ? `<a class="btn-secondary" style="text-decoration:none;" target="_blank" rel="noopener" href="${escapeHtml(`${base}?text=${encodeURIComponent(packWaText(o, falt, r.monto))}`)}">💬 Escribirle por WhatsApp</a>` : ""}
         <button type="button" class="btn-secondary" data-reembolsado="${o.id}">✅ Ya le reembolsé</button>
@@ -4146,6 +4146,7 @@ ${itemLines}
         (data.orders || []).forEach((u) => { const k = allOrders.findIndex((x) => x.id === u.id); if (k >= 0) allOrders[k] = u; });
         showToast("Reembolso marcado como hecho ✅");
         applyFilters();
+        renderHome();
       } catch (err) { alert(err.message); reemb.disabled = false; }
       return;
     }
@@ -4375,6 +4376,15 @@ ${itemLines}
     // la última ocupa todo el ancho para no estirar una tarjeta en 0 a su lado.
     const hot = cards.filter((c) => Number(c.n) > 0);
     if (hot.length % 2) hot[hot.length - 1].wide = true;
+    // Reembolsos que quedaron pendientes al armar pedidos: se ven aquí hasta
+    // que se marquen como hechos (antes solo salían dentro del pedido y,
+    // al enviarlo, se perdían de vista).
+    const refEl = document.getElementById("home-refunds");
+    if (refEl) {
+      const refs = allOrders.filter((o) => o.reembolso && o.reembolso.status === "pendiente");
+      refEl.style.display = refs.length ? "" : "none";
+      refEl.innerHTML = refs.length ? `<h2>💸 Reembolsos pendientes (${refs.length})</h2>${refs.map((o) => `<div style="margin-top:8px;"><b>${escapeHtml((o.customer && o.customer.name) || "Clienta")}</b> · pedido #${orderNumber(o)}${reembolsoHTML(o)}</div>`).join("")}` : "";
+    }
     todoEl.innerHTML = cards
       .map((c) => `<button type="button" class="todo-card ${c.n ? c.cls || "" : "zero"}${c.wide ? " wide" : ""}" data-home-go="${c.go}">
         <span class="n">${c.n}</span><span>${c.label}</span><span class="hint">${c.hint} ›</span></button>`)
