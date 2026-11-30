@@ -22,7 +22,8 @@
 //                      con el tipo de cambio + el tax (8.25% si no viene); el envío de la
 //                      tienda va como un renglón aparte. Items viejos con "precio" (MXN) siguen sirviendo.
 //                      Regresa la compra para mandarle el link)
-//   editar_compra     { id, tienda?, items, taxPct?, envioUSD?, cobro, cruce?, notaClienta?, fotos? }
+//   editar_compra     { id, tienda?, items, taxPct?, envioUSD?, cobro, cruce?, notaClienta?, fotos?, avisar? }
+//                     (avisar: false = guarda sin mandarle correo/WhatsApp a la clienta; igual en cancelar)
 //                     (corrige una cotización que todavía no se paga; si tenía cupón,
 //                      se recalcula el descuento)
 //   compra_comprada   { id, paquetes: [{ tienda, orden?, rastreo?, contenido }] }  (orden = número de orden de la tienda, solo para Mae)
@@ -334,7 +335,7 @@ exports.handler = async (event) => {
               await saveRecord("compra", extra);
               await mutateRecord("compra", rec.id, (c) => { if (c.ajustePago) { c.ajustePago.compraId = extra.id; c.ajustePago.folio = extra.folio; } return c; });
             }
-            await avisar(rec, `actualicé tu pedido ${rec.folio}`, `
+            if (b.avisar !== false) await avisar(rec, `actualicé tu pedido ${rec.folio}`, `
             <h2 style="margin:0 0 8px;font-size:20px;">Actualicé tu pedido</h2>
             <p style="font-size:14px;">${rec.cotizacion.items.map((x) => `${x.cantidad} × ${esc(x.nombre)}${x.tono ? ` · ${esc(x.tono)}` : ""}`).join("<br>")}</p>
             <p style="font-size:14px;">Total nuevo: <b>${formatPriceMXN(rec.cotizacion.total)}</b> · Ya pagaste: <b>${formatPriceMXN(pagado)}</b></p>
@@ -342,7 +343,7 @@ exports.handler = async (event) => {
             undefined, `actualicé tu pedido ${rec.folio}: total nuevo ${formatPriceMXN(rec.cotizacion.total)}${dif > 0 ? `, te falta pagar ${formatPriceMXN(dif)} en alpacca.mx > Dirección americana` : dif < 0 ? `, te reembolso ${formatPriceMXN(-dif)}` : ", no tienes que pagar nada más"}`).catch(() => {});
             return json(200, { compra: rec, diferencia: dif, extra });
           }
-          await avisar(rec, `actualicé tu cotización ${rec.folio}`, `
+          if (b.avisar !== false) await avisar(rec, `actualicé tu cotización ${rec.folio}`, `
             <h2 style="margin:0 0 8px;font-size:20px;">Actualicé tu cotización</h2>
             <p style="font-size:14px;">${rec.cotizacion.items.map((x) => `${x.cantidad} × ${esc(x.nombre)}${x.tono ? ` · ${esc(x.tono)}` : ""}`).join("<br>")}</p>
             <p style="font-size:14px;">Total a pagar: <b>${formatPriceMXN(rec.cotizacion.total)}</b></p>
@@ -863,7 +864,7 @@ exports.handler = async (event) => {
             p.status = "recibido"; p.envioId = null; return p;
           })));
         }
-        await avisar(rec, `${rec.folio} fue cancelado`, `<h2 style="margin:0 0 8px;font-size:20px;">${esc(rec.folio)} fue cancelado</h2>${motivo ? `<p style="font-size:14px;">${esc(motivo)}</p>` : ""}<p style="font-size:14px;">Si tienes dudas, escríbenos por WhatsApp.</p>`, null, `${rec.folio} fue cancelado${motivo ? `: ${motivo}` : ""}`);
+        if (b.avisar !== false) await avisar(rec, `${rec.folio} fue cancelado`, `<h2 style="margin:0 0 8px;font-size:20px;">${esc(rec.folio)} fue cancelado</h2>${motivo ? `<p style="font-size:14px;">${esc(motivo)}</p>` : ""}<p style="font-size:14px;">Si tienes dudas, escríbenos por WhatsApp.</p>`, null, `${rec.folio} fue cancelado${motivo ? `: ${motivo}` : ""}`);
         return json(200, { [kind]: rec });
       }
 

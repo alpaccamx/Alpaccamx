@@ -6962,7 +6962,8 @@ function guardarPdf(){
         ${(() => {
           // Al editar, un cruce puesto a mano (ej. 15% de las 6 piezas en un
           // "compra 3 y llévate 3") se queda; si no, se vuelve a calcular solo.
-          const manual = c && q.cruce > 0 && (q.cruceManual || q.cruce !== Math.ceil((Number(q.productos) || 0) * 0.15));
+          // Un cruce de 0 puesto a mano (los precios ya lo incluyen) también se queda.
+          const manual = c && (q.cruceManual || (q.cruce > 0 && q.cruce !== Math.ceil((Number(q.productos) || 0) * 0.15)));
           return `<label>Cruce 15% (${manual ? "lo pusiste a mano; bórralo para calcularlo solo" : "vacío = automático"})<input data-n="cruce" type="number" min="0" step="0.01" value="${manual ? q.cruce : ""}"></label>`;
         })()}
         <label>Nota para la clienta<input data-n="notaClienta" type="text" value="${escapeHtml((c && c.notaClienta) || "")}"></label>
