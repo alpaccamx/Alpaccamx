@@ -15,7 +15,7 @@
 
 const { getOrder, updateOrderFields } = require("./lib/blob-store.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
-const { avisarPedido, numeroPedido, fmtMXN, esc, conDetalle, WHATSAPP_MAE } = require("./lib/order-notify.js");
+const { avisarPedido, numeroPedido, fmtMXN, esc, conDetalle, WHATSAPP_MAE, avisarMae } = require("./lib/order-notify.js");
 const { applySheetStockDelta } = require("./lib/google-sheets.js");
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -125,6 +125,14 @@ exports.handler = async (event) => {
           ? `<p style="font-size:14px;margin:0;">${esc(comoReembolso)}; puede tardar unos días en verse en tu estado de cuenta.</p>`
           : `<p style="margin:0;"><a href="https://wa.me/${WHATSAPP_MAE}" style="display:inline-block;background:#25D366;color:#fff;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:999px;">💬 ${esc(comoReembolso)}</a></p>`,
       });
+
+      // Recordatorio a Mae: el reembolso lo hace ella (con tarjeta, desde
+      // Mercado Pago; la clienta no va a escribir porque se le dijo que le
+      // regresa solo a su tarjeta).
+      const quien = (order.customer && order.customer.name) || "la clienta";
+      await avisarMae(tarjeta
+        ? `reembolso pendiente de ${fmtMXN(reembolso)} a ${quien} (pedido ${n}). Pagó con tarjeta: hazlo tú en Mercado Pago > Actividad > pago ${order.paymentId || ""} > Devolver dinero (parcial). A ella se le dijo que le llega solo a su tarjeta. Luego toca "Ya le reembolsé" en el admin`
+        : `reembolso pendiente de ${fmtMXN(reembolso)} a ${quien} (pedido ${n}). Pagó por transferencia: te va a escribir con su cuenta. Luego toca "Ya le reembolsé" en el admin`);
 
       return json(200, { orders: [saved], reembolso, lista, stockAjustado });
     }
