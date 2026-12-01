@@ -311,17 +311,30 @@ async function appendStockProduct(fields) {
   };
   delete columnValues["-1"]; // columnas que no existen en esta pestaña -- se ignoran
 
-  const newRow = new Array(headers.length).fill("");
+  /* Se escribe en una fila exacta empezando en la columna A. Antes se usaba
+     ":append", pero Google adivina dónde empieza "la tabla" y, desde que
+     existe la columna "Precio antes", llegó a pegar productos corridos a
+     la derecha (SKU en la columna L), así que la página no los veía.
+     Si al final hay filas sin SKU ni datos del producto (como esas filas
+     corridas), se reutiliza la primera y se limpia completa. */
+  const core = [iSku, ...[PIEZAS_ALIASES, PRECIO_ALIASES, NOMBRE_ALIASES, MARCA_ALIASES, IMAGEN_ALIASES, DESCRIPCION_ALIASES]
+    .map((a) => findColumnIndex(headers, a))].filter((i) => i >= 0);
+  const vacia = (r) => core.every((i) => !String((r || [])[i] || "").trim());
+  let rowIndex = rows.length;
+  while (rowIndex > 1 && vacia(rows[rowIndex - 1])) rowIndex--;
+  const width = Math.max(headers.length, (rows[rowIndex] || []).length);
+
+  const newRow = new Array(width).fill("");
   for (const [index, value] of Object.entries(columnValues)) {
     newRow[Number(index)] = value;
   }
 
   try {
-    const range = `${tab}!A:Z`;
+    const range = `${tab}!A${rowIndex + 1}`;
     const res = await fetch(
-      `${SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(range)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+      `${SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
       {
-        method: "POST",
+        method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ values: [newRow] }),
       }
