@@ -11,7 +11,7 @@
 const { updateStockProductFields } = require("./lib/google-sheets.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 
-const EDITABLE_FIELDS = ["piezas", "precio", "precioTarjeta", "nombre", "marca", "imagen", "descripcion", "categoria", "peso", "imagenGeneral"];
+const EDITABLE_FIELDS = ["piezas", "precio", "precioTarjeta", "nombre", "marca", "imagen", "descripcion", "categoria", "peso", "imagenGeneral", "precioAntes"];
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
@@ -45,7 +45,12 @@ exports.handler = async (event) => {
   const fields = {};
   for (const key of EDITABLE_FIELDS) {
     if (body[key] === undefined || body[key] === null) continue;
-    if (key === "piezas" || key === "precio" || key === "precioTarjeta" || key === "peso") {
+    if (key === "precioAntes") {
+      // Precio de antes (tachado en la tienda). Vacío o 0 lo quita.
+      const num = body[key] === "" ? 0 : Number(body[key]);
+      if (Number.isNaN(num) || num < 0) return jsonResponse(400, { error: 'El campo "precioAntes" debe ser un número.' });
+      fields[key] = num > 0 ? num : "";
+    } else if (key === "piezas" || key === "precio" || key === "precioTarjeta" || key === "peso") {
       const num = Number(body[key]);
       if (Number.isNaN(num)) return jsonResponse(400, { error: `El campo "${key}" debe ser un número.` });
       if ((key === "piezas" || key === "precio") && num < 0) {

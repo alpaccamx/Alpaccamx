@@ -1608,6 +1608,8 @@ function csvToStockData(text) {
   const iPais = findCol(headers, ["país", "pais", "país (opcional)", "pais (opcional)", "country"]);
   // Foto de la tarjeta cuando hay varios tonos (antes de elegir uno).
   const iImagenGeneral = findCol(headers, ["imagen general", "foto general"]);
+  // Precio de antes: si es mayor que el precio, sale tachado junto al rebajado.
+  const iPrecioAntes = findCol(headers, ["precio antes", "precio anterior", "precio antes mxn"]);
   if (iSku < 0) return map;
 
   rows.slice(1).forEach((r) => {
@@ -1624,6 +1626,7 @@ function csvToStockData(text) {
         piezas,
         precioMXN,
         precioTarjetaMXN,
+        precioAntesMXN: parseFloat(normalizeMoneyCell(get(iPrecioAntes))) || 0,
         nombre: get(iNombre),
         marca: get(iMarca),
         imagen: get(iImagen),
@@ -1694,6 +1697,7 @@ function applyStockData() {
       if (entry.descripcion) clone.descripcion = entry.descripcion;
       clone.precio = entry.precioMXN || original.precio;
       clone.precioTarjeta = entry.precioTarjetaMXN || tarjetaAuto(clone.precio);
+      clone.precioAntes = entry.precioAntesMXN || 0;
       if (entry.pesoKg) clone.peso = entry.pesoKg;
       return;
     }
@@ -1708,6 +1712,7 @@ function applyStockData() {
       existingStockOnly.stockPiezas = stockPiezas;
       existingStockOnly.precio = entry.precioMXN || existingStockOnly.precio;
       existingStockOnly.precioTarjeta = entry.precioTarjetaMXN || tarjetaAuto(existingStockOnly.precio);
+      existingStockOnly.precioAntes = entry.precioAntesMXN || 0;
       if (entry.nombre) existingStockOnly.nombre = entry.nombre;
       if (entry.categoria) existingStockOnly.categoria = entry.categoria;
       if (entry.marca) existingStockOnly.marca = entry.marca;
@@ -1727,6 +1732,7 @@ function applyStockData() {
       marca: entry.marca || "",
       precio: entry.precioMXN,
       precioTarjeta: entry.precioTarjetaMXN || tarjetaAuto(entry.precioMXN),
+      precioAntes: entry.precioAntesMXN || 0,
       peso: entry.pesoKg,
       presentacion: "",
       imagen: entry.imagen,
@@ -1740,6 +1746,14 @@ function applyStockData() {
       stockPiezas,
     });
   });
+}
+
+/* Precio para mostrar: si el producto trae "precio antes" mayor (rebaja
+   de stock), el nuevo va en rojo y el de antes tachado al lado. */
+function precioConAntesHTML(p, antesCls = "text-xs") {
+  const antes = Number(p && p.precioAntes) || 0;
+  if (!(antes > (Number(p.precio) || 0))) return escapeHtml(formatPrice(p.precio));
+  return `<span class="text-red-700">${escapeHtml(formatPrice(p.precio))}</span> <span class="${antesCls} font-medium text-ink/60 line-through">${escapeHtml(formatPrice(antes))}</span>`;
 }
 
 /* Trae cuántas piezas de cada SKU en stock ya se vendieron (pagos ya
@@ -2434,7 +2448,7 @@ function productCardHTML(p, { rank } = {}) {
         ${presChipsHTML(p)}
         <div class="mt-auto pt-1.5">
           <div class="leading-tight tabular-nums">
-            <span data-card-price class="font-bold text-base text-ink block">${formatPrice(p.precio)}</span>
+            <span data-card-price class="font-bold text-base text-ink block">${precioConAntesHTML(p)}</span>
             <span data-card-unit>${boxUnitPriceHTML(p)}</span>
             <span data-card-tarjeta></span>
           </div>
@@ -2592,7 +2606,7 @@ function wireVariantSelectors(container) {
       addBtn.disabled = !variant.disponible;
 
       const priceEl = card.querySelector("[data-card-price]");
-      if (priceEl) priceEl.textContent = formatPrice(variant.precio);
+      if (priceEl) priceEl.innerHTML = precioConAntesHTML(variant);
 
       const unitEl = card.querySelector("[data-card-unit]");
       if (unitEl) unitEl.innerHTML = boxUnitPriceHTML(variant);
@@ -2849,7 +2863,7 @@ function renderProductSheet(p) {
             ${fam.variants.map((v) => `<option value="${escapeAttr(v.id)}"${v.id === p.id ? " selected" : ""}${v.disponible ? "" : " disabled"}>${escapeHtml(splitBaseName(v).shade || v.nombre)}${v.disponible ? (v.preorden ? " (preorden)" : "") : " (agotado)"}</option>`).join("")}
           </select></div>` : ""}
         <div class="tabular-nums leading-tight">
-          <p class="text-2xl font-bold text-ink">${formatPrice(p.precio)} <span class="text-sm font-medium text-ink/70">por transferencia</span></p>
+          <p class="text-2xl font-bold text-ink">${precioConAntesHTML(p, "text-base")} <span class="text-sm font-medium text-ink/70">por transferencia</span></p>
           ${p.precioTarjeta && p.precioTarjeta > p.precio + 0.5 ? `<p class="text-sm text-ink/70 mt-1">Con tarjeta: ${formatPrice(p.precioTarjeta)}</p>` : ""}
           ${boxUnitPriceHTML(p).replace("text-xs", "text-sm")}
         </div>
@@ -2882,7 +2896,7 @@ function renderProductSheet(p) {
     </div>
     <div data-sheet-stickybar aria-hidden="true" class="sm:hidden sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-cream/95 backdrop-blur border-t border-ink/10 flex items-center gap-3 transition duration-200 translate-y-full opacity-0 pointer-events-none">
       <div class="min-w-0 flex-1 leading-tight tabular-nums">
-        <p class="text-lg font-bold text-ink">${formatPrice(p.precio)}</p>
+        <p class="text-lg font-bold text-ink">${precioConAntesHTML(p, "text-sm")}</p>
         <p class="text-xs text-ink/70 truncate">${escapeHtml(p.nombre)}</p>
       </div>
       ${out
