@@ -65,6 +65,9 @@ const PESO_ALIASES = ["peso", "peso (kg)", "peso kg", "weight", "pesokg"];
 // la primera vez que se guarda una (ver ensureStockColumn).
 const IMAGEN_GENERAL_ALIASES = ["imagen general", "foto general"];
 const IMAGEN_GENERAL_HEADER = "Imagen general (opcional, URL)";
+// Precio de antes (tachado en la tienda, junto al precio rebajado).
+const PRECIO_ANTES_ALIASES = ["precio antes", "precio anterior", "precio antes mxn"];
+const PRECIO_ANTES_HEADER = "Precio antes (opcional, tachado)";
 
 let cachedToken = null; // { token, expiresAt } -- se reusa mientras no venza
 
@@ -426,6 +429,7 @@ async function updateStockProductFields(sku, fields) {
   const sheet = await readStockTab();
   if (!sheet) return { ok: false, error: "No se pudo conectar con tu Google Sheet (revisa la configuración de Google Sheets)." };
   if (fields.imagenGeneral) await ensureStockColumn(sheet, IMAGEN_GENERAL_ALIASES, IMAGEN_GENERAL_HEADER);
+  if (fields.precioAntes != null) await ensureStockColumn(sheet, PRECIO_ANTES_ALIASES, PRECIO_ANTES_HEADER);
   const { spreadsheetId, tab, token, headers, rows } = sheet;
 
   const iSku = findColumnIndex(headers, SKU_ALIASES);
@@ -445,6 +449,7 @@ async function updateStockProductFields(sku, fields) {
     categoria: findColumnIndex(headers, CATEGORIA_ALIASES),
     peso: findColumnIndex(headers, PESO_ALIASES),
     imagenGeneral: findColumnIndex(headers, IMAGEN_GENERAL_ALIASES),
+    precioAntes: findColumnIndex(headers, PRECIO_ANTES_ALIASES),
   };
 
   const currentRow = rows[rowIndex].slice();
