@@ -43,6 +43,7 @@ const {
 const { priceOrder, matchesClientTotals } = require("./lib/pricing.js");
 const { getCoupon, checkCoupon, discountFor, redeemCoupon } = require("./lib/coupons.js");
 const { verifyCustomerToken } = require("./lib/customer-auth.js");
+const { pendientesDeEnvio, ligarAlPendiente } = require("./lib/pendientes-envio.js");
 const { leerComprobantes } = require("./lib/comprobantes.js");
 const { notifySellerOrderCreated, notifyCustomerOrderPending } = require("./lib/whatsapp.js");
 const { getCustomerByPhone } = require("./lib/customer-store.js");
@@ -176,6 +177,16 @@ exports.handler = async (event) => {
     if (!pre.ok) return jsonResponse(409, { error: `${pre.error} Quítalo e intenta de nuevo.` });
   }
 
+  // "📦 Juntarlo con lo que ya tengo pendiente": solo si de verdad tiene
+  // algo pagado y sin enviar (si no, pagaría su envío normal).
+  let pendientesJunto = [];
+  if (customer && customer.juntarPendiente && !customer.entregaPersonal) {
+    pendientesJunto = await pendientesDeEnvio(customerEmail).catch(() => []);
+    if (!pendientesJunto.length) {
+      return jsonResponse(409, { error: "Ya no tienes pedidos pendientes de envío para juntar. Elige \"Envío a domicilio\" e intenta de nuevo." });
+    }
+  }
+
   let priced;
   try {
     priced = await priceOrder({
@@ -253,7 +264,9 @@ exports.handler = async (event) => {
       referencias: String((customer && customer.referencias) || ""),
       notes: String((customer && customer.notes) || ""),
       entregaPersonal: !!priced.entregaPersonal,
+      ...(priced.juntarPendiente ? { juntarPendiente: true } : {}),
     },
+    ...(priced.juntarPendiente ? { juntarCon: pendientesJunto.map(({ tipo, id, label }) => ({ tipo, id, label })) } : {}),
     // Todos los montos y el desglose de envío salen de priceOrder (ver
     // arriba): el navegador solo aporta nombre/marca para mostrar en
     // /admin.html, nunca precios ni totales.
@@ -330,6 +343,7 @@ exports.handler = async (event) => {
     return jsonResponse(500, { error: "No se pudo guardar el pedido." });
   }
   if (cupon) await redeemCoupon(cupon, customerEmail).catch((err) => console.error("No se pudo contar el uso del cupón:", err));
+  if (order.juntarCon) await ligarAlPendiente(order, pendientesJunto);
 
   // Avisos de "pedido nuevo, aún sin confirmar": al dueño y a la clienta.
   // Van DESPUÉS de que el pedido ya existe de verdad (preferencia de
