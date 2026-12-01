@@ -5423,7 +5423,7 @@ const precioEn9 = (x) => Math.ceil((x + 1) / 10) * 10 - 1;
 function cartReventa() {
   const cp = document.getElementById("customer-cp").value.trim();
   const r = calcReventa(Object.entries(cart), cartShippingEstimate(cp));
-  return { ...r, conNacional: r.conNacional || entregaPersonalActiva() };
+  return { ...r, conNacional: r.conNacional || entregaPersonalActiva() || juntarPendienteActivo() };
 }
 
 /* items: [[id, { product, qty }]], s: resultado de shippingEstimate (o
@@ -5573,6 +5573,37 @@ function entregaPersonalActiva() {
   return !!r && r.value === "personal";
 }
 
+/* "📦 Juntarlo con lo que ya tengo pendiente": solo aparece si la clienta
+   tiene algo pagado y sin enviar (pedido de la tienda, compra de personal
+   shopper o paquete del casillero). No paga envío nacional otra vez. */
+function juntarPendienteActivo() {
+  const r = document.querySelector('input[name="entrega-modo"]:checked');
+  return !!r && r.value === "juntar";
+}
+let pendientesCarga = null;
+function cargarPendientesEnvio() {
+  const token = typeof getCustomerToken === "function" ? getCustomerToken() : "";
+  const opcion = document.getElementById("entrega-juntar-opcion");
+  if (!opcion) return;
+  if (!token) { opcion.classList.add("hidden"); return; }
+  if (pendientesCarga) return;
+  pendientesCarga = fetch("/.netlify/functions/customer-pendientes", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : { pendientes: [] }))
+    .catch(() => ({ pendientes: [] }))
+    .then((data) => {
+      const lista = (data && data.pendientes) || [];
+      if (!lista.length) {
+        opcion.classList.add("hidden");
+        const r = opcion.querySelector("input");
+        if (r && r.checked) { r.checked = false; const env = document.querySelector('input[name="entrega-modo"][value="envio"]'); if (env) env.checked = true; aplicarModoEntrega(); }
+        return;
+      }
+      document.getElementById("entrega-juntar-lista").textContent = lista.map((p) => p.label).join(", ");
+      opcion.classList.remove("hidden");
+    })
+    .finally(() => { setTimeout(() => { pendientesCarga = null; }, 60000); });
+}
+
 const ENTREGA_PERSONAL_DIR = { "customer-street": "Entrega personal", "customer-colonia": "Ciudad Juárez", "customer-municipio": "Juárez", "customer-cp": "32000", "customer-estado": "Chihuahua" };
 function aplicarModoEntrega() {
   const personal = entregaPersonalActiva();
@@ -5591,7 +5622,7 @@ function aplicarModoEntrega() {
 /* Envío del carrito; con entrega personal en Juárez no lleva el nacional. */
 function cartShippingEstimate(cp) {
   const s = shippingEstimate(cartWeight(), cp, cartKoreaParcels());
-  if (!s || !entregaPersonalActiva()) return s;
+  if (!s || !(entregaPersonalActiva() || juntarPendienteActivo())) return s;
   const out = { ...s, totalMXN: s.totalMXN - s.nacionalMXN, totalMXNTarjeta: s.totalMXNTarjeta - s.nacionalMXNTarjeta, nacionalMXN: 0, nacionalMXNTarjeta: 0, hasNacional: false };
   return out.hasKorea || out.totalMXN > 0 ? out : null;
 }
@@ -5612,6 +5643,9 @@ function updateNacionalShippingUI() {
   const shipping = shippingEstimate(cartWeight(), cp, cartKoreaParcels());
   if (entregaPersonalActiva()) {
     label.textContent = "📍 Entrega personal en Ciudad Juárez";
+    amount.textContent = "Sin costo";
+  } else if (juntarPendienteActivo()) {
+    label.textContent = "📦 Va junto con lo que ya tienes pendiente";
     amount.textContent = "Sin costo";
   } else if (shipping && shipping.hasNacional) {
     label.textContent = cartJuarez() ? `🚚 Envío nacional a CP ${cp} (¿eres de Juárez? elige "Entrega personal" arriba y no pagas envío)` : `🚚 Envío nacional (estimado) a CP ${cp}`;
@@ -5779,6 +5813,7 @@ function renderGrandTotal() {
 }
 
 function renderCart() {
+  cargarPendientesEnvio();
   clearCartError("cart-error");
   const wrap = document.getElementById("cart-items");
   const emptyMsg = document.getElementById("cart-empty");
@@ -6233,6 +6268,7 @@ function getCustomerFields() {
     referencias: document.getElementById("customer-referencias").value.trim(),
     notes: document.getElementById("customer-notes").value.trim(),
     entregaPersonal: entregaPersonalActiva(),
+    ...(juntarPendienteActivo() ? { juntarPendiente: true } : {}),
   };
 }
 
@@ -7978,6 +8014,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("customer-cp").addEventListener("input", updateNacionalShippingUI);
   ["customer-municipio", "customer-estado"].forEach((id) => document.getElementById(id).addEventListener("change", updateNacionalShippingUI));
   document.querySelectorAll('input[name="entrega-modo"]').forEach((r) => r.addEventListener("change", aplicarModoEntrega));
+  cargarPendientesEnvio();
   document.getElementById("quote-success-close").addEventListener("click", closeQuoteSuccess);
 
   document.getElementById("quiz-retake").addEventListener("click", () => {

@@ -988,6 +988,10 @@
           <input type="radio" name="entrega-modo" value="personal" class="mt-0.5 w-5 h-5 shrink-0 accent-rose-deep" />
           <span><b>📍 Entrega personal en Ciudad Juárez</b><span class="block text-xs text-ink/75">Sin costo de envío y sin llenar dirección. Te escribo para ponernos de acuerdo.</span></span>
         </label>
+        <label id="entrega-juntar-opcion" class="hidden flex items-start gap-2 rounded-xl border-2 border-ink/15 bg-white/70 px-3 py-2.5 text-sm text-ink cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/20">
+          <input type="radio" name="entrega-modo" value="juntar" class="mt-0.5 w-5 h-5 shrink-0 accent-rose-deep" />
+          <span><b>📦 Juntarlo con lo que ya tengo pendiente</b><span class="block text-xs text-ink/75">Va en la misma caja que <span id="entrega-juntar-lista"></span>, así que no pagas envío otra vez. Al armar tu caja se cobra la consolidación ($100) y, si pasa de 5 kg, la diferencia de envío.</span></span>
+        </label>
       </fieldset>
       <p data-dir-envio class="text-xs font-semibold text-ink/75 pt-3">📦 Datos de envío (para tu guía de paquetería)</p>
       <div id="cart-saved-addr" class="hidden" data-dir-envio></div>

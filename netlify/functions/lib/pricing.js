@@ -543,13 +543,18 @@ async function priceOrder({ source, items, customer, soldMap, sinMinimo = false,
 
   const cp = String((customer && customer.cp) || "");
   const entregaPersonal = !!(customer && customer.entregaPersonal) && isJuarezAddress(customer);
+  // "Juntarlo con lo que ya tengo pendiente": va en la misma caja que algo
+  // que la clienta ya pagó y no se ha enviado, así que no paga envío
+  // nacional otra vez. create-order.js revisa que de verdad tenga algo
+  // pendiente antes de aceptarlo.
+  const juntarPendiente = !entregaPersonal && !!(customer && customer.juntarPendiente);
   let shipping = null;
   if (weight > 0) {
     shipping = shippingEstimate(state, weight, cp, koreaParcels, koreaPorKgMXN);
     if (!shipping && !entregaPersonal) {
       return { ok: false, status: 400, error: "No pudimos calcular el envío para tu código postal. Revisa que esté bien escrito." };
     }
-    if (shipping && entregaPersonal) {
+    if (shipping && (entregaPersonal || juntarPendiente)) {
       shipping = {
         ...shipping,
         totalMXN: shipping.totalMXN - shipping.nacionalMXN,
@@ -571,6 +576,7 @@ async function priceOrder({ source, items, customer, soldMap, sinMinimo = false,
     shippingMXNBase: round2(shippingMXNBase),
     grandTotal: round2(subtotal + shippingMXN),
     entregaPersonal,
+    juntarPendiente,
     exchangeRate: state.settings.exchangeRate || 0,
     shippingKoreaMXN: shipping ? shipping.coreaMXN : 0,
     shippingNacionalMXN: shipping ? shipping.nacionalMXN : 0,
