@@ -29,14 +29,18 @@ async function pendientesDeEnvio(email) {
     .filter((o) => pedidoSinEnviar(o) && (String(o.customerEmail || "").toLowerCase() === me || (phone && digits(o.customer && o.customer.phone) === phone)))
     .forEach((o) => out.push({ tipo: "pedido", id: o.id, label: `Pedido #${corto(o.id)}` }));
 
-  const compras = await listRecords("compra", { email: me }).catch(() => []);
+  // Compras y paquetes por su correo o por su teléfono: hay clientas con
+  // dos cuentas (p. ej. Hotmail y Gmail) y su paquete quedó en la otra.
+  const esSuyo = (r) => String(r.email || "").toLowerCase() === me || (phone && digits(r.phone) === phone);
+
+  const compras = await listRecords("compra").catch(() => []);
   compras
-    .filter((c) => c.status === "pagado" && c.pago && c.pago.status === "pagado")
+    .filter((c) => esSuyo(c) && c.status === "pagado" && c.pago && c.pago.status === "pagado")
     .forEach((c) => out.push({ tipo: "compra", id: c.id, label: `Compra ${c.folio}${c.tienda ? ` (${c.tienda})` : ""}` }));
 
-  const paquetes = await listRecords("paquete", { email: me }).catch(() => []);
+  const paquetes = await listRecords("paquete").catch(() => []);
   paquetes
-    .filter((p) => ["registrado", "recibido", "en_envio"].includes(p.status))
+    .filter((p) => esSuyo(p) && ["registrado", "recibido", "en_envio"].includes(p.status))
     .forEach((p) => out.push({ tipo: "paquete", id: p.id, label: `Paquete${p.tienda ? ` de ${p.tienda}` : ""}${p.folio ? ` ${p.folio}` : ""}` }));
 
   return out;
