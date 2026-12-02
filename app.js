@@ -5595,10 +5595,16 @@ function juntarPendienteActivo() {
   return !!r && r.value === "juntar";
 }
 let pendientesCarga = null;
+// Botón "Inicia sesión" del aviso de juntar pedidos (el CSP no permite onclick).
+document.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest("[data-juntar-login]")) openAccountPanelDefault();
+});
 function cargarPendientesEnvio() {
   const token = typeof getCustomerToken === "function" ? getCustomerToken() : "";
   const opcion = document.getElementById("entrega-juntar-opcion");
   if (!opcion) return;
+  const aviso = document.getElementById("entrega-juntar-login");
+  if (aviso) aviso.classList.toggle("hidden", !!token);
   if (!token) { opcion.classList.add("hidden"); return; }
   if (pendientesCarga) return;
   pendientesCarga = fetch("/.netlify/functions/customer-pendientes", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
@@ -6796,6 +6802,10 @@ function setCustomerToken(token) {
   misDirecciones = null;
   if (typeof swmOnAuthChange === "function") swmOnAuthChange();
   if (typeof preventaOnAuthChange === "function") preventaOnAuthChange();
+  // Si inició sesión con el carrito abierto, que aparezca "Juntarlo con lo
+  // que ya tengo pendiente" sin recargar.
+  pendientesCarga = null;
+  cargarPendientesEnvio();
 }
 function clearCustomerToken() {
   localStorage.removeItem(CUSTOMER_TOKEN_KEY);
