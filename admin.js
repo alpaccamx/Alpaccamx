@@ -6672,7 +6672,7 @@ function guardarPdf(){
     if (swmCompacto) return "";
     const wa = waLinkFromPhone(r.phone);
     const cas = r.email && swmData.casilleros && swmData.casilleros[r.email];
-    return `${cas ? `<b>${escapeHtml(cas)}</b> · ` : ""}${escapeHtml(r.name || r.email)} · ${escapeHtml(r.email)}${r.phone ? ` · ${escapeHtml(r.phone)}` : ""}${wa ? ` · <a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}`;
+    return `${cas ? `<b>${escapeHtml(cas)}</b> · ` : ""}${escapeHtml(r.name || r.email)} · ${escapeHtml(r.email)}${r.phone ? ` · ${escapeHtml(r.phone)}` : ""}${wa ? ` · <a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${r.email ? ` · <button type="button" class="btn-secondary" data-swm-editar-clienta="${escapeHtml(r.email)}" data-nombre="${escapeHtml(r.name || "")}" data-tel="${escapeHtml(r.phone || "")}" style="padding:2px 8px;font-size:12px;">✏️ Editar datos</button>` : ""}`;
   }
   const swmPillA = (t, cls = "") => `<span class="swm-pill ${cls}">${t}</span>`;
   const swmCancelBtn = (kind, r) => (["cancelado", "entregado", "comprado", "en_mexico", "enviado"].includes(r.status) || r.enMexicoAt ? "" : `<button type="button" class="btn-secondary" data-swm-cancel="${kind}:${escapeHtml(r.id)}" style="padding:6px 12px;font-size:13px;">Cancelar</button>`);
@@ -7638,6 +7638,19 @@ function guardarPdf(){
     }
     const file = t.closest("[data-swm-file]");
     if (file) { e.preventDefault(); swmOpenFile(file.dataset.swmFile); return; }
+    const ec = t.closest("[data-swm-editar-clienta]");
+    if (ec) {
+      const nombre = prompt("Nombre de la clienta:", ec.dataset.nombre || "");
+      if (nombre == null) return;
+      const tel = prompt("WhatsApp de la clienta (10 dígitos). Se cambia en su cuenta y en todos sus paquetes, compras y envíos:", ec.dataset.tel || "");
+      if (tel == null) return;
+      const body = { accion: "editar_clienta", email: ec.dataset.swmEditarClienta };
+      if (nombre.trim() && nombre.trim() !== (ec.dataset.nombre || "")) body.name = nombre.trim();
+      if (tel.trim() && tel.replace(/\D/g, "") !== (ec.dataset.tel || "").replace(/\D/g, "")) body.phone = tel.trim();
+      if (!body.name && !body.phone) return;
+      swmAct(body, ec);
+      return;
+    }
     const pc = t.closest("[data-swm-pedir-correccion]");
     if (pc) {
       const motivo = prompt("¿Qué tiene que corregir? (se lo mandamos por correo)", "El valor que registraste no coincide con lo que trae el paquete.");

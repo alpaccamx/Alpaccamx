@@ -47,13 +47,16 @@
 //   notas             { kind, id, notaClienta?, notaPrivada? }
 //   pedir_correccion  { id, motivo }  (la clienta debe corregir lo que declaró; no puede pedir envío hasta hacerlo)
 //   quitar_correccion { id }          (ya está bien / ya lo revisaste)
+//   editar_clienta    { email, name?, phone? }  (Mae corrige los datos de la clienta: su cuenta y
+//                     todos sus paquetes, compras y envíos, para que los avisos le lleguen; no le avisa)
 
 const { randomUUID } = require("crypto");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const { detectFileType } = require("./lib/file-signature.js");
 const { nextFolio, saveRecord, getRecord, listRecords, mutateRecord, saveFile, getFile, emailDeCasillero, todosLosCasilleros } = require("./lib/swm-store.js");
 const { pesoCobrable, crucePorComision, CARGO_SIN_REGISTRO, DIAS_SIN_DUENA, SEPARAR, COMISION_PCT, LEALTAD_PCT } = require("./lib/swm-pricing.js");
-const { getCustomerByEmail, searchCustomers } = require("./lib/customer-store.js");
+const { getCustomerByEmail, searchCustomers, updateCustomerFields } = require("./lib/customer-store.js");
+const { phone10 } = require("./lib/phone.js");
 const { getCoupon, discountFor } = require("./lib/coupons.js");
 const { ponerCruceAnticipado, valorEnPesos } = require("./lib/swm-core.js");
 const { ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, cotizacionSugerida, cotizarEnvio, despacharConGuia, envioAutomatico, aplicarPago, avisar, formatPriceMXN, tiposDeCambio, lealtadDe } = require("./lib/swm-core.js");
@@ -884,6 +887,38 @@ exports.handler = async (event) => {
           <p style="font-size:14px;">Entra a tu casillero y corrige tus datos ahí mismo. Hasta que lo corrijas no podrás pedir el envío de este paquete.</p>`, null,
           `necesito que corrijas los datos de tu paquete ${rec.folio}: ${motivo}`);
         return json(200, { paquete: rec });
+      }
+
+      case "editar_clienta": {
+        const email = String(b.email || "").trim().toLowerCase();
+        if (!email) return json(400, { error: "Falta el correo de la clienta." });
+        const patch = {};
+        if (b.name != null) {
+          const name = clip(b.name, 120);
+          if (!name) return json(400, { error: "El nombre no puede quedar vacío." });
+          patch.name = name;
+        }
+        if (b.phone != null) {
+          const phone = phone10(b.phone);
+          if (phone.length !== 10) return json(400, { error: "El teléfono debe tener 10 dígitos." });
+          patch.phone = phone;
+        }
+        if (!Object.keys(patch).length) return json(400, { error: "No hay nada que cambiar." });
+        const cuenta = await getCustomerByEmail(email);
+        if (cuenta) await updateCustomerFields(email, patch);
+        // Cada paquete, compra y envío guarda su propia copia del nombre y
+        // el teléfono (de ahí salen los avisos), así que se cambian todos.
+        let actualizados = 0;
+        for (const kind of KINDS) {
+          const recs = await listRecords(kind, { email });
+          for (const r of recs) {
+            if (Object.keys(patch).every((k) => r[k] === patch[k])) continue;
+            await mutateRecord(kind, r.id, (x) => { Object.assign(x, patch); push(x, "datos_clienta_editados"); return x; });
+            actualizados++;
+          }
+        }
+        if (!cuenta && !actualizados) return json(404, { error: "No encontré a esa clienta." });
+        return json(200, { ok: true, cuenta: Boolean(cuenta), actualizados });
       }
 
       case "quitar_correccion": {
