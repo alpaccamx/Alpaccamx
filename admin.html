@@ -514,6 +514,14 @@
   .pack-step b { min-width: 18px; text-align: center; font-size: 17px; }
   .pack-cero { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; padding: 4px 16px; }
   .pack-cero input { width: 20px; height: 20px; flex: none; }
+  .pack-envio { margin: 14px 2px 6px; background: #fdf6f9; border: 2px solid #f0d5e0; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  .pack-envio .pe-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 480px) { .pack-envio .pe-row { grid-template-columns: repeat(2, 1fr); } }
+  .pack-envio .pe-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: #6b4252; }
+  .pack-envio .pe-f input { padding: 10px; border: 1px solid #e3cfd8; border-radius: 10px; font-size: 16px; width: 100%; box-sizing: border-box; }
+  .pack-envio .pe-monto input { font-size: 20px; font-weight: 800; color: #b3123f; }
+  .pack-envio .pe-des { background: #fff; border-radius: 10px; padding: 8px 10px; line-height: 1.55; }
+  .pack-envio .pe-hecho { background: #fff8ea; border: 1px solid #f6dcbd; border-radius: 10px; padding: 6px 10px; }
   .pack-foot { border-top: 1px solid #f0e6ec; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
   .pack-foot .btn-primary, .pack-foot .btn-secondary { width: 100%; padding: 14px; font-size: 16px; }
   .pack-back { background: none; border: none; color: #6b6370; text-decoration: underline; cursor: pointer; font-size: 14px; }
