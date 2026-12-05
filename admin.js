@@ -1435,7 +1435,7 @@
     if (debe > 0.5 || extras.length) {
       const fila = (p) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:14px;"><button type="button" data-view-proof="${escapeHtml(o.id)}" data-view-proof-extra="${p.n}" style="font-weight:700;color:#0b6bc2;background:none;border:none;padding:0;cursor:pointer;">📎 Comprobante de la diferencia${extras.length > 1 ? ` ${p.n + 1}` : ""}</button><span class="meta">${formatPrice(p.monto)} · ${new Date(p.at).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · ${{ revision: "🔎 por revisar", aprobado: "✅ aprobado", rechazado: "❌ rechazado" }[p.status] || p.status}</span></div>`;
       html += `<div style="background:${debe > 0.5 ? "#fff8ea" : "#f1faf4"};border:1px solid ${debe > 0.5 ? "#f6dcbd" : "#cfe9d9"};border-radius:12px;padding:10px 12px;margin:10px 0;">
-        <div style="font-weight:700;font-size:14px;">${debe > 0.5 ? `💳 Le falta pagar ${formatPrice(debe)} de diferencia` : "✅ Diferencia pagada"}</div>
+        <div style="font-weight:700;font-size:14px;">${debe > 0.5 ? `💳 Le falta pagar ${formatPrice(debe)} de ${o.cargoEnvio ? "envío de la caja" : "diferencia"}` : "✅ Diferencia pagada"}</div>
         ${debe > 0.5 ? `<div class="meta">Pagó ${formatPrice(pagado)} y el total nuevo es ${formatPrice(o.grandTotal)}. Ella puede subir su comprobante en Mis pedidos.</div>` : ""}
         ${extras.map(fila).join("")}
         ${debe > 0.5 ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
@@ -3891,6 +3891,7 @@ ${itemLines}
             <span class="pack-check">${ok ? "✓" : r.qty > 1 ? `${r.n}/${r.qty}` : ""}</span>
           </div>`;
         }).join("")}
+        ${packEnvioHTML()}
       </div>
       <div class="pack-foot">
         ${completo
@@ -3921,6 +3922,7 @@ ${itemLines}
               <span class="pack-check">${ok ? "✓" : it.qty > 1 ? `${n}/${it.qty}` : ""}</span>
             </div>`;
           }).join("")}`).join("")}
+        ${packEnvioHTML()}
       </div>
       <div class="pack-foot">
         ${completo
@@ -3930,6 +3932,108 @@ ${itemLines}
       </div>
     </div>`;
   }
+
+  /* ---------- 🚚 Cobro de envío de la caja (al final del checklist):
+     pones peso y medidas, se calcula solo con la tabla de envío nacional
+     (menos lo que ya pagó de envío + consolidación si van varios) y puedes
+     cambiar el monto antes de cobrárselo. Ver cotizarCaja/cobrarCaja en
+     admin-pack-order.js. ---------- */
+  function packEnvioState() {
+    if (pack.envio) return pack.envio;
+    const conCargo = packOrders().find((o) => o.cargoEnvio);
+    const c = (conCargo && conCargo.cargoEnvio) || {};
+    pack.envio = { kg: c.kg || "", alto: (c.medidas || [])[0] || "", ancho: (c.medidas || [])[1] || "", largo: (c.medidas || [])[2] || "", monto: c.monto != null ? String(c.monto) : "", manual: !!c.monto, q: null, err: "", busy: false };
+    return pack.envio;
+  }
+
+  function packEnvioHTML() {
+    if (!pack || pack.paso !== "lista") return "";
+    const orders = packOrders();
+    if (!orders.length) return "";
+    if ((pack.paqs || []).length) return `<div class="pack-envio"><b>🚚 Envío de la caja</b><div class="meta">Esta caja lleva paquetes de su casillero: el envío se cobra en “Por mandar”, en el formulario de la guía (ahí pones el peso y puedes cambiar el monto).</div></div>`;
+    const s = packEnvioState();
+    const cargo = (orders.find((o) => o.cargoEnvio) || {}).cargoEnvio;
+    const principal = orders.find((o) => o.cargoEnvio) || orders[0];
+    const debe = principal ? Math.round(((Number(principal.grandTotal) || 0) - (principal.montoPagado != null ? Number(principal.montoPagado) : Number(principal.grandTotal) || 0)) * 100) / 100 : 0;
+    const inp = (k, l, v, ph) => `<label class="pe-f">${l}<input data-pe="${k}" type="text" inputmode="decimal" value="${escapeHtml(String(v || ""))}" placeholder="${ph}"></label>`;
+    const q = s.q;
+    const montoNum = Math.ceil(Number(String(s.monto).replace(/[^0-9.]/g, "")) || 0);
+    const desglose = q ? `<div class="pe-des">
+        <div>Peso cobrable: <b>${q.kg} kg</b>${q.kgVol > q.kgReal ? ` <span class="meta">(volumétrico ${q.kgVol} kg; real ${q.kgReal} kg)</span>` : ""} · CP ${escapeHtml(q.cp)}</div>
+        <div>Envío de la caja según tu tabla: <b>${formatPrice(q.costo)}</b></div>
+        <div>Ya pagó de envío en ${q.pedidos === 1 ? "su pedido" : `sus ${q.pedidos} pedidos`}: <b>−${formatPrice(q.pagado)}</b></div>
+        ${q.consolidacion ? `<div>Consolidación (${q.pedidos} pedidos en una caja): <b>+${formatPrice(q.consolidacion)}</b></div>` : ""}
+        <div style="margin-top:4px;">Sugerido: <b>${formatPrice(q.sugerido)}</b>${q.sugerido === 0 ? " · no hay que cobrarle nada 🎉" : ""}</div>
+      </div>` : "";
+    return `<div class="pack-envio">
+      <b>🚚 Cobro de envío de la caja</b>
+      <div class="meta">Pesa y mide la caja ya cerrada. Se calcula solo; si quieres otro monto, cámbialo abajo.</div>
+      ${cargo ? `<div class="pe-hecho">${debe > 0.5 ? `💳 Ya le cobraste <b>${formatPrice(cargo.monto)}</b> el ${new Date(cargo.at).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · esperando su pago` : `✅ Ya pagó el cobro de envío de <b>${formatPrice(cargo.monto)}</b>`}</div>` : ""}
+      <div class="pe-row">${inp("kg", "Peso (kg)", s.kg, "6.2")}${inp("largo", "Largo (cm)", s.largo, "40")}${inp("ancho", "Ancho (cm)", s.ancho, "30")}${inp("alto", "Alto (cm)", s.alto, "25")}</div>
+      <button type="button" class="btn-secondary" data-pe-calc ${s.busy ? "disabled" : ""}>${s.busy ? "Calculando…" : "🧮 Calcular cobro"}</button>
+      ${s.err ? `<div style="color:#b33660;font-size:13px;">${escapeHtml(s.err)}</div>` : ""}
+      ${desglose}
+      ${q || cargo ? `<label class="pe-f pe-monto">Cobrarle de envío (MXN)${s.manual && q && montoNum !== Math.ceil(q.sugerido) ? ` <span class="meta">✏️ cambiado a mano · sugerido ${formatPrice(q.sugerido)} <button type="button" class="link-btn" data-pe-auto style="background:none;border:0;padding:0;color:#a33a63;text-decoration:underline;cursor:pointer;">usar sugerido</button></span>` : ""}<input data-pe="monto" type="text" inputmode="numeric" value="${escapeHtml(String(s.monto))}"></label>
+        <label class="swm-check" style="font-size:13px;"><input type="checkbox" data-pe-avisar checked> Avisarle por correo y WhatsApp</label>
+        <button type="button" class="btn-primary" data-pe-cobrar ${montoNum > 0 && !(cargo && montoNum === cargo.monto) ? "" : "disabled"}>💳 ${cargo ? "Cambiar el cobro a" : "Cobrarle"} ${formatPrice(montoNum)}</button>
+        ${cargo && debe > 0.5 ? `<button type="button" class="btn-link" data-pe-quitar style="font-size:13px;">Quitar el cobro de envío</button>` : ""}
+        <div class="meta">Se suma a su pedido #${escapeHtml(orderNumber(principal))}: le sale “Te falta pagar” en Mis pedidos y sube su comprobante. Haz la guía cuando te pague.</div>` : ""}
+    </div>`;
+  }
+
+  async function packEnvioCalc() {
+    const s = packEnvioState();
+    const num = (v) => Number(String(v || "").replace(",", ".").replace(/[^0-9.]/g, "")) || 0;
+    s.err = ""; s.busy = true; packRender();
+    try {
+      const res = await fetch("/.netlify/functions/admin-pack-order", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+        body: JSON.stringify({ cotizarEnvio: { orderIds: pack.ids, kg: num(s.kg), alto: num(s.alto), ancho: num(s.ancho), largo: num(s.largo) } }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "No se pudo calcular.");
+      s.q = data; s.stale = false;
+      if (!s.manual || s.monto === "") { s.monto = String(Math.ceil(data.sugerido)); s.manual = false; }
+    } catch (err) { s.err = err.message; }
+    s.busy = false;
+    packRender();
+  }
+
+  async function packEnvioCobrar(quitar = false) {
+    const s = packEnvioState();
+    const num = (v) => Number(String(v || "").replace(",", ".").replace(/[^0-9.]/g, "")) || 0;
+    if (!quitar && s.stale) { alert("Cambiaste el peso o las medidas: toca “🧮 Calcular cobro” otra vez."); return; }
+    const monto = quitar ? 0 : Math.ceil(num(s.monto));
+    const avisar = !!(document.querySelector("[data-pe-avisar]") || {}).checked;
+    if (!quitar && !confirm(`¿Cobrarle ${formatPrice(monto)} de envío${avisar ? " y avisarle por correo y WhatsApp" : " (sin avisarle)"}?`)) return;
+    if (quitar && !confirm("¿Quitar el cobro de envío de su pedido?")) return;
+    try {
+      const res = await fetch("/.netlify/functions/admin-pack-order", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+        body: JSON.stringify({ cobrarEnvio: { orderIds: pack.ids, monto, kg: s.q ? s.q.kg : num(s.kg), alto: num(s.alto), ancho: num(s.ancho), largo: num(s.largo), desglose: s.q || {}, avisar: quitar ? false : avisar } }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "No se pudo guardar.");
+      (data.orders || []).forEach((u) => { const k = allOrders.findIndex((x) => x.id === u.id); if (k >= 0) allOrders[k] = u; });
+      if (quitar) { s.monto = ""; s.manual = false; }
+      showToast(quitar ? "Cobro de envío quitado" : `💳 Listo: se le cobró ${formatPrice(monto)} de envío${avisar ? " y se le avisó" : ""}`);
+    } catch (err) { alert(err.message); }
+    packRender();
+  }
+
+  document.addEventListener("input", (e) => {
+    const f = e.target.closest && e.target.closest("[data-pe]");
+    if (!f || !pack) return;
+    const s = packEnvioState();
+    s[f.dataset.pe] = f.value;
+    if (f.dataset.pe === "monto") {
+      s.manual = true;
+      const n = Math.ceil(Number(String(f.value).replace(/[^0-9.]/g, "")) || 0);
+      const b = document.querySelector("[data-pe-cobrar]");
+      const cargo = (packOrders().find((o) => o.cargoEnvio) || {}).cargoEnvio;
+      if (b) { b.textContent = `💳 ${cargo ? "Cambiar el cobro a" : "Cobrarle"} ${formatPrice(n)}`; b.disabled = !(n > 0) || !!(cargo && n === cargo.monto); }
+    } else if (s.q) { s.stale = true; } // cambió el peso o medidas: hay que volver a calcular
+  });
 
   function packRenderFaltan(el, orders) {
     const aps = packAps();
@@ -4154,6 +4258,11 @@ ${itemLines}
     if (t.closest("[data-pack-close]")) { packClose(); return; }
     if (t.closest("[data-pack-faltan]")) { pack.paso = "faltan"; pack.faltan = null; packRender(); return; }
     if (t.closest("[data-pack-back]")) { pack.paso = "lista"; packRender(); return; }
+    if (t.closest("[data-pe-calc]")) { packEnvioCalc(); return; }
+    if (t.closest("[data-pe-cobrar]")) { packEnvioCobrar(); return; }
+    if (t.closest("[data-pe-quitar]")) { packEnvioCobrar(true); return; }
+    if (t.closest("[data-pe-auto]")) { const s = packEnvioState(); if (s.q) { s.monto = String(Math.ceil(s.q.sugerido)); s.manual = false; } packRender(); return; }
+    if (t.closest(".pack-envio")) return;
     const av = t.closest("[data-pack-avisar]");
     if (av) { packAvisar(av); return; }
     const f = t.closest("[data-falt]");

@@ -12,11 +12,19 @@
 //           piezas de "Piezas Disponibles" (el stock decía que había más de
 //           las que de verdad hay).
 //   POST { orderId, reembolsado: true } -> ya se hizo el reembolso
+//   POST { cotizarEnvio: { orderIds, kg, alto?, ancho?, largo? } }
+//        -> cuánto cobrarle de envío por la caja (tabla nacional − lo que
+//           ya pagó de envío + consolidación si van varios pedidos)
+//   POST { cobrarEnvio: { orderIds, monto, kg, alto?, ancho?, largo?, desglose, avisar? } }
+//        -> suma ese cobro al primer pedido (le sale "Te falta pagar" en
+//           Mis pedidos) y le avisa. Monto 0 quita el cobro.
 
 const { getOrder, updateOrderFields } = require("./lib/blob-store.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const { avisarPedido, numeroPedido, fmtMXN, esc, conDetalle, WHATSAPP_MAE, avisarMae } = require("./lib/order-notify.js");
 const { applySheetStockDelta } = require("./lib/google-sheets.js");
+const { loadPricingData, nacionalShippingMXN } = require("./lib/pricing.js");
+const { pesoVolumetrico, pesoCobrable, consolidacionPorPeso } = require("./lib/swm-pricing.js");
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -29,6 +37,17 @@ exports.handler = async (event) => {
   try { b = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "JSON inválido." }); }
 
   try {
+    // 🚚 Cobro de envío de la caja (paso al final del checklist): con el
+    // peso y las medidas se calcula lo que cuesta mandarla según la tabla
+    // de envío nacional, se le resta lo que ya pagó de envío en esos
+    // pedidos y se suma la consolidación si van varios. Mae puede cambiar
+    // el monto antes de cobrarlo.
+    if (b.cotizarEnvio) {
+      const q = await cotizarCaja(b.cotizarEnvio);
+      return q.error ? json(400, q) : json(200, q);
+    }
+    if (b.cobrarEnvio) return await cobrarCaja(b.cobrarEnvio);
+
     const order = await getOrder(String(b.orderId || ""));
     if (!order) return json(404, { error: "No encontré ese pedido." });
     const items = order.items || [];
@@ -149,6 +168,80 @@ exports.handler = async (event) => {
     return json(500, { error: "No se pudo guardar." });
   }
 };
+
+async function pedidosDeCaja(ids) {
+  const lista = [];
+  for (const id of [...new Set((Array.isArray(ids) ? ids : []).map(String))].slice(0, 30)) {
+    const o = await getOrder(id);
+    if (o && o.status === "paid") lista.push(o);
+  }
+  return lista;
+}
+
+/* { orderIds, kg, alto?, ancho?, largo? } -> desglose del cobro sugerido. */
+async function cotizarCaja(d) {
+  const orders = await pedidosDeCaja(d.orderIds);
+  if (!orders.length) return { error: "No encontré pedidos pagados en esta caja." };
+  const kgReal = Math.max(0, Number(d.kg) || 0);
+  const kgVol = pesoVolumetrico(d.alto, d.ancho, d.largo);
+  const kg = pesoCobrable(kgReal, d.alto, d.ancho, d.largo);
+  if (!kg) return { error: "Pon el peso de la caja." };
+  const conCp = orders.find((o) => o.customer && /^\d{5}$/.test(String(o.customer.cp || "").trim()));
+  const cp = conCp ? String(conCp.customer.cp).trim() : "";
+  if (!cp) return { error: "Ningún pedido de la caja tiene código postal." };
+  const { state } = await loadPricingData();
+  const costo = nacionalShippingMXN(state, cp, kg);
+  if (costo == null) return { error: `No hay precio de envío para ${kg} kg al CP ${cp} (la tabla llega a 30 kg).` };
+  // Lo que ya pagó de envío en estos pedidos (sin contar un cobro de caja anterior).
+  const pagado = r2(orders.reduce((s, o) => s + (Number(o.shippingNacionalMXN) || 0), 0));
+  const consolidacion = orders.length > 1 ? consolidacionPorPeso(kg) : 0;
+  const diferencia = r2(Math.max(0, costo - pagado));
+  return { kg, kgReal, kgVol: r2(kgVol), cp, costo, pagado, consolidacion, diferencia, sugerido: r2(diferencia + consolidacion), pedidos: orders.length };
+}
+
+/* { orderIds, monto, kg, alto?, ancho?, largo?, desglose?, avisar? }
+   El cobro se suma al primer pedido de la caja: le sale "Te falta pagar"
+   en Mis pedidos y sube su comprobante como con cualquier diferencia. Si ya
+   había un cobro de caja, se reemplaza. Monto 0 = quitar el cobro. */
+async function cobrarCaja(d) {
+  const orders = await pedidosDeCaja(d.orderIds);
+  if (!orders.length) return json(400, { error: "No encontré pedidos pagados en esta caja." });
+  const monto = Math.ceil(Math.max(0, Number(d.monto) || 0));
+  if (monto > 20000) return json(400, { error: "Ese monto se ve muy alto; revísalo." });
+  const principal = orders.find((o) => o.cargoEnvio) || orders[0];
+  const previo = Number(principal.cargoEnvio && principal.cargoEnvio.monto) || 0;
+  const pagadoAntes = principal.montoPagado != null ? Number(principal.montoPagado) : Number(principal.grandTotal) - previo;
+  if (previo && monto === previo && !d.reenviar) return json(400, { error: "Ese cobro ya está puesto." });
+  const at = new Date().toISOString();
+  const des = d.desglose || {};
+  const cargo = monto ? {
+    monto, at, kg: Number(d.kg) || 0,
+    medidas: [d.alto, d.ancho, d.largo].map((x) => Number(x) || 0),
+    costo: Number(des.costo) || 0, pagado: Number(des.pagado) || 0, consolidacion: Number(des.consolidacion) || 0,
+    sugerido: Number(des.sugerido) || 0, manual: monto !== Math.ceil(Number(des.sugerido) || 0),
+    pedidos: orders.map((o) => o.id),
+  } : null;
+  const saved = await updateOrderFields(principal.id, {
+    grandTotal: r2((Number(principal.grandTotal) || 0) - previo + monto),
+    montoPagado: r2(pagadoAntes),
+    cargoEnvio: cargo,
+    editedAt: at,
+  });
+  if (cargo && d.avisar !== false) {
+    const n = numeroPedido(principal);
+    const partes = [];
+    if (cargo.costo && cargo.costo > cargo.pagado) partes.push(`diferencia de envío ${fmtMXN(r2(cargo.costo - cargo.pagado))}`);
+    if (cargo.consolidacion) partes.push(`consolidación ${fmtMXN(cargo.consolidacion)}`);
+    const det = !cargo.manual && partes.length ? ` (${partes.join(" + ")})` : "";
+    const otros = orders.length > 1 ? ` con tus pedidos ${orders.map((o) => numeroPedido(o)).join(", ")}` : "";
+    await avisarPedido(saved, {
+      asunto: `Tu caja está lista: falta pagar ${fmtMXN(monto)} de envío`,
+      titulo: "Tu caja ya está armada 📦",
+      texto: `ya armamos tu caja${otros}${cargo.kg ? ` y pesó ${cargo.kg} kg` : ""}. Falta pagar ${fmtMXN(monto)} de envío${det}. Entra a Mis pedidos, paga la diferencia y sube tu comprobante; en cuanto lo confirmemos te mandamos tu guía`,
+    }).catch((err) => console.error("aviso cobro de caja:", err));
+  }
+  return json(200, { orders: [saved], cargo });
+}
 
 function json(statusCode, obj) {
   return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify(obj) };

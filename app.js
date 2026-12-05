@@ -7589,7 +7589,7 @@ function myOrderCardHTML(o) {
   const debeBlock = debe > 0.5
     ? `<div class="pt-2 border-t border-ink/10 space-y-2 rounded-xl bg-[#fff1d8]/60 p-3 -mx-1">
         <p class="text-sm font-bold text-[#8a5a00]">⚠️ Te falta pagar ${formatPrice(debe)}</p>
-        <p class="text-xs text-ink/75">Cambiamos tu pedido: ya pagaste ${formatPrice(pagadoMXN)} y el total nuevo es ${formatPrice(o.grandTotal)}. ${enRevision ? "Ya recibimos tu comprobante; lo estamos revisando." : "Paga la diferencia por transferencia y sube aquí tu comprobante."}</p>
+        <p class="text-xs text-ink/75">${o.cargoEnvio && o.cargoEnvio.monto ? `Ya armamos tu caja${o.cargoEnvio.kg ? ` y pesó ${o.cargoEnvio.kg} kg` : ""}: falta pagar ${formatPrice(o.cargoEnvio.monto)} de envío${o.cargoEnvio.consolidacion ? " (incluye la consolidación por juntar tus pedidos)" : ""}. En cuanto lo confirmemos te mandamos tu guía.` : `Cambiamos tu pedido: ya pagaste ${formatPrice(pagadoMXN)} y el total nuevo es ${formatPrice(o.grandTotal)}.`} ${enRevision ? "Ya recibimos tu comprobante; lo estamos revisando." : "Paga la diferencia por transferencia y sube aquí tu comprobante."}</p>
         ${rechazado ? `<p class="text-xs text-rose-ink">No pudimos validar tu comprobante: ${escapeHtml(rechazado.motivo || "")}. Súbelo de nuevo.</p>` : ""}
         ${!enRevision && typeof hasBankDetails === "function" && hasBankDetails() ? `<div class="text-xs text-ink/80 space-y-0.5">${bankDetailsHTML()}</div>` : ""}
         ${enRevision ? "" : `<input type="file" accept="image/*,application/pdf" multiple data-my-proof-file="${escapeAttr(o.id)}" aria-label="Comprobante de la diferencia (hasta 3)" class="text-xs w-full" />
