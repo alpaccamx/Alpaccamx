@@ -360,7 +360,7 @@ function swmPendientes() {
   swm.compras.filter(porPagar).forEach((c) => out.push(["💳", `Paga tu compra ${c.folio} · ${swmMXN(c.cotizacion.total)}`, ir("compra", c)]));
   if (typeof direccionPrincipal === "function" && misDirecciones && !direccionPrincipal() && !swmPrefierePersonal()) out.push(["📍", "Pon tu dirección de envío en México", "data-swm-dirmx-toggle"]);
   swm.paquetes.filter((p) => swmPorPagar("paquete", p) && !(p.pago && p.pago.status === "revision")).forEach((p) => out.push(["💳", `Paga el cruce de ${p.folio} · ${swmMXN(p.pago.monto || 0)}`, ir("paquete", p)]));
-  swm.paquetes.filter((p) => p.datosPendientes && p.status !== "cancelado").forEach((p) => out.push(["⚠️", `Dime qué trae ${p.folio} (llegó sin registrar)`, ir("paquete", p)]));
+  swm.paquetes.filter((p) => p.datosPendientes && p.status !== "cancelado").forEach((p) => out.push(["⚠️", `Sube las capturas de ${p.folio} (llegó sin registrar)`, ir("paquete", p)]));
   swm.paquetes.filter((p) => p.correccion && p.correccion.estado === "pedida").forEach((p) => out.push(["✏️", `Corrige los datos de ${p.folio}`, ir("paquete", p)]));
   const listos = swm.paquetes.filter((p) => p.status === "recibido" && !p.datosPendientes);
   const mx = listos.filter((p) => p.enMexicoAt);
@@ -471,7 +471,7 @@ function swmCardHTML({ key, id, folio, pill, sub, siguiente, accion, body }) {
 // Qué sigue con cada cosa, en palabras simples: [texto, ¿le toca a ella?]
 function swmPkgSiguiente(p) {
   if (p.status === "cancelado") return ["Registro cancelado", false];
-  if (p.datosPendientes) return ["⚠️ Dime qué trae para poder mandártelo", true];
+  if (p.datosPendientes) return ["⚠️ Sube las capturas de tu compra para poder mandártelo", true];
   if (p.correccion && p.correccion.estado === "pedida") return ["✏️ Mae te pidió corregir tus datos", true];
   if (p.status === "en_envio") return [p.enMexicoAt ? "Ya cruzó · va en tu envío a casa" : "Va en tu envío a México", false];
   if (p.status === "recibido") return [p.enMexicoAt ? "Ya cruzó a México · pide tu envío a casa" : "Ya llegó a la dirección americana · te avisamos cuando cruce a México", false];
@@ -544,7 +544,7 @@ function swmPaqueteCardHTML(p) {
       : `<button type="button" data-swm-editar-toggle="${escapeHtml(p.id)}" class="mt-2 mr-3 text-xs font-semibold text-rose-ink underline">✏️ Editar mis datos</button>`) : ""}
     ${p.status === "registrado" && p.origen !== "compra" ? `<button type="button" data-swm-cancel="paquete:${escapeHtml(p.id)}" class="mt-2 text-xs text-ink/60 underline">Cancelar registro</button>` : ""}
     ${p.datosPendientes ? `<form data-swm-completar="${escapeHtml(p.id)}" class="mt-3 rounded-xl bg-sale/[0.06] border border-sale/30 p-3 space-y-2" novalidate>
-      <p class="text-sm"><b>⚠️ Este paquete llegó sin registrar.</b> Dime qué trae y cuánto costó para poder enviártelo. Se suma un cargo de <b>${swmMXN(p.cargoSinRegistro || 80)}</b> a tu envío.</p>
+      <p class="text-sm"><b>⚠️ Este paquete llegó sin registrar.</b> Sube las capturas de tu compra y dime cuánto costó para poder enviártelo. Se suma un cargo de <b>${swmMXN(p.cargoSinRegistro || 80)}</b> a tu envío.</p>
       ${swmDeclaracionHTML()}
       ${swmCobroElegir(p.cobro)}
       <p data-c-err class="hidden text-xs text-sale"></p>
@@ -692,13 +692,10 @@ const swmDeclRow = (a = {}) => `<div data-decl-row style="display:grid;grid-temp
     <input data-d="cant" type="number" min="1" step="1" value="${Number(a.cant) || 1}" inputmode="numeric" aria-label="Cantidad" class="rounded-xl border border-ink/15 px-2 py-2 text-sm min-w-0" />
     <input data-d="costo" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo c/u" value="${a.costo || ""}" aria-label="Costo de cada uno" class="rounded-xl border border-ink/15 px-2 py-2 text-sm min-w-0" />
   </div>`;
-const swmDeclTexto = (p) => ((p.articulos || []).length
-  ? p.articulos.map((x) => `${x.desc}${x.cant > 1 ? ` x${x.cant}` : ""} $${x.costo}`).join("\n")
-  : p.contenido && !/^Ver \d* ?captura/.test(p.contenido) ? p.contenido : "");
 const swmDeclaracionHTML = (p = {}) => `<div data-decl data-previos="${swmNumArchivos(p)}" class="space-y-3">
     <div>
-      <p class="text-sm font-semibold">¿Qué trae tu paquete? *</p>
-      <p class="text-xs text-ink/65">Sube capturas de tu compra <b>o</b> escribe qué trae.</p>
+      <p class="text-sm font-semibold">Capturas de tu compra *</p>
+      <p class="text-xs text-ink/65">Sube las capturas de tu pedido donde se vea <b>cada producto, cuántos y su precio</b> (si son varias pantallas, súbelas todas). Con eso revisamos lo que llega.</p>
     </div>
     <label class="flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-dashed border-rose-deep/40 bg-blush/15 px-4 py-4 text-center hover:bg-blush/30 focus-within:ring-2 focus-within:ring-rose-deep">
       <span class="text-3xl" aria-hidden="true">📷</span>
@@ -706,8 +703,6 @@ const swmDeclaracionHTML = (p = {}) => `<div data-decl data-previos="${swmNumArc
       <span class="text-[11px] text-ink/60">Fotos o PDF · hasta ${SWM_MAX_ARCHIVOS}</span>
       <input data-decl-file type="file" multiple accept="application/pdf,image/*" class="sr-only" /></label>
     <p data-decl-files class="text-xs font-semibold text-green-800"></p>
-    <label class="flex flex-col gap-1 text-xs font-semibold">✍️ O escribe qué trae
-      <textarea data-decl-que rows="2" maxlength="300" placeholder="Ej. maquillaje Rare Beauty y 2 cremas CeraVe" class="rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal">${escapeHtml(swmDeclTexto(p))}</textarea></label>
     <div>
       <p class="text-sm font-semibold">¿Cuánto costó todo? *</p>
       <p class="text-xs text-ink/65">El total de tus productos <b>con tax (impuestos), sin el envío</b>.</p>
@@ -812,9 +807,9 @@ function swmValidarDeclaracion(box) {
   })).filter((a) => a.desc || parseFloat(a.costo) > 0);
   if (articulos.some((a) => !a.desc || !(parseFloat(a.costo) > 0))) throw new Error("A cada artículo ponle qué es y cuánto costó.");
   const files = [...(box.querySelector("[data-decl-file]").files || [])];
-  const queTrae = (box.querySelector("[data-decl-que]") || {}).value?.trim() || "";
+  const queTrae = "";
   const previos = Number(box.dataset.previos) || 0;
-  if (!articulos.length && !files.length && !previos && queTrae.length < 3) throw new Error("Sube capturas de tu compra o escribe qué trae tu paquete (ej. maquillaje y 2 cremas).");
+  if (!files.length && !previos) throw new Error("Sube las capturas de tu compra donde se vea cada producto, cuántos y su precio.");
   if (files.length > SWM_MAX_ARCHIVOS) throw new Error(`Puedes subir hasta ${SWM_MAX_ARCHIVOS} capturas o archivos.`);
   const valorTotal = box.querySelector("[data-decl-total]").value;
   const moneda = box.querySelector("[data-decl-moneda]").value;
@@ -822,15 +817,14 @@ function swmValidarDeclaracion(box) {
   return { articulos, files, valorTotal, moneda, queTrae };
 }
 
-/* Orden dividida en varias cajas: cada caja (guía) dice qué trae, escrito
-   y/o con capturas. */
+/* Orden dividida en varias cajas: cada caja (guía) sube la captura de lo
+   que trae (el aviso de envío de la tienda). */
 function swmCajaHTML(n, principal) {
   return `<div data-swm-caja="${principal ? "principal" : "extra"}" class="rounded-2xl border border-ink/15 bg-cream/40 p-3 space-y-2">
     <div class="flex items-center justify-between"><b class="text-sm" data-caja-titulo>📦 Caja ${n}${principal ? " (el rastreo de arriba)" : ""}</b>${principal ? "" : '<button type="button" data-swm-quitar-caja class="text-xs text-ink/60 underline">Quitar</button>'}</div>
-    ${principal ? '<p class="text-xs text-ink/65">La declaración y el valor de abajo son de toda tu orden. Aquí solo di qué trae cada caja.</p>' : ""}
+    ${principal ? '<p class="text-xs text-ink/65">La declaración y el valor de abajo son de toda tu orden. Aquí sube la captura de lo que trae cada caja.</p>' : ""}
     ${principal ? "" : `<label class="flex flex-col gap-1 text-xs font-semibold">Número de rastreo de esta caja *<input data-caja="rastreo" maxlength="80" autocomplete="off" class="rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal bg-white" /></label>`}
-    <label class="flex flex-col gap-1 text-xs font-semibold">¿Qué trae esta caja? *<textarea data-caja="queTrae" rows="2" maxlength="300" placeholder="Ej. 2 cremas y 1 perfume" class="rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal bg-white"></textarea></label>
-    <label class="flex flex-col gap-1 text-xs font-semibold">Y/o sube capturas de lo que trae<input data-caja="files" type="file" accept="image/*,application/pdf" multiple class="text-xs font-normal" /></label>
+    <label class="flex flex-col gap-1 text-xs font-semibold">Captura de lo que trae esta caja * <span class="font-normal text-ink/65">(el aviso de envío de la tienda)</span><input data-caja="files" type="file" accept="image/*,application/pdf" multiple class="text-xs font-normal" /></label>
   </div>`;
 }
 
@@ -842,9 +836,9 @@ function swmRenumerarCajas(form) {
 }
 
 async function swmLeerCaja(box, etiqueta) {
-  const queTrae = box.querySelector('[data-caja="queTrae"]').value.trim();
+  const queTrae = "";
   const files = [...(box.querySelector('[data-caja="files"]').files || [])].slice(0, SWM_MAX_ARCHIVOS);
-  if (queTrae.length < 3 && !files.length) throw new Error(`Escribe o sube una captura de lo que trae ${etiqueta}.`);
+  if (!files.length) throw new Error(`Sube la captura de lo que trae ${etiqueta} (el aviso de envío de la tienda).`);
   const facturas = [];
   for (const original of files) {
     const file = await swmShrinkImage(original);
@@ -1663,7 +1657,7 @@ async function renderMisCosas(orders) {
     if (["cancelado", "enviado", "entregado", "sin_dueña"].includes(p.status) || enEnvio.has(p.id)) return;
     const texto = `Paquete ${p.folio}${p.tienda ? ` · ${p.tienda}` : ""}`;
     if (p.status === "registrado") return fila("⏳", texto, "Viene en camino");
-    if (p.datosPendientes) return fila("✏️", texto, "Falta que me digas qué trae");
+    if (p.datosPendientes) return fila("✏️", texto, "Faltan las capturas de tu compra");
     if (!p.enMexicoAt) return fila("⏳", texto, "Falta cruzarlo a México");
     fila("✅", texto, "Ya está listo", true);
   });
