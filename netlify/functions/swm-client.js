@@ -53,13 +53,12 @@ const MAX_TOTAL = 4.2 * 1024 * 1024;
    de la factura/resumen de compra o, si no sube nada, la lista de
    artículos con su costo; más el valor total de los artículos (con tax, sin envío)
    en su moneda. Regresa { error } o { datos, facturas }. */
+const CAPTURAS_OBLIGATORIAS = "Sube las capturas de tu compra donde se vea cada producto, cuántos y su precio.";
+
 function leerDeclaracion(b, cobro, previos = 0) {
-  const rows = (Array.isArray(b.articulos) ? b.articulos : []).slice(0, 60).map((a) => ({
-    desc: clip(a && a.desc, 120),
-    cant: Math.max(1, Math.min(999, parseInt(a && a.cant, 10) || 1)),
-    costo: Math.max(0, Math.min(1e9, parseFloat(a && a.costo) || 0)),
-  })).filter((a) => a.desc || a.costo);
-  if (rows.some((a) => !a.desc || !(a.costo > 0))) return { error: "A cada artículo ponle qué es y cuánto costó." };
+  // Lo que trae el paquete ya no se escribe a mano: sale de las capturas de
+  // su compra (Mae las coteja con lo que llega). Ver CAPTURAS_OBLIGATORIAS.
+  const rows = [];
   const lista = Array.isArray(b.facturas) ? b.facturas : b.factura ? [b.factura] : [];
   if (lista.length + previos > MAX_ARCHIVOS) return { error: `Puedes tener hasta ${MAX_ARCHIVOS} capturas o archivos${previos ? ` (ya tienes ${previos})` : ""}.` };
   const facturas = [];
@@ -76,18 +75,14 @@ function leerDeclaracion(b, cobro, previos = 0) {
     const ct = real === "pdf" ? "application/pdf" : /^image\/[a-z0-9.+-]+$/i.test(f.contentType || "") ? f.contentType : "image/jpeg";
     facturas.push({ buf, ct, nombre: clip(f.filename, 120) });
   }
-  const queTrae = clip(b.queTrae, 300);
-  if (!rows.length && !facturas.length && !previos && queTrae.length < 3) return { error: "Sube capturas de tu compra o escribe qué trae tu paquete (ej. maquillaje y 2 cremas)." };
+  if (!facturas.length && !previos) return { error: CAPTURAS_OBLIGATORIAS };
   const valorTotal = Math.max(0, Math.min(1e9, parseFloat(b.valorTotal) || 0));
   const moneda = MONEDAS.includes(b.moneda) ? b.moneda : "";
   if (!(valorTotal > 0) || !moneda) return { error: "Escribe el valor total de los artículos (con tax, sin envío) y en qué moneda." };
   // El 15% se cobra sobre este mismo valor, convertido a pesos con el tipo
   // de cambio de su moneda (ver valorEnPesos en swm-core.js).
   const valorUSD = moneda === "USD" ? valorTotal : 0;
-  const fmt = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
-  const contenido = clip(rows.length
-    ? rows.map((a) => `${a.cant > 1 ? `${a.cant}× ` : ""}${a.desc} (${fmt(a.costo)} ${moneda})`).join(", ")
-    : queTrae || `Ver ${facturas.length + previos === 1 ? "captura" : `${facturas.length + previos} capturas`}`, 300);
+  const contenido = `Ver ${facturas.length + previos === 1 ? "captura" : `${facturas.length + previos} capturas`}`;
   return { datos: { articulos: rows, valorTotal, moneda, contenido, valorUSD }, facturas };
 }
 
@@ -139,15 +134,14 @@ async function crearParte(principal, rastreo, paqueteria, base, caja) {
   return rec;
 }
 
-/* Qué trae una caja de una orden dividida: texto y/o capturas (al menos
-   uno). Usa la misma lectura de archivos que la declaración. */
+/* Qué trae una caja de una orden dividida: siempre con captura (el aviso de
+   envío de la tienda, donde se ve qué viene en esa caja). */
 function leerCaja(x, etiqueta) {
-  const queTrae = clip(x && x.queTrae, 300);
   const files = Array.isArray(x && x.facturas) ? x.facturas : [];
-  if (queTrae.length < 3 && !files.some((f) => f && f.dataBase64)) return { error: `Escribe o sube una captura de lo que trae ${etiqueta}.` };
-  const dec = leerDeclaracion({ queTrae, facturas: files, valorTotal: 1, moneda: "USD" }, "peso");
+  if (!files.some((f) => f && f.dataBase64)) return { error: `Sube la captura de lo que trae ${etiqueta} (el aviso de envío de la tienda).` };
+  const dec = leerDeclaracion({ facturas: files, valorTotal: 1, moneda: "USD" }, "peso");
   if (dec.error) return { error: dec.error };
-  return { texto: queTrae, facturas: dec.facturas };
+  return { texto: "", facturas: dec.facturas };
 }
 
 /* Lee y valida las guías extra (sin repetir entre ellas ni con otras). */
