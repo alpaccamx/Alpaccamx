@@ -574,7 +574,18 @@
     ordersEl.innerHTML = orders.map((o) => pendingCardHTML(o)).join("");
 
     ordersEl.querySelectorAll("[data-confirm]").forEach((btn) => {
-      btn.addEventListener("click", () => confirmOrCancel(btn.dataset.confirm, "confirm"));
+      btn.addEventListener("click", async () => {
+        if (btn.disabled) return; // evita doble clic mientras se procesa
+        const texto = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "⏳ Confirmando…";
+        try {
+          await confirmOrCancel(btn.dataset.confirm, "confirm");
+        } finally {
+          // Si la lista no se volvió a dibujar (error), el botón regresa.
+          if (btn.isConnected) { btn.disabled = false; btn.textContent = texto; }
+        }
+      });
     });
     ordersEl.querySelectorAll("[data-cancel]").forEach((btn) => {
       btn.addEventListener("click", () => confirmOrCancel(btn.dataset.cancel, "cancel"));
@@ -3441,7 +3452,7 @@ ${itemLines}
         setStatus(data.error || "Error al actualizar el pedido.");
         return;
       }
-      fetchOrders();
+      await fetchOrders();
     } catch (err) {
       setStatus("No se pudo conectar con el servidor.");
     }
