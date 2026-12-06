@@ -46,6 +46,7 @@ exports.handler = async (event) => {
 
   try {
     if (action === "confirm") {
+      const t0 = Date.now();
       const before = await getOrder(orderId);
       // Antes de confirmar: ¿todavía alcanzan las piezas de stock? Si otra
       // clienta ya se las llevó, se avisa a Mae y ella decide (forzar).
@@ -65,23 +66,27 @@ exports.handler = async (event) => {
       });
       if (!order) return jsonResponse(404, { error: "Pedido no encontrado." });
       if (transitioned) {
-        await applyStockDecrement(order.items);
-        await applySheetStockDelta(deltaFromItems(order.items)).catch((err) => console.error("Sheet de stock no actualizado (revisar a mano):", err));
-        await holdAfterPayment(order).catch((err) => console.error("No se pudo actualizar lo apartado:", err));
-        await notifySellerOrderPaid(order);
-        await notifyCustomerOrderConfirmed(order);
-
-        // Igual que al mandar la guía o cancelar: solo se manda si la
-        // clienta tiene cuenta con ese teléfono (se usa el correo de la cuenta).
-        const customer = await cuentaDelPedido(order);
-        if (customer?.email) {
-          await sendEmail({
+        // Todo al mismo tiempo (antes iba uno tras otro y tardaba 7-10 s,
+        // pegado al límite de Netlify). Cada paso es independiente: stock
+        // vendido, hoja de Stock, apartado, WhatsApps y correo.
+        const pasos = await Promise.allSettled([
+          applyStockDecrement(order.items),
+          applySheetStockDelta(deltaFromItems(order.items)),
+          holdAfterPayment(order),
+          notifySellerOrderPaid(order),
+          notifyCustomerOrderConfirmed(order),
+          // Igual que al mandar la guía o cancelar: solo se manda si la
+          // clienta tiene cuenta con ese teléfono (se usa el correo de la cuenta).
+          cuentaDelPedido(order).then((customer) => customer?.email && sendEmail({
             to: customer.email,
             subject: "Tu pedido de Alpacca fue confirmado 🎉",
             html: orderConfirmedEmailHTML(order),
-          });
-        }
+          })),
+        ]);
+        const nombres = ["stock vendido", "hoja de Stock (revisar a mano)", "apartado", "WhatsApp a Mae", "WhatsApp a la clienta", "correo a la clienta"];
+        pasos.forEach((p, i) => { if (p.status === "rejected") console.error(`Confirmar ${orderId}: falló ${nombres[i]}:`, p.reason); });
       }
+      console.log(`Confirmar ${orderId}: ${Date.now() - t0} ms`);
       return jsonResponse(200, { order });
     }
 
