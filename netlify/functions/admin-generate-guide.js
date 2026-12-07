@@ -77,6 +77,9 @@ exports.handler = async (event) => {
   } else if (orderId) {
     const existing = await getOrder(orderId);
     if (!existing) return jsonResponse(404, { error: "Pedido no encontrado." });
+    // Otra caja de un pedido que ya salió (ej. se quedó algo sin mandar):
+    // necesita la guía original, que no se toca.
+    if (body.cajaExtra && !existing.trackingNumber) return jsonResponse(409, { error: "Ese pedido todavía no tiene su primera guía." });
   }
   for (const aid of apartadoIds) {
     const ap = await getApartado(aid);
@@ -197,6 +200,17 @@ exports.handler = async (event) => {
     if (!orderId) {
       const aps = await marcarApartadosEnviados(apartadoIds, carrierLabel, trackingNumber);
       return jsonResponse(200, { apartados: aps, trackingNumber, carrier: carrierLabel });
+    }
+
+    // Otra caja del pedido: la guía se suma a guiasExtra sin pisar la
+    // original y sin avisarle a la clienta (Mae le manda el mensaje ella).
+    if (body.cajaExtra) {
+      const existing = await getOrder(orderId);
+      const at = new Date().toISOString();
+      const order = await updateOrderFields(orderId, {
+        guiasExtra: [...(existing.guiasExtra || []), { guia: trackingNumber, paqueteria: carrierLabel, kg: weightNum, at, nota: String(body.nota || "").slice(0, 200) }],
+      });
+      return jsonResponse(200, { order, cajaExtra: true, guia: trackingNumber, carrier: carrierLabel });
     }
 
     const order = await updateOrderFields(orderId, {
