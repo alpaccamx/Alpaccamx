@@ -6622,7 +6622,7 @@ ${itemLines}
       section{page-break-after:always;padding-bottom:10px}section:last-child{page-break-after:auto}
       .acc{display:flex;gap:8px;margin-bottom:14px}.acc button{border:1.5px solid #f4b8cc;background:#fde8f0;color:#b33660;border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px}
       @media print{.acc{display:none}body{padding:0}}
-    </style></head><body><div class="acc"><button onclick="window.print()">🖨️ Imprimir</button><button onclick="window.close()">✕ Cerrar</button></div>${cuerpo || "<p>No hay nada listo.</p>"}</body></html>`;
+    </style></head><body><div class="acc"><button type="button" data-imp-print>🖨️ Imprimir</button><button type="button" data-imp-close>✕ Cerrar</button></div>${cuerpo || "<p>No hay nada listo.</p>"}</body></html>`;
   }
   async function pmDiaCargarGuias() {
     try {
@@ -6691,6 +6691,10 @@ ${itemLines}
       const w = window.open("", "_blank");
       if (!w) { alert("Tu navegador bloqueó la ventana nueva. Permite ventanas emergentes para alpacca.mx."); return; }
       w.document.open(); w.document.write(pmDiaImprimirHTML(imp.dataset.pmDiaImp, pmGrupos())); w.document.close();
+      // La ventana nueva no deja correr scripts propios (CSP): los botones se conectan desde aquí.
+      const pb = w.document.querySelector("[data-imp-print]"), cb = w.document.querySelector("[data-imp-close]");
+      if (pb) pb.addEventListener("click", () => { w.focus(); w.print(); });
+      if (cb) cb.addEventListener("click", () => { w.close(); window.focus(); });
       return;
     }
     const pdfB = t.closest("[data-pm-dia-pdf]");
