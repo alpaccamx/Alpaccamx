@@ -735,6 +735,22 @@
   /* En celular la barra de abajo ya está llena: Personal shopper va en "Más". */
   @media (max-width: 699px) { .nav-btn.nav-desk { display: none !important; } }
   .nav-short { display: none; }
+  /* Perfil de la clienta */
+  .perfil-link { color: #b33660; text-decoration: underline; text-decoration-color: #f4b8cc; text-underline-offset: 3px; cursor: pointer; font-weight: 700; }
+  .perfil-link:hover { text-decoration-color: #b33660; }
+  #perfil-overlay { display: none; position: fixed; inset: 0; background: rgba(43,31,37,.45); z-index: 900; align-items: flex-end; justify-content: center; }
+  #perfil-overlay .pf-box { background: #fff; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
+  @media (min-width: 700px) { #perfil-overlay { align-items: center; } #perfil-overlay .pf-box { border-radius: 22px; max-height: 88vh; } }
+  .pf-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .pf-name { font-size: 20px; font-weight: 800; color: #2b1f25; }
+  .pf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+  .pf-stat { background: #fdf2f6; border-radius: 14px; padding: 10px 12px; }
+  .pf-stat b { display: block; font-size: 18px; color: #b33660; }
+  .pf-stat span { font-size: 12px; color: #6b6370; }
+  #perfil-overlay h3 { font-size: 15px; margin: 16px 0 4px; }
+  .pf-datos div { padding: 3px 0; font-size: 14px; word-break: break-word; }
+  .pf-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid #f6eef2; font-size: 14px; }
+  .pf-der { text-align: right; flex: none; max-width: 48%; }
   @media (max-width: 699px) { .nav-full { display: none; } .nav-short { display: inline; } }
 
   /* ===== Rosa Alpacca: los rosas de la tienda (rose, blush) en tonos suaves ===== */
@@ -856,7 +872,6 @@
     <button type="button" class="more-btn" data-goto="swm"><span class="ico" aria-hidden="true">🇺🇸</span><span>Dirección americana<small>Casillero EE.UU.: paquetes, compras y envíos</small></span><span class="nav-badge" id="swm-badge" style="display:none;"></span></button>
     <!-- "Encargos USA" (libreta manual vieja) ya no se usa: todo vive en Dirección americana. -->
     <span id="usa-orders-badge" hidden></span>
-    <button type="button" class="more-btn" data-goto="preventa"><span class="ico" aria-hidden="true">🛍️</span><span>Preventa<small>Apartados con anticipo (ej. Sephora Sale)</small></span><span class="nav-badge" id="preventa-badge" style="display:none;"></span></button>
     <button type="button" class="more-btn" data-goto="cupones"><span class="ico" aria-hidden="true">🎟️</span><span>Cupones<small>Descuentos para la tienda y la dirección americana</small></span></button>
     <button type="button" class="more-btn" data-goto="revision"><span class="ico" aria-hidden="true">🔄</span><span>Revisión ABW<small>Precios y agotados que cambiaron en ABW</small></span><span class="nav-badge" id="revision-badge" style="display:none;"></span></button>
     <button type="button" class="more-btn" data-goto="ajustes"><span class="ico" aria-hidden="true">⚙️</span><span>Ajustes<small>Tipo de cambio, comisiones, descuento</small></span></button>
@@ -1065,7 +1080,6 @@
 
   <div class="filters" id="inventory-panel" style="display:none;">
     <label class="filters-label">📦 Inventario (Stock)</label>
-    <button class="btn-primary" type="button" data-goto="preventa">🛍️ Preventa (apartados con anticipo)</button>
     <details class="help"><summary>¿Cómo funciona?</summary><p>Edita el nombre, marca, precio y lo demás de un producto ya publicado, o suma/resta piezas -- se guarda directo en tu Google Sheet, no necesitas abrirlo a mano. "🗑️ Quitar" deja el producto vacío en el Sheet (no se le borra la fila), así que desaparece del sitio pero tu Sheet no se desacomoda.</p></details>
 
     <button class="btn-secondary" id="add-stock-toggle" type="button">➕ Agregar producto en Stock</button>
@@ -1244,7 +1258,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261208b"></script>
+<script src="./admin.js?v=20261208c"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>
