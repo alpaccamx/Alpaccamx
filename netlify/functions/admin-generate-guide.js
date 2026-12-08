@@ -97,8 +97,12 @@ exports.handler = async (event) => {
       const { courier, service } = body;
       if (!courier || !service) return jsonResponse(400, { error: "Falta la paquetería elegida." });
 
+      const nd = (x) => Math.min(300, Math.max(0, Number(x) || 0));
+      const dims = body.dims && nd(body.dims.largo) && nd(body.dims.ancho) && nd(body.dims.alto)
+        ? { largo: Math.ceil(nd(body.dims.largo)), ancho: Math.ceil(nd(body.dims.ancho)), alto: Math.ceil(nd(body.dims.alto)) } : null;
       const label = await enviosPerros.createLabel({
         weight: weightNum,
+        dims,
         courier,
         service,
         destination: {

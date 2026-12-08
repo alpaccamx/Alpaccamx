@@ -50,6 +50,11 @@ exports.handler = async (event) => {
   let c;
   let origen = null;
   let dims = null;
+  // Medidas de la caja que eligió Mae (cm); sin ellas se cotiza con 2x2x2.
+  const nd = (x) => Math.min(300, Math.max(0, Number(x) || 0));
+  if (body.dims && nd(body.dims.largo) && nd(body.dims.ancho) && nd(body.dims.alto)) {
+    dims = { largo: Math.ceil(nd(body.dims.largo)), ancho: Math.ceil(nd(body.dims.ancho)), alto: Math.ceil(nd(body.dims.alto)) };
+  }
   if (libre) {
     const o = libre.origen || {};
     const d = libre.destino || {};

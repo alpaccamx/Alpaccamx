@@ -142,6 +142,69 @@
   // aviso en Pedidos, Por enviar ni búsqueda). Los datos se quedan guardados;
   // para volver a usarla, pon esto en true.
   const PREVENTA_ACTIVA = false;
+  // Cajas de Mae (medidas por fuera, en cm) para cotizar y hacer guías con
+  // medidas reales; si no, la paquetería cotiza con una caja de 2x2x2 cm.
+  const CAJAS = [
+    { id: "grande", nombre: "📦 Caja grande USPS · 32×31×22 cm · 5 kg", largo: 32, ancho: 31, alto: 22, kg: 5 },
+  ];
+  const CAJA_DEF = "grande";
+  // Menú "cm / pulgadas" para las medidas de una caja: en pulgadas se muestran
+  // otros campos y los de cm (los que se guardan) se llenan solos.
+  const unidadSelHTML = () => `<label class="unidad-l">Medidas en<select data-unidad aria-label="Unidad de las medidas"><option value="cm">cm</option><option value="in">pulgadas</option></select></label>`;
+  const UNIDAD_DIMS = '[data-f="alto"],[data-f="ancho"],[data-f="largo"],[data-g="alto"],[data-g="ancho"],[data-g="largo"],[data-pe="alto"],[data-pe="ancho"],[data-pe="largo"]';
+  // "12-1/4", "12 1/4", "12.25", "8,5" o "3/4" -> número de pulgadas.
+  function pulgadasNum(t) {
+    const x = String(t || "").trim().replace(/["”″]|in\b|pulg\w*/gi, "").trim();
+    let m = x.match(/^(\d+(?:[.,]\d+)?)\s*(?:[-\s]\s*(\d+)\s*\/\s*(\d+))?$/);
+    if (m) return Number(m[1].replace(",", ".")) + (m[2] && Number(m[3]) ? Number(m[2]) / Number(m[3]) : 0);
+    m = x.match(/^(\d+)\s*\/\s*(\d+)$/);
+    return m && Number(m[2]) ? Number(m[1]) / Number(m[2]) : NaN;
+  }
+  function unidadAplicar(sel) {
+    const box = sel.closest(".grid, .pe-row, .pack-envio, details, form") || sel.parentElement.parentElement;
+    const enIn = sel.value === "in";
+    box.querySelectorAll(UNIDAD_DIMS).forEach((cm) => {
+      const lab = cm.closest("label");
+      let pul = cm.parentElement.querySelector("[data-pulgadas]");
+      if (lab) lab.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = n.textContent.replace(/\((cm|in)\)/, enIn ? "(in)" : "(cm)"); });
+      if (enIn) {
+        if (!pul) {
+          pul = document.createElement("input");
+          pul.type = "text"; pul.inputMode = "decimal"; pul.dataset.pulgadas = "1";
+          pul.placeholder = "pulgadas";
+          const n = parseFloat(cm.value); if (n > 0) pul.value = String(Math.round((n / 2.54) * 100) / 100);
+          const hint = document.createElement("span"); hint.className = "meta"; hint.dataset.pulgadasHint = "1"; hint.style.display = "block";
+          const sync = () => {
+            const t = String(pul.value).trim();
+            const v = pulgadasNum(t);
+            cm.value = v > 0 ? String(Math.ceil(v * 2.54 * 10) / 10) : "";
+            hint.textContent = v > 0 ? `= ${cm.value} cm` : "";
+            cm.dispatchEvent(new Event("input", { bubbles: true }));
+          };
+          pul.addEventListener("input", sync);
+          cm.insertAdjacentElement("afterend", pul); pul.insertAdjacentElement("afterend", hint);
+          if (pul.value) sync();
+        }
+        cm.style.display = "none";
+      } else {
+        if (pul) pul.remove();
+        const h = cm.parentElement.querySelector("[data-pulgadas-hint]"); if (h) h.remove();
+        cm.style.display = "";
+      }
+    });
+  }
+  document.addEventListener("change", (e) => { const sel = e.target.closest && e.target.closest("select[data-unidad]"); if (sel) unidadAplicar(sel); });
+  document.addEventListener("change", (e) => {
+    const sel = e.target.closest && e.target.closest('select[data-g="caja"], select[data-guide-caja]');
+    if (!sel) return;
+    const kg = cajaKg(sel.value); if (!kg) return;
+    const peso = sel.dataset.guideCaja ? document.querySelector(`[data-guide-weight="${CSS.escape(sel.dataset.guideCaja)}"]`) : (sel.closest("[data-swm-id]") || document).querySelector('[data-g="peso"]');
+    if (peso && !(parseFloat(peso.value) > kg)) peso.value = String(kg);
+  }, true);
+  const cajaDims = (id) => { const c = CAJAS.find((x) => x.id === id); return c ? { largo: c.largo, ancho: c.ancho, alto: c.alto } : null; };
+  const cajaKg = (id) => (CAJAS.find((x) => x.id === id) || {}).kg || 0;
+  const cajaVolKg = (id) => { const d = cajaDims(id); return d ? Math.round((d.largo * d.ancho * d.alto) / 5000 * 10) / 10 : 0; };
+  const cajaSelectHTML = (attr) => `<select ${attr} aria-label="Caja" style="padding:9px 10px;border-radius:8px;border:1px solid #ddd;font-size:14px;background:#fff;max-width:100%;">${CAJAS.map((c) => `<option value="${c.id}"${c.id === CAJA_DEF ? " selected" : ""}>${c.nombre}</option>`).join("")}<option value="">Otra caja (sin medidas)</option></select>`;
   const ordenElegido = {};
   function ordenDe(sec, opciones, def) {
     if (!(sec in ordenElegido)) {
@@ -1140,7 +1203,7 @@
       const res = await fetch("/.netlify/functions/admin-shipping-rates", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-        body: JSON.stringify({ orderId, weight, destinationZipCode, destinationState, destinationCity, destinationNeighborhood }),
+        body: JSON.stringify({ orderId, weight, destinationZipCode, destinationState, destinationCity, destinationNeighborhood, dims: cajaDims((document.querySelector(`[data-guide-caja="${orderId}"]`) || {}).value) }),
       });
       const data = await res.json();
       const fallas = Object.entries(data.providerErrorDetail || {})
@@ -1229,6 +1292,7 @@
         body: JSON.stringify({
           orderId,
           weight,
+          dims: cajaDims((document.querySelector(`[data-guide-caja="${orderId}"]`) || {}).value),
           provider: rate.provider,
           courier: rate.carrier,
           service: rate.service,
@@ -1756,9 +1820,10 @@ ${itemLines}
       <div class="guide-block">
         <button type="button" class="btn-secondary guide-toggle" data-guide-toggle="${o.id}">📦 Generar guía real (comparar precios)</button>
         <div class="guide-form" id="guide-form-${o.id}">
-          <label class="field-label">Peso del paquete (kg) · caja 2x2x2 cm</label>
+          <label class="field-label">Caja y peso del paquete (kg)</label>
+          <div class="row">${cajaSelectHTML(`data-guide-caja="${o.id}"`)}</div>
           <div class="row">
-            <input aria-label="Peso en kg" type="number" step="0.1" min="0.1" placeholder="Ej. 1.5" list="weight-presets" data-guide-weight="${o.id}" />
+            <input aria-label="Peso en kg (cámbialo si pesa más)" type="number" step="0.1" min="0.1" placeholder="Ej. 1.5" list="weight-presets" data-guide-weight="${o.id}" value="${cajaKg(CAJA_DEF) || ""}" />
             <button type="button" class="btn-secondary" data-guide-quote="${o.id}">💲 Cotizar y comparar</button>
           </div>
           <label class="field-label">Datos del destinatario (revísalos antes de generar)</label>
@@ -3986,7 +4051,7 @@ ${itemLines}
       <b>🚚 Cobro de envío de la caja</b>
       <div class="meta">Pesa y mide la caja ya cerrada. Se calcula solo; si quieres otro monto, cámbialo abajo.</div>
       ${cargo ? `<div class="pe-hecho">${debe > 0.5 ? `💳 Ya le cobraste <b>${formatPrice(cargo.monto)}</b> el ${new Date(cargo.at).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · esperando su pago` : `✅ Ya pagó el cobro de envío de <b>${formatPrice(cargo.monto)}</b>`}</div>` : ""}
-      <div class="pe-row">${inp("kg", "Peso (kg)", s.kg, "6.2")}${inp("largo", "Largo (cm)", s.largo, "40")}${inp("ancho", "Ancho (cm)", s.ancho, "30")}${inp("alto", "Alto (cm)", s.alto, "25")}</div>
+      <div class="pe-row">${unidadSelHTML()}${inp("kg", "Peso (kg)", s.kg, "6.2")}${inp("largo", "Largo (cm)", s.largo, "40")}${inp("ancho", "Ancho (cm)", s.ancho, "30")}${inp("alto", "Alto (cm)", s.alto, "25")}</div>
       <button type="button" class="btn-secondary" data-pe-calc ${s.busy ? "disabled" : ""}>${s.busy ? "Calculando…" : "🧮 Calcular cobro"}</button>
       ${s.err ? `<div style="color:#b33660;font-size:13px;">${escapeHtml(s.err)}</div>` : ""}
       ${desglose}
@@ -6071,7 +6136,7 @@ ${itemLines}
         const cotiza = async (w) => {
           const res = await fetch("/.netlify/functions/admin-shipping-rates", {
             method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-            body: JSON.stringify({ [kindKey]: id, weight: w, destinationZipCode: g("cp"), destinationState: g("estado"), destinationCity: g("ciudad"), destinationNeighborhood: g("colonia") }),
+            body: JSON.stringify({ [kindKey]: id, weight: w, dims: cajaDims(g("caja")), destinationZipCode: g("cp"), destinationState: g("estado"), destinationCity: g("ciudad"), destinationNeighborhood: g("colonia") }),
           });
           const d = await res.json();
           if (!res.ok || !(d.rates || []).length) throw new Error(d.error || "No hay opciones de envío para esos datos.");
@@ -6099,6 +6164,8 @@ ${itemLines}
         if (nota) nota.innerHTML = `${data.tabla != null ? `🧾 Envío según tu tabla (${nCajas > 1 ? `${nCajas} cajas: ${pesos.join(" + ")} kg` : `${weight} kg`} a CP ${escapeHtml(g("cp"))}): <b>${formatPrice(data.tabla)}</b>. La paquetería que elijas es lo que te cuesta a ti la guía.` : "⚠️ Su código postal no está en tu tabla (o pesa más de 30 kg): se le cobra lo que cueste la paquetería que elijas <b>+ $100</b>. Ella solo ve el total del envío, sin desglose."}
           <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-weight:600;">💲 Cóbrale de envío <input data-g="cobrar" type="number" min="0" step="1" value="${sugerido}" placeholder="${data.tabla != null ? Math.round(data.tabla) : "tabla"}" style="width:110px;padding:6px 8px;"> <span style="font-weight:400;color:#6b6370;">(${yaPagado > 0 && data.tabla != null ? `tabla ${formatPrice(data.tabla)} − ${formatPrice(yaPagado)} que ya pagó en sus pedidos` : `vacío = ${data.tabla != null ? "lo de tu tabla" : "paquetería + $100"}`})</span></label>`;
         }
+        const vol = cajaVolKg(g("caja"));
+        if (vol && vol > Math.max(...pesos)) errEl.innerHTML = `<span style="color:#8a5a00;">⚠️ Esta caja pesa ${vol} kg volumétricos: la paquetería cobra como si pesara eso.</span>`;
         const badge = { enviosperros: "📦 Envíos Perros", skydropx: "🛵 Skydropx" };
         ratesEl.innerHTML = zonaExtAviso(data.rates) + data.rates.map((r, i) => `<label class="rate-option" data-guia-rate="${i}"><input type="radio" name="guia-${escapeHtml(id)}"> ${i === 0 ? "🏆 " : ""}${escapeHtml(r.label || "")}${r.days ? " · " + escapeHtml(r.days) : ""}${zonaExtTag(r)} <span style="font-size:13px;color:#6b6370;">(${badge[r.provider] || r.provider})</span> <span class="price">${formatPrice(r.total)}${nCajas > 1 ? ` <span style="font-size:12px;font-weight:400;">(${nCajas} guías)</span>` : ""}</span></label>`).join("");
         // Ya marcada la de siempre: la Estafeta más barata (si no hay, la más barata de todas).
@@ -6140,7 +6207,7 @@ ${itemLines}
         try {
           res = await fetch("/.netlify/functions/admin-generate-guide", {
             method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-            body: JSON.stringify({ envioId: id, cajaExtra: extra, weight: pesosCajas[k], total: p.total, cobrarEnvio: extra ? 0 : cobroTotal, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: p.provider, courier: p.carrier, service: p.service, quotationId: p.quotationId, rateId: p.rateId, carrierSlug: p.carrierSlug, serviceCode: p.serviceCode, destination }),
+            body: JSON.stringify({ envioId: id, cajaExtra: extra, weight: pesosCajas[k], dims: cajaDims(g("caja")), total: p.total, cobrarEnvio: extra ? 0 : cobroTotal, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: p.provider, courier: p.carrier, service: p.service, quotationId: p.quotationId, rateId: p.rateId, carrierSlug: p.carrierSlug, serviceCode: p.serviceCode, destination }),
           });
           d = await res.json().catch(() => ({}));
         } catch (err) { res = null; }
@@ -6176,7 +6243,7 @@ ${itemLines}
     try {
       const res = await fetch("/.netlify/functions/admin-generate-guide", {
         method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-        body: JSON.stringify({ [kindKey]: id, cajaExtra: kindKey === "envioId" && !!t.closest("[data-caja-extra]"), apartadoIds: kindKey === "envioId" ? [] : (card.dataset.apartadoIds || "").split(",").filter(Boolean), weight, total: r.total, cobrarEnvio: g("cobrar") !== "" ? Number(g("cobrar")) : null, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: r.provider, courier: r.carrier, service: r.service, quotationId: r.quotationId, rateId: r.rateId, carrierSlug: r.carrierSlug, serviceCode: r.serviceCode, destination }),
+        body: JSON.stringify({ [kindKey]: id, cajaExtra: kindKey === "envioId" && !!t.closest("[data-caja-extra]"), apartadoIds: kindKey === "envioId" ? [] : (card.dataset.apartadoIds || "").split(",").filter(Boolean), weight, dims: cajaDims(g("caja")), total: r.total, cobrarEnvio: g("cobrar") !== "" ? Number(g("cobrar")) : null, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: r.provider, courier: r.carrier, service: r.service, quotationId: r.quotationId, rateId: r.rateId, carrierSlug: r.carrierSlug, serviceCode: r.serviceCode, destination }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "No se pudo generar la guía.");
@@ -6513,7 +6580,12 @@ ${itemLines}
     if (btn && rates && !rates.innerHTML.trim() && cp && /^\d{5}$/.test(cp.value.trim())) swmGuia(btn);
   }
   document.getElementById("swm-panel").addEventListener("change", (e) => {
-    if (!e.target.matches('[data-g="peso"], [data-g="peso2"], [data-g="peso3"], [data-g="cp"]')) return;
+    if (e.target.matches('[data-g="caja"]') && !e.target.closest("[data-pm-key]")) {
+      const card = e.target.closest("[data-swm-id]");
+      if (card) { swmGuiaState[card.dataset.swmId] = null; const r = card.querySelector("[data-guia-rates]"); if (r) r.innerHTML = ""; const gb = card.querySelector("[data-guia-generar]"); if (gb) gb.disabled = true; }
+      return;
+    }
+    if (!e.target.matches('[data-g="peso"], [data-g="peso2"], [data-g="peso3"], [data-g="cp"], [data-g="caja"]')) return;
     const card = e.target.closest("[data-pm-key]");
     const btn = card && card.querySelector("[data-guia-cotizar]");
     if (btn && /^\d{5}$/.test((card.querySelector('[data-g="cp"]') || {}).value?.trim() || "")) swmGuia(btn);
@@ -7288,6 +7360,7 @@ ${itemLines}
       ${editable ? `<details class="swm-peso"${(p.status === "recibido" && !p.cobrable) || enUSA ? " open" : ""}>
         <summary>${p.status === "registrado" ? "🇺🇸 Ya llegó a la dirección americana: avisarle" : enUSA ? "🇲🇽 Siguiente paso: cruzarlo a México" : `⚖️ Peso, medidas y fotos${p.cobrable ? ` · ${p.cobrable} kg` : ""}`}</summary>
       <div class="grid">
+        ${unidadSelHTML()}
         <label>Peso (kg)<input data-f="kg" type="number" step="0.01" min="0" value="${p.kg || ""}"></label>
         <label>Alto (cm)<input data-f="alto" type="number" min="0" value="${p.alto || ""}"></label>
         <label>Ancho (cm)<input data-f="ancho" type="number" min="0" value="${p.ancho || ""}"></label>
@@ -7491,6 +7564,7 @@ ${itemLines}
       <div data-swm-resultados style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
       <div class="meta" data-swm-elegida>Sin dueña (se queda en "Sin dueña")</div>
       <div class="grid">
+        ${unidadSelHTML()}
         <label>Peso (kg)<input data-g="kg" type="number" step="0.01" min="0"></label>
         <label>Alto (cm)<input data-g="alto" type="number" min="0"></label>
         <label>Ancho (cm)<input data-g="ancho" type="number" min="0"></label>
@@ -7666,7 +7740,8 @@ ${itemLines}
   function swmGuiaForm(e, cobrar = false) {
     const d = e.direccion || {};
     const pk = (e.paqueteIds || []).map((id) => swmData.paquetes.find((p) => p.id === id)).filter(Boolean);
-    const kg = Math.max(1, Math.ceil(pk.reduce((s, p) => s + (Number(p.kg) || Number(p.cobrable) || 0), 0) + (Number(e.kgExtra) || 0)) || Math.ceil((e.sugerido && e.sugerido.kg) || 1));
+    // Peso: lo que suman sus cosas; con la caja de plantilla, al menos su peso (se puede cambiar).
+    const kg = Math.max(cajaKg(CAJA_DEF) || 1, Math.ceil(pk.reduce((s, p) => s + (Number(p.kg) || Number(p.cobrable) || 0), 0) + (Number(e.kgExtra) || 0)) || Math.ceil((e.sugerido && e.sugerido.kg) || 1));
     const inp = (k, l, v, extra = "") => `<label>${l}<input data-g="${k}" type="text" value="${escapeHtml(v || "")}" ${extra}></label>`;
     const dir = `<div class="grid" style="margin-top:8px;">
         ${inp("nombre", "Nombre", d.nombre)}${inp("telefono", "Teléfono", d.telefono)}
@@ -7679,7 +7754,8 @@ ${itemLines}
       // Caja solo con pedidos de la tienda: su envío ya está pagado en los pedidos.
       return `<div style="margin-top:10px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
-          <label style="max-width:150px;">Peso de la caja (kg)<input data-g="peso" type="text" inputmode="decimal" value="${kg}"></label>
+          <label style="max-width:100%;">Caja${cajaSelectHTML('data-g="caja"')}</label>
+          <label style="max-width:170px;">Peso de la caja (kg) <span class="meta">cámbialo si pesa más</span><input data-g="peso" type="text" inputmode="decimal" value="${kg}"></label>
           <button type="button" class="btn-secondary" data-guia-cotizar style="padding:8px 14px;">1️⃣ Ver precios de envío</button>
         </div>
         <div class="meta" data-guia-tabla style="margin-top:6px;"></div>
@@ -7697,7 +7773,8 @@ ${itemLines}
       return `<div data-cobro-base="${base}" data-cruce="${s.cruce || 0}" style="margin-top:10px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
           ${extraCaja ? "" : `<label style="max-width:120px;">¿Cuántas cajas?<select data-g="cajas" style="padding:9px 10px;border-radius:8px;border:1px solid #ddd;font-size:14px;"><option value="1">1 caja</option><option value="2">2 cajas</option><option value="3">3 cajas</option></select></label>`}
-          <label style="max-width:150px;"><span data-peso-label>Peso de la caja (kg)</span><input data-g="peso" type="text" inputmode="decimal" value="${kg}"></label>
+          <label style="max-width:100%;">Caja${cajaSelectHTML('data-g="caja"')}</label>
+          <label style="max-width:170px;"><span data-peso-label>Peso de la caja (kg)</span> <span class="meta">cámbialo si pesa más</span><input data-g="peso" type="text" inputmode="decimal" value="${kg}"></label>
           <label data-peso-n="2" style="max-width:150px;display:none;">Peso caja 2 (kg)<input data-g="peso2" type="text" inputmode="decimal"></label>
           <label data-peso-n="3" style="max-width:150px;display:none;">Peso caja 3 (kg)<input data-g="peso3" type="text" inputmode="decimal"></label>
           <button type="button" class="btn-secondary" data-guia-cotizar style="padding:8px 14px;">1️⃣ Ver precios de envío</button>
@@ -7712,6 +7789,7 @@ ${itemLines}
     }
     return `<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;font-size:14px;">📦 Generar guía real (comparar precios)</summary>
       <div class="grid" style="margin-top:8px;">${inp("peso", "Peso total de la caja (kg)", kg, 'inputmode="decimal"')}</div>
+      <div style="margin-top:6px;"><label>Caja${cajaSelectHTML('data-g="caja"')}</label></div>
       ${dir}
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button type="button" class="btn-secondary" data-guia-cotizar>Cotizar paqueterías</button><button type="button" class="btn-primary" data-guia-generar disabled>Generar guía y avisarle</button></div>
       ${rates}
