@@ -5966,6 +5966,12 @@ ${itemLines}
         }
         const badge = { enviosperros: "📦 Envíos Perros", skydropx: "🛵 Skydropx" };
         ratesEl.innerHTML = zonaExtAviso(data.rates) + data.rates.map((r, i) => `<label class="rate-option" data-guia-rate="${i}"><input type="radio" name="guia-${escapeHtml(id)}"> ${i === 0 ? "🏆 " : ""}${escapeHtml(r.label || "")}${r.days ? " · " + escapeHtml(r.days) : ""}${zonaExtTag(r)} <span style="font-size:13px;color:#6b6370;">(${badge[r.provider] || r.provider})</span> <span class="price">${formatPrice(r.total)}${nCajas > 1 ? ` <span style="font-size:12px;font-weight:400;">(${nCajas} guías)</span>` : ""}</span></label>`).join("");
+        // Ya marcada la de siempre: la Estafeta más barata (si no hay, la más barata de todas).
+        let elegida = -1;
+        data.rates.forEach((r, i) => { if (/estafeta/i.test(`${r.carrier || ""} ${r.carrierSlug || ""} ${r.label || ""}`) && (elegida < 0 || Number(r.total) < Number(data.rates[elegida].total))) elegida = i; });
+        if (elegida < 0) elegida = data.rates.reduce((b, r, i) => (Number(r.total) < Number(data.rates[b].total) ? i : b), 0);
+        const elEl = ratesEl.querySelector(`[data-guia-rate="${elegida}"]`);
+        if (elEl) { swmGuiaState[id].selected = elegida; elEl.classList.add("selected"); elEl.querySelector("input").checked = true; genBtn.disabled = false; swmGuiaBoton(card, id); }
       } catch (err) { ratesEl.textContent = ""; errEl.textContent = "No se pudo conectar con el servidor."; }
       return;
     }
@@ -6346,7 +6352,8 @@ ${itemLines}
     ];
     document.getElementById("swm-filters").innerHTML = `${FILTROS.map(([k, l, fn]) => `<button type="button" class="btn-secondary ${pmFiltro === k ? "on" : ""}" data-pm-filtro="${k}">${l} (${todos.filter(fn).length})</button>`).join("")}
       <input type="search" id="swm-search" placeholder="🔍 Busca una clienta, pedido, calle, ciudad…" value="${escapeHtml(swmSearch)}" style="flex:1;min-width:200px;padding:10px 12px;border-radius:8px;border:1px solid #ddd;font-size:14px;">
-      ${ordenSelectHTML("pm", PM_ORDEN, "prioridad")}`;
+      ${ordenSelectHTML("pm", PM_ORDEN, "prioridad")}
+      <button type="button" class="btn-primary" data-pm-dia aria-pressed="${pmDia}" style="padding:8px 14px;">🗓️ Envíos del día</button>`;
     const q = swmSearch.trim();
     const fn = FILTROS.find(([k]) => k === pmFiltro)[2];
     let lista = todos.filter((g) => (q ? pmBuscar(g, q) : fn(g)) || (pmCaja && pmCaja.key === g.id));
@@ -6356,8 +6363,159 @@ ${itemLines}
     const aviso = pmAviso ? `<div style="background:#eaf8f0;border:1px solid #bfe6cf;border-radius:14px;padding:12px;margin:10px 0;">
       <div style="font-weight:700;">${pmAviso.html}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${pmAviso.tel ? `<a class="btn-primary" style="text-decoration:none;padding:8px 14px;" target="_blank" rel="noopener" href="${escapeHtml(`${waLinkFromPhone(pmAviso.tel)}?text=${encodeURIComponent(pmAviso.texto)}`)}">💬 Avisarle por WhatsApp</a>` : ""}<button type="button" class="btn-secondary" data-pm-aviso-cerrar>Cerrar</button></div></div>` : "";
-    document.getElementById("swm-list").innerHTML = aviso
+    document.getElementById("swm-list").innerHTML = (pmDia ? pmDiaHTML(todos) : "") + aviso
       + (lista.map(pmCardHTML).join("") || `<p style="color:#5f5866;font-size:14px;">${q ? `No encontré nada con "${escapeHtml(q)}".` : vacio}</p>`);
+    pmAutoCotizar();
+  }
+
+  // Al abrir la caja salen solos los precios de envío (con la de siempre ya marcada).
+  function pmAutoCotizar() {
+    if (!pmCaja || pmCaja.paso !== "guia") return;
+    const card = document.querySelector(`[data-pm-card="${CSS.escape(pmCaja.key)}"] [data-swm-id]`);
+    const btn = card && card.querySelector("[data-guia-cotizar]");
+    const rates = card && card.querySelector("[data-guia-rates]");
+    const cp = card && card.querySelector('[data-g="cp"]');
+    if (btn && rates && !rates.innerHTML.trim() && cp && /^\d{5}$/.test(cp.value.trim())) swmGuia(btn);
+  }
+  document.getElementById("swm-panel").addEventListener("change", (e) => {
+    if (!e.target.matches('[data-g="peso"], [data-g="peso2"], [data-g="peso3"], [data-g="cp"]')) return;
+    const card = e.target.closest("[data-pm-key]");
+    const btn = card && card.querySelector("[data-guia-cotizar]");
+    if (btn && /^\d{5}$/.test((card.querySelector('[data-g="cp"]') || {}).value?.trim() || "")) swmGuia(btn);
+  });
+
+  /* ---------- 🗓️ Envíos del día: lista para surtir (todo lo que hay que
+     sacar, sumado por producto), hojas por caja para imprimir y las
+     etiquetas de las guías de hoy en un solo PDF. ---------- */
+  let pmDia = false;
+  let pmDiaGuias = null; // registro del servidor (guías hechas hoy)
+  const hoyJuarez = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Ciudad_Juarez" });
+  const esHoy = (iso) => !!iso && new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Ciudad_Juarez" }) === hoyJuarez();
+
+  // Clientas con algo listo y lo que va en su caja (respeta las palomitas).
+  function pmDiaCajas(todos) {
+    return todos.filter((g) => pmSeleccion(g).length).map((g) => ({ g, sel: pmSeleccion(g) }));
+  }
+  function pmDiaSurtir(cajas) {
+    const prods = new Map(); const paqs = [];
+    cajas.forEach(({ g, sel }) => sel.forEach((x) => {
+      const items = pmProductos(x);
+      if (items) items.forEach((it) => {
+        const k = [it.marca || "", it.nombre || it.sku || "", it.variante || "", it.tamano || ""].join("|").toLowerCase();
+        const p = prods.get(k) || { marca: it.marca || "", nombre: it.nombre || it.sku || "", variante: it.variante || "", tamano: it.tamano || "", qty: 0, quien: new Map() };
+        const n = Number(it.qty) || 0; p.qty += n;
+        const quien = g.nombre || g.email || g.tel || "Clienta"; p.quien.set(quien, (p.quien.get(quien) || 0) + n);
+        prods.set(k, p);
+      });
+      else if (x.tipo === "paquete") paqs.push({ folio: x.p.folio, tienda: x.p.tienda || "", quien: g.nombre || g.email || "" });
+      else if (x.tipo === "envio") (x.e.paqueteIds || []).forEach((pid) => { const p = swmData.paquetes.find((y) => y.id === pid); if (p) paqs.push({ folio: p.folio, tienda: p.tienda || "", quien: g.nombre || g.email || "" }); });
+    }));
+    const lista = [...prods.values()].sort((a, b) => `${a.marca} ${a.nombre}`.localeCompare(`${b.marca} ${b.nombre}`, "es"));
+    return { lista, paqs };
+  }
+  // Guías de hoy: las del registro del servidor + las que ya traen los pedidos, envíos y apartados.
+  function pmDiaGuiasHoy() {
+    const m = new Map();
+    const add = (guia, paqueteria, quien) => { const g = String(guia || "").trim(); if (!g || /\s/.test(g) || m.has(g)) return; m.set(g, { guia: g, paqueteria: paqueteria || "", quien: quien || "" }); };
+    (pmDiaGuias || []).forEach((x) => add(x.guia, x.paqueteria, x.quien));
+    (allOrders || []).forEach((o) => {
+      const quien = (o.customer && o.customer.name) || "";
+      if (o.trackingNumber && esHoy(o.shippedAt)) add(o.trackingNumber, o.carrier, quien);
+      (o.guiasExtra || []).forEach((x) => { if (esHoy(x.at)) add(x.guia, x.paqueteria, quien); });
+    });
+    if (swmLoaded) swmData.envios.forEach((e) => {
+      const quien = (e.direccion && e.direccion.nombre) || e.name || "";
+      if (e.guia && (esHoy(e.guiaAt) || esHoy(e.enviadoAt))) add(e.guia, e.paqueteria, quien);
+      (e.guiasExtra || []).forEach((x) => { if (esHoy(x.at)) add(x.guia, x.paqueteria, quien); });
+    });
+    ((pvData && pvData.apartados) || []).forEach((a) => { if (a.guia && esHoy(a.enviadoAt)) add(a.guia, a.paqueteria, a.name || ""); });
+    return [...m.values()];
+  }
+  function pmDiaHTML(todos) {
+    const cajas = pmDiaCajas(todos);
+    const { lista, paqs } = pmDiaSurtir(cajas);
+    const piezas = lista.reduce((t, p) => t + p.qty, 0);
+    const guias = pmDiaGuiasHoy();
+    const prodTxt = (p) => `${p.marca ? `<span class="meta">${escapeHtml(p.marca)} ·</span> ` : ""}${escapeHtml(p.nombre)}${p.variante ? ` · ${escapeHtml(p.variante)}` : ""}${p.tamano ? ` <span class="meta">(${escapeHtml(p.tamano)})</span>` : ""}`;
+    return `<div class="swm-card" style="margin:10px 0;border:2px solid #f4b8cc;background:#fffafc;">
+      <h4><span>🗓️ Envíos del día</span><button type="button" class="btn-secondary" data-pm-dia style="padding:4px 10px;font-size:12px;">Cerrar</button></h4>
+      <div class="meta">${cajas.length} caja${cajas.length === 1 ? "" : "s"} lista${cajas.length === 1 ? "" : "s"} · ${piezas} pieza${piezas === 1 ? "" : "s"}${paqs.length ? ` · ${paqs.length} paquete${paqs.length === 1 ? "" : "s"} del almacén` : ""}. Si quitas una palomita en una clienta, eso tampoco sale aquí.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button type="button" class="btn-primary" data-pm-dia-imp="surtir" ${cajas.length ? "" : "disabled"}>🧺 Imprimir lista para surtir</button>
+        <button type="button" class="btn-primary" data-pm-dia-imp="cajas" ${cajas.length ? "" : "disabled"}>📦 Imprimir hojas por caja</button>
+      </div>
+      ${lista.length ? `<div style="margin-top:10px;font-weight:700;">🧺 Qué sacar del inventario</div>
+        <ul style="margin:4px 0 0;padding-left:18px;font-size:14px;">${lista.map((p) => `<li style="padding:2px 0;"><b>${p.qty} ×</b> ${prodTxt(p)} <span class="meta">— ${[...p.quien].map(([n, q]) => `${escapeHtml(String(n).split(/\s+/).slice(0, 2).join(" "))}${q > 1 ? ` ×${q}` : ""}`).join(", ")}</span></li>`).join("")}</ul>` : ""}
+      ${paqs.length ? `<div style="margin-top:10px;font-weight:700;">📦 Paquetes que sacar del almacén</div>
+        <ul style="margin:4px 0 0;padding-left:18px;font-size:14px;">${paqs.map((x) => `<li>${escapeHtml(x.folio)}${x.tienda ? ` · ${escapeHtml(x.tienda)}` : ""} <span class="meta">— ${escapeHtml(x.quien)}</span></li>`).join("")}</ul>` : ""}
+      <div style="margin-top:12px;font-weight:700;">🏷️ Guías de hoy (${guias.length})</div>
+      ${guias.length ? `<ul style="margin:4px 0 0;padding-left:18px;font-size:14px;">${guias.map((x) => `<li>${escapeHtml(x.guia)} <span class="meta">${escapeHtml([x.paqueteria, x.quien].filter(Boolean).join(" · "))}</span></li>`).join("")}</ul>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><button type="button" class="btn-primary" data-pm-dia-pdf="letter">🖨️ Todas las guías en un PDF (hoja carta)</button><button type="button" class="btn-secondary" data-pm-dia-pdf="thermal">🖨️ PDF para impresora térmica (4×6)</button></div>
+        <div class="meta" data-pm-dia-pdf-msg style="margin-top:6px;"></div>`
+        : `<div class="meta">Todavía no hay guías hoy. Conforme las hagas, aparecen aquí.</div>`}
+    </div>`;
+  }
+  function pmDiaImprimirHTML(tipo, todos) {
+    const cajas = pmDiaCajas(todos);
+    const { lista, paqs } = pmDiaSurtir(cajas);
+    const fecha = new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+    const prodTxt = (p) => `${p.marca ? `${escapeHtml(p.marca)} · ` : ""}${escapeHtml(p.nombre)}${p.variante ? ` · ${escapeHtml(p.variante)}` : ""}${p.tamano ? ` (${escapeHtml(p.tamano)})` : ""}`;
+    let cuerpo = "";
+    if (tipo === "surtir") {
+      cuerpo = `<h1>🧺 Lista para surtir · ${escapeHtml(fecha)}</h1><p class="m">${cajas.length} cajas · ${lista.reduce((t, p) => t + p.qty, 0)} piezas</p>
+        <table><thead><tr><th></th><th>Cant.</th><th>Producto</th><th>Para</th></tr></thead><tbody>${lista.map((p) => `<tr><td class="c">☐</td><td><b>${p.qty}</b></td><td>${prodTxt(p)}</td><td class="m">${[...p.quien].map(([n, q]) => `${escapeHtml(n)}${q > 1 ? ` ×${q}` : ""}`).join(", ")}</td></tr>`).join("")}</tbody></table>
+        ${paqs.length ? `<h2>📦 Paquetes del almacén</h2><table><tbody>${paqs.map((x) => `<tr><td class="c">☐</td><td><b>${escapeHtml(x.folio)}</b></td><td>${escapeHtml(x.tienda)}</td><td class="m">${escapeHtml(x.quien)}</td></tr>`).join("")}</tbody></table>` : ""}`;
+    } else {
+      cuerpo = cajas.map(({ g, sel }) => {
+        const d = pmDireccion(g);
+        const filas = sel.map((x) => {
+          const items = pmProductos(x);
+          if (items) return items.map((it) => `<tr><td class="c">☐</td><td><b>${Number(it.qty) || 0}</b></td><td>${prodTxt({ marca: it.marca, nombre: it.nombre || it.sku || "", variante: it.variante, tamano: it.tamano })}</td><td class="m">${escapeHtml(x.titulo.replace(/^\S+\s/, ""))}</td></tr>`).join("");
+          return `<tr><td class="c">☐</td><td><b>1</b></td><td>${escapeHtml(x.titulo.replace(/^\S+\s/, ""))}${x.detalle ? ` · ${escapeHtml(x.detalle)}` : ""}</td><td class="m"></td></tr>`;
+        }).join("");
+        return `<section><h1>📦 ${escapeHtml(g.nombre || g.email || "Clienta")}</h1>
+          <p class="m">${escapeHtml([d.calle, d.colonia, d.ciudad, d.estado, d.cp].filter(Boolean).join(", "))}${d.telefono || g.tel ? ` · Tel. ${escapeHtml(d.telefono || g.tel)}` : ""}</p>
+          <table><thead><tr><th></th><th>Cant.</th><th>Producto</th><th>De</th></tr></thead><tbody>${filas}</tbody></table>
+          <p class="m" style="margin-top:14px;">Peso: ________ kg &nbsp;&nbsp; Guía: ______________________</p></section>`;
+      }).join("");
+    }
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${tipo === "surtir" ? "Lista para surtir" : "Hojas por caja"}</title><style>
+      body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#2b1f25;margin:0;padding:16px;background:#fff}
+      h1{font-size:20px;color:#b33660;margin:0 0 4px}h2{font-size:16px;margin:18px 0 4px}.m{color:#6b6370;font-size:13px}
+      table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}th{text-align:left;font-size:12px;color:#6b6370;border-bottom:1px solid #ddd;padding:6px}
+      td{padding:7px 6px;border-bottom:1px solid #eee;vertical-align:top}.c{width:22px;font-size:18px}
+      section{page-break-after:always;padding-bottom:10px}section:last-child{page-break-after:auto}
+      .acc{display:flex;gap:8px;margin-bottom:14px}.acc button{border:1.5px solid #f4b8cc;background:#fde8f0;color:#b33660;border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px}
+      @media print{.acc{display:none}body{padding:0}}
+    </style></head><body><div class="acc"><button onclick="window.print()">🖨️ Imprimir</button><button onclick="window.close()">✕ Cerrar</button></div>${cuerpo || "<p>No hay nada listo.</p>"}</body></html>`;
+  }
+  async function pmDiaCargarGuias() {
+    try {
+      const res = await fetch(`/.netlify/functions/admin-guias-dia?fecha=${hoyJuarez()}`, { headers: { "x-admin-key": adminKey } });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) pmDiaGuias = d.guias || [];
+    } catch (err) { /* se queda con las que traen los pedidos */ }
+    if (pmDia && currentView === "pm") renderSwmAdmin();
+  }
+  async function pmDiaPdf(btn, tamano) {
+    const msg = document.querySelector("[data-pm-dia-pdf-msg]");
+    const label = btn.textContent; btn.disabled = true; btn.textContent = "⏳ Juntando las guías…";
+    try {
+      const res = await fetch("/.netlify/functions/admin-guias-dia", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+        body: JSON.stringify({ fecha: hoyJuarez(), tamano, guias: pmDiaGuiasHoy().map((x) => x.guia) }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.pdf) throw new Error(d.error || "No se pudo armar el PDF.");
+      const bin = atob(d.pdf); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const nombre = `Guias-${hoyJuarez()}${tamano === "thermal" ? "-termica" : ""}.pdf`;
+      const file = new File([bytes], nombre, { type: "application/pdf" });
+      if (msg) msg.innerHTML = `✅ ${d.incluidas} guía${d.incluidas === 1 ? "" : "s"} en el PDF.${(d.fallas || []).length ? ` <span style="color:#b33660;">No pude bajar: ${d.fallas.map((f) => escapeHtml(f.guia)).join(", ")} (bájalas desde tu panel de la paquetería).</span>` : ""}`;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nombre }).catch(() => {}); }
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); }
+    } catch (err) { if (msg) msg.innerHTML = `<span style="color:#b33660;">${escapeHtml(err.message)}</span>`; else alert(err.message); }
+    btn.disabled = false; btn.textContent = label;
   }
 
   // Quita de la vista el aviso y la caja abierta, y refresca contadores.
@@ -6392,6 +6550,16 @@ ${itemLines}
     const t = e.target;
     const f = t.closest("[data-pm-filtro]");
     if (f) { e.stopPropagation(); pmFiltro = f.dataset.pmFiltro; swmSearch = ""; renderSwmAdmin(); return; }
+    if (t.closest("[data-pm-dia]")) { e.stopPropagation(); pmDia = !pmDia; renderSwmAdmin(); if (pmDia) { pmDiaCargarGuias(); window.scrollTo({ top: 0, behavior: "smooth" }); } return; }
+    const imp = t.closest("[data-pm-dia-imp]");
+    if (imp) { e.stopPropagation();
+      const w = window.open("", "_blank");
+      if (!w) { alert("Tu navegador bloqueó la ventana nueva. Permite ventanas emergentes para alpacca.mx."); return; }
+      w.document.open(); w.document.write(pmDiaImprimirHTML(imp.dataset.pmDiaImp, pmGrupos())); w.document.close();
+      return;
+    }
+    const pdfB = t.closest("[data-pm-dia-pdf]");
+    if (pdfB) { e.stopPropagation(); pmDiaPdf(pdfB, pdfB.dataset.pmDiaPdf); return; }
     if (t.closest("[data-pm-aviso-cerrar]")) { e.stopPropagation(); pmAviso = null; renderSwmAdmin(); return; }
     if (t.closest("[data-pm-cancelar]")) { e.stopPropagation(); pmCaja = null; renderSwmAdmin(); return; }
     if (t.closest("[data-pm-checklist]")) { e.stopPropagation(); if (pmCaja) packOpenCaja({ orderIds: pmCaja.orderIds || [], apartadoIds: pmCaja.apartadoIds || [], paqueteIds: pmCaja.paqueteIds || [], nombre: pmCaja.nombre }); return; }
