@@ -1843,12 +1843,14 @@ ${itemLines}
   }
   // Abre el archivo del botón y arma la lista con los de su mismo apartado.
   function galeriaAbrir(btn) {
-    const caja = btn.closest(".swm-card, .ps-wrap, .order-card, .card, .pv-card, [id^='pv-ap-']") || btn.parentElement;
+    const caja = btn.closest(".pack-caps, .swm-card, .ps-wrap, .order-card, .card, .pv-card, [id^='pv-ap-']") || btn.parentElement;
     const vistos = new Set(); const items = [];
     caja.querySelectorAll(GALERIA_SEL).forEach((el) => {
       const url = galeriaUrl(el); if (vistos.has(url)) return; vistos.add(url);
       items.push({ url, label: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40) });
     });
+    // Si todos dicen lo mismo (ej. "Ver 3 capturas"), el contador no lo repite.
+    if (new Set(items.map((x) => x.label)).size <= 1) items.forEach((x) => { x.label = ""; });
     const url = galeriaUrl(btn);
     let i = items.findIndex((x) => x.url === url);
     if (i < 0) { items.unshift({ url, label: "" }); i = 0; }
@@ -3992,6 +3994,14 @@ ${itemLines}
      compra de Personal shopper, los artículos de esa compra (una sola vez
      aunque venga en varios paquetes); si lo registró ella, lo que declaró.
      Su avance se guarda en este celular, igual que el de los apartados. */
+  // Capturas, factura y fotos que subió la clienta de ese paquete (para verlas desde el checklist).
+  function packArchivosDe(p) {
+    const fs = [];
+    (p.facturas || []).forEach((f, i) => fs.push(`factura/paquete/${p.id}/${Number(f.n ?? i)}`));
+    if (!fs.length && p.factura) fs.push(`factura/paquete/${p.id}`);
+    (p.fotos || []).forEach((f) => fs.push(`foto/${f}`));
+    return fs;
+  }
   function packPaqGrupos() {
     if (!pack || !(pack.paqs || []).length || typeof swmData === "undefined") return [];
     const out = new Map();
@@ -4011,7 +4021,7 @@ ${itemLines}
       const arts = (p.articulos || []).filter((a) => a && (a.desc || a.nombre));
       out.set(`p:${p.id}`, { id: `p:${p.id}`, folio: p.folio, items: arts.length
         ? arts.map((a) => ({ nombre: a.desc || a.nombre, qty: Number(a.cant) || 1, marca: p.tienda || "" }))
-        : [{ nombre: `Paquete ${p.folio}${p.contenido ? ` · ${p.contenido}` : ""}`, qty: 1, marca: p.tienda || "" }] });
+        : [{ nombre: `Paquete ${p.folio}${p.contenido && !/^Ver \d* ?captura/i.test(p.contenido) ? ` · ${p.contenido}` : ""}`, qty: 1, marca: p.tienda || "", archivos: packArchivosDe(p) }] });
     });
     return [...out.values()];
   }
@@ -4127,7 +4137,7 @@ ${itemLines}
           const ok = r.n >= r.qty;
           return `<div class="pack-row${ok ? " ok" : r.n ? " half" : ""}" data-pack-jrow="${k}" role="button" tabindex="0">
             <span class="pack-pic">${packImg(r.it)}<span class="pack-qty${r.qty > 1 ? " multi" : ""}">×${r.qty}</span></span>
-            <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em></span>
+            <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em></span>
             ${r.qty > 1 && r.n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-jminus="${k}" aria-label="Quitar una">−</button>` : ""}
             <span class="pack-check">${ok ? "✓" : r.qty > 1 ? `${r.n}/${r.qty}` : ""}</span>
           </div>`;
@@ -4496,6 +4506,8 @@ ${itemLines}
       return;
     }
     if (!pack || !t.closest("#pack-modal")) return;
+    const ver = t.closest("#pack-modal [data-swm-file]");
+    if (ver) { e.preventDefault(); e.stopPropagation(); galeriaAbrir(ver); return; }
     if (t.closest("[data-pack-close]")) { packClose(); return; }
     if (t.closest("[data-pack-faltan]")) { pack.paso = "faltan"; pack.faltan = null; packRender(); return; }
     if (t.closest("[data-pack-back]")) { pack.paso = "lista"; packRender(); return; }
