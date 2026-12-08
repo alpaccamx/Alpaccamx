@@ -7523,6 +7523,8 @@ ${itemLines}
     const limite = swmData.diasSinDuena || 7;
     return `<div class="swm-card" data-swm-id="${escapeHtml(p.id)}" data-kind="paquete">
       <h4><span>${escapeHtml(p.folio)} · ${escapeHtml(p.tienda || "Paquete")}${p.paqueteria ? ` · ${escapeHtml(p.paqueteria)}` : ""}${p.guiasUSA && p.guiasUSA.length ? ` · ${p.guiasUSA.map(escapeHtml).join(" · ")}` : p.rastreo ? ` · ${escapeHtml(p.rastreo)}` : ""}${p.ordenTienda ? ` · 🧾 orden ${escapeHtml(p.ordenTienda)}` : ""}</span>${swmValorAlto(p) ? swmPillA("⚠️ Valor alto", "new") : ""}${swmPillA(st, ["registrado", "sin_dueña"].includes(p.status) || p.datosPendientes ? "new" : "")}</h4>
+      ${!p.pago && p.cobro !== "comision" && p.status !== "cancelado" ? (() => { const e = swmData.envios.find((x) => x.status !== "cancelado" && (x.paqueteIds || []).includes(p.id)); const q = e && e.cotizacion; return `<div class="meta">💲 Cruce por peso${p.cobrable ? ` (${p.cobrable} kg)` : ""}: ${e ? `se cobra en su envío <b>${escapeHtml(e.folio)}</b>${q ? ` · cruce cotizado ${formatPrice(q.cruce)}${e.pago && e.pago.status === "pagado" ? " · ✅ pagado" : " · sin pagar"}` : " · todavía sin cotizar"}` : "se cobra cuando pida su envío"}</div>`; })() : ""}
+      ${p.pago && p.crucePagado ? `<div class="meta">✅ <b>Pagó de cruce ${formatPrice(swmCrucePagado(p))}</b> en total${(p.pagosCruce || []).length ? ` (${[...(p.pagosCruce || []).filter((x) => x.status === "pagado").map((x) => formatPrice(x.monto)), p.pago.status === "pagado" ? formatPrice(p.pago.monto) : ""].filter(Boolean).join(" + ")})` : ""}</div>` : ""}
       ${p.pago ? `<div class="meta">💲 Cruce del 15% por adelantado: <b>${formatPrice(p.pago.monto || 0)}</b>${p.cruceYaPagado ? ` (diferencia por valor corregido; ya había pagado ${formatPrice(p.cruceYaPagado)})` : ""}${p.crucePagado ? " · ✅ pagado (en su envío solo se cobra la guía)" : ""}</div>${swmPagoBox("paquete", p)}` : ""}
       ${sinDuena ? `<div class="meta">Etiqueta: <b>${escapeHtml(p.etiqueta || "—")}</b> · ${p.cobrable || "?"} kg · llegó ${swmFecha(p.receivedAt)} · <b style="color:${diasAqui >= limite ? "#b33660" : "inherit"}">${diasAqui} día${diasAqui === 1 ? "" : "s"}${diasAqui >= limite ? ` (ya pasaron ${limite}: puedes disponer de él)` : ` de ${limite}`}</b></div>
       <div class="grid" style="grid-template-columns:1fr auto;align-items:end;"><label>Buscar a la dueña (nombre, correo o teléfono)<input data-swm-buscar type="search" placeholder="Ej. Ana López"></label></div>
@@ -7770,11 +7772,18 @@ ${itemLines}
     </div>`;
   }
 
+  // Lo que pagó de cruce un paquete por adelantado (pagos anteriores + el último).
+  function swmCrucePagado(p) {
+    const ant = (p.pagosCruce || []).filter((x) => x.status === "pagado").reduce((t, x) => t + (Number(x.monto) || 0), 0);
+    const ult = p.pago && p.pago.status === "pagado" ? Number(p.pago.monto) || 0 : 0;
+    return ant + ult || Number(p.cruceYaPagado) || 0;
+  }
   function swmPagoBox(kind, r) {
     if (!r.pago) return "";
     const st = { pendiente: "⏳ Esperando pago", revision: "🔎 Comprobante por revisar", pagado: "✅ Pagado" }[r.pago.status] || r.pago.status;
     const met = r.pago.metodo === "mercadopago" ? "Tarjeta (Mercado Pago)" : r.pago.metodo === "transferencia" ? "Transferencia" : "";
     return `<div class="pay"><b>Pago:</b> ${st}${met ? ` · ${met}` : ""}${r.pago.paidAt ? ` · ${swmFecha(r.pago.paidAt)}` : ""}${r.pago.motivo ? ` · ⚠️ ${escapeHtml(r.pago.motivo)}` : ""}
+      ${r.pago.status === "pagado" && r.pago.comprobanteAt ? `<button type="button" class="btn-secondary" data-swm-file="comprobante/${kind}/${escapeHtml(r.id)}" style="padding:4px 10px;font-size:13px;">📄 Ver comprobante</button>` : ""}
       ${r.pago.status === "pendiente" ? `<button type="button" class="btn-secondary" data-swm-aprobar="${kind}:${escapeHtml(r.id)}" data-por-fuera="1" style="padding:6px 12px;font-size:13px;">✅ Ya me pagó (por fuera)</button>` : ""}
       ${r.pago.status === "revision" ? `${r.pago.comprobanteAt ? `<button type="button" class="btn-secondary" data-swm-file="comprobante/${kind}/${escapeHtml(r.id)}" style="padding:4px 10px;font-size:13px;">📄 Ver comprobante</button>` : ""}
         <button type="button" class="btn-primary" data-swm-aprobar="${kind}:${escapeHtml(r.id)}" style="padding:6px 12px;font-size:13px;">✅ Aprobar pago</button>
@@ -8058,7 +8067,8 @@ ${itemLines}
     return `<div class="swm-card" data-swm-id="${escapeHtml(e.id)}" data-kind="envio">
       <h4><span>${escapeHtml(e.folio)} · Envío a México</span>${swmPillA(st, ["solicitado", "pagado", "en_mexico"].includes(e.status) ? "new" : "")}</h4>
       <div class="meta">${swmWho(e)}${swmCompacto ? "" : " · "}${swmFecha(e.createdAt)}${e.consolidar ? " · <b>consolidar</b>" : ""}</div>
-      <ul style="margin:8px 0 0;padding-left:18px;font-size:14px;">${pk.map((p) => `<li>${escapeHtml([p.folio, p.tienda].filter(Boolean).join(" · "))}${p.rastreo ? ` · 🔎 rastreo original: <b>${escapeHtml(p.paqueteria ? `${p.paqueteria} ` : "")}${escapeHtml(p.rastreo)}</b>` : ""} · ${p.cobrable || "?"} kg · cruce ${p.crucePagado ? "ya pagado" : p.cobro === "auto" ? "lo más barato" : p.cobro === "comision" ? "15%" : "por peso"}</li>`).join("")}</ul>
+      <ul style="margin:8px 0 0;padding-left:18px;font-size:14px;">${pk.map((p) => `<li>${escapeHtml([p.folio, p.tienda].filter(Boolean).join(" · "))}${p.rastreo ? ` · 🔎 rastreo original: <b>${escapeHtml(p.paqueteria ? `${p.paqueteria} ` : "")}${escapeHtml(p.rastreo)}</b>` : ""} · ${p.cobrable || "?"} kg · cruce ${p.crucePagado ? `ya pagado: <b>${formatPrice(swmCrucePagado(p))}</b>${p.pago && p.pago.comprobanteAt ? ` <button type="button" class="btn-secondary" data-swm-file="comprobante/paquete/${escapeHtml(p.id)}" style="padding:2px 8px;font-size:12px;">📄 comprobante</button>` : ""}` : p.cobro === "auto" ? "lo más barato" : p.cobro === "comision" ? "15% (sin pagar)" : "por peso (se cobra en este envío)"}</li>`).join("")}</ul>
+      ${pk.some((p) => p.crucePagado) ? `<div class="meta">💲 Cruces que ya pagó por adelantado: <b>${formatPrice(pk.reduce((t, p) => t + (p.crucePagado ? swmCrucePagado(p) : 0), 0))}</b>${pk.some((p) => !p.crucePagado) ? " · los demás se cobran en este envío" : ""}</div>` : ""}
       <div class="meta">${e.entrega === "personal" ? `<b>📍 Entrega personal en Ciudad Juárez</b> · ${escapeHtml([d.nombre, d.telefono].filter(Boolean).join(", "))}` : `📍 ${escapeHtml([d.nombre, d.telefono, d.calle, d.colonia, d.ciudad, d.estado, d.cp].filter(Boolean).join(", "))}${d.referencias ? ` (${escapeHtml(d.referencias)})` : ""}`}</div>
       <div class="meta">Sugerido: cruce ${formatPrice(sug.cruce || 0)}${sug.consolidacion ? ` + consolidación ${formatPrice(sug.consolidacion)}` : ""}${sug.sinRegistro ? ` + sin registrar ${formatPrice(sug.sinRegistro)}` : ""}${sug.extras ? ` + extras ${formatPrice(sug.extras)}` : ""} · ${sug.kg || 0} kg en total</div>
       ${q ? `<div class="meta">Cotización: cruce ${formatPrice(q.cruce)}${q.consolidacion ? ` + consolidación ${formatPrice(q.consolidacion)}` : ""}${q.sinRegistro ? ` + sin registrar ${formatPrice(q.sinRegistro)}` : ""}${q.extras ? ` + extras ${formatPrice(q.extras)}` : ""} + envío ${formatPrice(q.envio)} = <b>${formatPrice(q.total)}</b></div>` : ""}
