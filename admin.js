@@ -3483,7 +3483,7 @@ ${itemLines}
   const BUCKETS = {
     por_abw: "🛍️ Por pedir a ABW",
     esperando_abw: "⏳ Esperando ABW",
-    por_enviar: "📦 Por enviar",
+    por_enviar: "📦 Por mandar",
     guardado: "🧺 No mandar todavía",
     enviado: "🚚 Enviado",
     entregado: "🎁 Entregado",
@@ -4340,7 +4340,7 @@ ${itemLines}
     else if (b === "esperando_abw") action = btn("llego", "📦 Ya llegó a México");
     else if (b === "por_enviar" && isEntregaPersonal(o)) action = `${btn("entregado", "🎁 Ya se lo entregué")}<span class="edit-hint">Entrega personal en Ciudad Juárez: no lleva guía.</span>`;
     else if (b === "por_enviar") action = `${btn("enviado", "🚚 Ya lo envié")}<span class="edit-hint">Para generar la guía con paquetería usa "📦 Generar guía real" más abajo; al guardar la guía se marca como enviado solo.</span>`;
-    else if (b === "guardado") action = `<button type="button" class="btn-primary" data-espera="${o.id}" data-espera-to="0">▶️ Ya me dijo que se lo mande</button><span class="edit-hint">Al tocarlo pasa a "📦 Por enviar".</span>`;
+    else if (b === "guardado") action = `<button type="button" class="btn-primary" data-espera="${o.id}" data-espera-to="0">▶️ Ya me dijo que se lo mande</button><span class="edit-hint">Al tocarlo pasa a "📦 Por mandar".</span>`;
     else if (b === "enviado") action = btn("entregado", "🎁 Ya lo recibió");
     const personal = isJuarezOrder(o) && ["por_abw", "esperando_abw", "por_enviar", "guardado"].includes(b)
       ? `<button type="button" class="btn-secondary" data-personal-toggle="${o.id}" data-personal-to="${isEntregaPersonal(o) ? "0" : "1"}">${isEntregaPersonal(o) ? "Quitar entrega personal" : "📍 Marcar como entrega personal (Juárez)"}</button>`
@@ -4482,9 +4482,8 @@ ${itemLines}
       { n: pending, label: "Por confirmar pago", hint: "Revisa comprobantes", go: "pending", cls: "hot" },
       { n: count("por_abw"), label: "Por pedir a ABW", hint: "Ver lista de compra", go: "abw", cls: "pink" },
       { n: count("esperando_abw"), label: "Esperando ABW", hint: "Ya pedidos, en camino", go: "esperando_abw" },
-      { n: count("por_enviar"), label: "Por enviar", hint: "Generar guía", go: "por_enviar", cls: "hot" },
       { n: count("guardado"), label: "No mandar todavía", hint: "La clienta va a pedir más", go: "guardado" },
-      { n: swmLoaded ? pmCount : "…", label: "Por mandar", hint: "Clientas con cosas listas", go: "pm", cls: "hot" },
+      { n: swmLoaded ? pmCount : "…", label: "Por mandar", hint: "Pedidos, casillero y personal shopper listos para mandar", go: "pm", cls: "hot" },
             { n: swmLoaded ? swmNewCount : "…", label: "Dirección americana", hint: "Paquetes y envíos de tus clientas", go: "swm", cls: "blue" },
       { n: swmLoaded ? psCount : "…", label: "Personal shopper", hint: "Cobrar, comprar o mandar", go: "ps", cls: "pink" },
       { n: restockCount == null ? "…" : restockCount, label: "Avisos de restock", hint: "Clientas esperando", go: "restock" },
@@ -4576,23 +4575,6 @@ ${itemLines}
     if (!note) return;
     const partes = [];
     if (pedidosTodos) partes.push(`<div style="margin-bottom:8px;">👀 Estás viendo los pedidos de <b>Stock y Corea juntos</b>. <button type="button" class="btn-secondary" data-ordkind="pedidos" style="padding:4px 10px;font-size:12px;">Solo Stock</button> <button type="button" class="btn-secondary" data-ordkind="corea" style="padding:4px 10px;font-size:12px;">Solo Corea</button></div>`);
-    if (currentBucket === "por_enviar") {
-      // Lo que no es pedido de la página pero ya se puede mandar (y se junta
-      // en la misma caja desde Por mandar).
-      let extra = "";
-      try {
-        if (swmLoaded) {
-          const listos = pmGrupos().flatMap((g) => g.listo.filter((x) => x.tipo !== "pedido").map((x) => ({ ...x, g })));
-          const nPs = listos.filter((x) => (x.tipo === "paquete" && x.p.origen === "compra") || (x.tipo === "envio" && envioEsPs(x.e, swmData))).length;
-          const nCas = listos.filter((x) => (x.tipo === "paquete" && x.p.origen !== "compra") || (x.tipo === "envio" && !envioEsPs(x.e, swmData))).length;
-          const nPv = listos.filter((x) => x.tipo === "apartado").length;
-          const nCl = new Set(listos.map((x) => x.g.id)).size;
-          const txt = [nPs && `${nPs} de personal shopper`, nCas && `${nCas} del casillero`, nPv && `${nPv} de Sephora Sale`].filter(Boolean).join(", ");
-          if (txt) extra = `<div style="margin-bottom:8px;font-weight:700;color:#b33660;">📦 Además hay ${txt} ya listos para mandar (${nCl} clienta${nCl === 1 ? "" : "s"}). No salen aquí: se juntan con sus pedidos en <b>Por mandar</b>.</div>`;
-        }
-      } catch (err) { /* el aviso es opcional */ }
-      partes.push(`${extra}<div>💡 ¿Varios pedidos de la misma clienta? En <b>Por mandar</b> salen agrupados por clienta (pedidos de stock y Corea, personal shopper, casillero y Sephora Sale): palomeas lo que va junto y haces una sola guía. <button type="button" class="btn-primary" data-ordgo="pm" style="padding:6px 12px;font-size:13px;">📦 Ir a Por mandar</button></div>`);
-    }
     note.style.display = partes.length ? "block" : "none";
     note.innerHTML = partes.join("");
   }
@@ -4604,6 +4586,8 @@ ${itemLines}
   });
 
   function goToOrders(filter) {
+    // "Por enviar" ya no es una lista aparte: todo lo listo se manda desde Por mandar.
+    if (filter === "por_enviar") { showView("pm"); return; }
     // Corea para lo de ABW; lo que mezcla las dos (por enviar, enviados…) se ve junto.
     let vista = "pedidos";
     pedidosTodosNext = false;
@@ -9067,6 +9051,7 @@ function guardarPdf(){
   filterSearchEl.addEventListener("input", applyFilters);
   bucketTabsEl.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.dataset.bucket === "por_enviar") { showView("pm"); return; }
       currentBucket = btn.dataset.bucket;
       syncFilterTabs();
       applyFilters();
