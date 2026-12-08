@@ -1855,34 +1855,59 @@ ${itemLines}
     galeria = { items, i };
     return galeriaCargar(i, btn);
   }
+  // Baja un archivo (con un reintento) y lo guarda para no volver a bajarlo.
+  async function galeriaBajar(it) {
+    if (it.blob) return it.blob;
+    if (it.cargando) return it.cargando;
+    it.cargando = (async () => {
+      for (let intento = 0; intento < 3; intento++) {
+        try {
+          const res = await fetch(it.url, { headers: { "x-admin-key": adminKey }, cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          it.blob = await res.blob();
+          return it.blob;
+        } catch (err) { if (intento === 2) throw err; await new Promise((r) => setTimeout(r, 600 * (intento + 1))); }
+      }
+    })().finally(() => { it.cargando = null; });
+    return it.cargando;
+  }
   async function galeriaCargar(i, btn) {
     if (!galeria) return;
-    const n = galeria.items.length;
-    galeria.i = ((i % n) + n) % n;
-    const it = galeria.items[galeria.i];
+    const g = galeria, n = g.items.length;
+    g.i = ((i % n) + n) % n;
+    const it = g.items[g.i];
     const original = btn && btn.textContent;
     if (btn) { btn.disabled = true; btn.textContent = "Cargando..."; }
-    galeriaUI(true);
+    g.error = false;
+    galeriaUI(!it.blob);
+    const img = document.getElementById("proof-viewer-img");
+    if (!it.blob && img) img.style.opacity = ".35";
     try {
-      const res = await fetch(it.url, { headers: { "x-admin-key": adminKey } });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const blob = await res.blob();
-      if (galeria && galeria.items[galeria.i] === it) openProofViewer(URL.createObjectURL(blob), blob.type);
+      const blob = await galeriaBajar(it);
+      if (galeria === g && g.items[g.i] === it) openProofViewer(URL.createObjectURL(blob), blob.type);
     } catch (err) {
-      if (!document.getElementById("proof-viewer-overlay").style.display || document.getElementById("proof-viewer-overlay").style.display === "none") alert("No se pudo abrir el archivo.");
-      else showToast("No se pudo abrir ese archivo.");
+      const abierto = document.getElementById("proof-viewer-overlay").style.display === "flex";
+      if (!abierto) { alert("No se pudo abrir el archivo."); galeria = null; }
+      else if (galeria === g && g.items[g.i] === it) g.error = true;
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = original; }
-      galeriaUI(false);
+      if (galeria === g && g.items[g.i] === it) { if (img) img.style.opacity = ""; galeriaUI(false); }
     }
+    // Deja listas la siguiente y la anterior para que el cambio sea inmediato.
+    if (galeria === g && n > 1) [g.i + 1, g.i - 1].forEach((k) => galeriaBajar(g.items[((k % n) + n) % n]).catch(() => {}));
   }
   function galeriaUI(cargando) {
     const varios = galeria && galeria.items.length > 1;
     ["proof-prev", "proof-next"].forEach((id) => { const b = document.getElementById(id); if (b) b.style.display = varios ? "flex" : "none"; });
     const c = document.getElementById("proof-count");
-    if (c) c.textContent = varios ? `${galeria.i + 1} de ${galeria.items.length}${galeria.items[galeria.i].label ? ` · ${galeria.items[galeria.i].label}` : ""}${cargando ? " · cargando…" : ""}` : "";
+    if (!c) return;
+    c.style.color = galeria && galeria.error ? "#b3261e" : "";
+    c.textContent = !galeria ? "" : galeria.error
+      ? `⚠️ No se pudo cargar la ${galeria.i + 1} de ${galeria.items.length} · toca aquí para reintentar`
+      : varios ? `${galeria.i + 1} de ${galeria.items.length}${galeria.items[galeria.i].label ? ` · ${galeria.items[galeria.i].label}` : ""}${cargando ? " · cargando…" : ""}` : "";
   }
   document.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest("#proof-count") && galeria && galeria.error) { galeriaCargar(galeria.i); return; }
     const b = e.target.closest && e.target.closest("#proof-prev, #proof-next");
     if (!b || !galeria) return;
     e.preventDefault(); galeriaCargar(galeria.i + (b.id === "proof-next" ? 1 : -1));
