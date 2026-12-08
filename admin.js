@@ -658,10 +658,19 @@
      colonia, ciudad, estado, CP, referencias, guía, productos...), sin
      importar acentos ni mayúsculas. Ej. "villa camila 327 la paz". */
   function buscaEnTodo(campos, query) {
-    const hay = normalizeForSearch(campos.filter(Boolean).join(" ")).replace(/[.,#]/g, " ");
-    const hayDigits = hay.replace(/\D/g, "");
-    return normalizeForSearch(query).replace(/[.,#]/g, " ").split(/\s+/).filter(Boolean)
-      .every((w) => hay.includes(w) || (/^\d{4,}$/.test(w.replace(/\D/g, "")) && hayDigits.includes(w.replace(/\D/g, ""))));
+    const lista = campos.filter(Boolean).map((c) => normalizeForSearch(String(c)).replace(/[.,#]/g, " "));
+    const hay = lista.join(" ");
+    // Los números se comparan campo por campo (un teléfono con espacios o guiones),
+    // nunca juntando los de varios campos: "E-0002" + "5" ya no da "0025".
+    const digitos = lista.map((c) => c.replace(/\D/g, "")).filter(Boolean);
+    return normalizeForSearch(query).replace(/[.,#]/g, " ").split(/\s+/).filter(Boolean).every((w) => {
+      // Un folio (E-0025, P-0061, C-0025, PV-0004) se busca exacto, no "algo que lo contenga".
+      const fol = w.match(/^([a-z]{1,2})-?(\d{4})$/);
+      if (fol) return new RegExp(`(^|[^a-z0-9])${fol[1]}-?${fol[2]}(?![0-9])`).test(hay);
+      if (hay.includes(w)) return true;
+      const wd = w.replace(/\D/g, "");
+      return /^\d{4,}$/.test(wd) && wd.length === w.replace(/[^0-9a-z]/g, "").length && digitos.some((d) => d.includes(wd));
+    });
   }
 
   function matchesSearch(o, query) {
