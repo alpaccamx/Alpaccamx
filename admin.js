@@ -8809,6 +8809,13 @@ function guardarPdf(){
       b.classList.toggle("active", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
+    // En celular Catálogo e Inventario están dentro de "Más": se marca Más.
+    const activo = toolbar.querySelector("[data-view].active");
+    if (activo && activo.offsetParent === null && toolbar.offsetParent !== null) {
+      activo.classList.remove("active"); activo.removeAttribute("aria-current");
+      const mas = toolbar.querySelector('[data-view="mas"]');
+      if (mas) { mas.classList.add("active"); mas.setAttribute("aria-current", "page"); }
+    }
     if (view === "pedidos" || view === "corea") {
       pedidosTodos = pedidosTodosNext; pedidosTodosNext = false;
       if (typeof applyFilters === "function" && allOrders) applyFilters();
