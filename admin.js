@@ -4002,6 +4002,13 @@ ${itemLines}
     (p.fotos || []).forEach((f) => fs.push(`foto/${f}`));
     return fs;
   }
+  // Guías con las que llegó el paquete a la dirección americana (para reconocerlo en la bodega).
+  function packGuiasDe(p) {
+    const gs = [p.rastreo, ...(p.guiasUSA || [])].map((g) => String(g || "").trim()).filter(Boolean);
+    const out = [...new Set(gs)].map((g) => `${p.paqueteria && g === String(p.rastreo).trim() ? `${p.paqueteria} ` : ""}${g}`);
+    if (!out.length && p.ordenTienda) out.push(`pedido de tienda ${p.ordenTienda}`);
+    return out;
+  }
   function packPaqGrupos() {
     if (!pack || !(pack.paqs || []).length || typeof swmData === "undefined") return [];
     const out = new Map();
@@ -4010,18 +4017,20 @@ ${itemLines}
       if (!p) return;
       const c = swmData.compras.find((x) => x.id === p.compraId || (x.paqueteIds || []).includes(pid));
       if (Array.isArray(p.items) && p.items.length) {
-        out.set(`p:${p.id}`, { id: `p:${p.id}`, folio: p.folio, items: p.items.map((x) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: (c && c.tienda) || p.tienda || "" })) });
+        out.set(`p:${p.id}`, { id: `p:${p.id}`, folio: p.folio, items: p.items.map((x, i) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: (c && c.tienda) || p.tienda || "", guias: i ? [] : packGuiasDe(p).map((g) => `${p.folio}: ${g}`) })) });
         return;
       }
       const its = c && c.cotizacion && (c.cotizacion.items || []).filter((x) => !x.envio);
       if (c && its && its.length) {
-        if (!out.has(`c:${c.id}`)) out.set(`c:${c.id}`, { id: `c:${c.id}`, folio: c.folio, items: its.map((x) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: c.tienda || "", imagen: x.imagen || "" })) });
+        if (!out.has(`c:${c.id}`)) out.set(`c:${c.id}`, { id: `c:${c.id}`, folio: c.folio, items: its.map((x) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: c.tienda || "", imagen: x.imagen || "", guias: [] })) });
+        // Las guías de todos los paquetes de esa compra van en su primer producto.
+        out.get(`c:${c.id}`).items[0].guias.push(...packGuiasDe(p).map((g) => `${p.folio}: ${g}`));
         return;
       }
       const arts = (p.articulos || []).filter((a) => a && (a.desc || a.nombre));
       out.set(`p:${p.id}`, { id: `p:${p.id}`, folio: p.folio, items: arts.length
-        ? arts.map((a) => ({ nombre: a.desc || a.nombre, qty: Number(a.cant) || 1, marca: p.tienda || "" }))
-        : [{ nombre: `Paquete ${p.folio}${p.contenido && !/^Ver \d* ?captura/i.test(p.contenido) ? ` · ${p.contenido}` : ""}`, qty: 1, marca: p.tienda || "", archivos: packArchivosDe(p) }] });
+        ? arts.map((a, i) => ({ nombre: a.desc || a.nombre, qty: Number(a.cant) || 1, marca: p.tienda || "", guias: i ? [] : packGuiasDe(p) }))
+        : [{ nombre: `Paquete ${p.folio}${p.contenido && !/^Ver \d* ?captura/i.test(p.contenido) ? ` · ${p.contenido}` : ""}`, qty: 1, marca: p.tienda || "", archivos: packArchivosDe(p), guias: packGuiasDe(p) }] });
     });
     return [...out.values()];
   }
@@ -4137,7 +4146,7 @@ ${itemLines}
           const ok = r.n >= r.qty;
           return `<div class="pack-row${ok ? " ok" : r.n ? " half" : ""}" data-pack-jrow="${k}" role="button" tabindex="0">
             <span class="pack-pic">${packImg(r.it)}<span class="pack-qty${r.qty > 1 ? " multi" : ""}">×${r.qty}</span></span>
-            <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em></span>
+            <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${(r.it.guias || []).length ? `<span class="pack-guias">${r.it.guias.map((g) => `🔎 ${escapeHtml(g)}`).join("<br>")}</span>` : ""}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em></span>
             ${r.qty > 1 && r.n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-jminus="${k}" aria-label="Quitar una">−</button>` : ""}
             <span class="pack-check">${ok ? "✓" : r.qty > 1 ? `${r.n}/${r.qty}` : ""}</span>
           </div>`;
