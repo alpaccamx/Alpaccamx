@@ -4137,7 +4137,7 @@ ${itemLines}
       el.innerHTML = `<div class="pack-sheet">
       <div class="pack-head">
         <div><b>📦 Caja de ${escapeHtml(pack.nombre || quien || "la clienta")}</b><small>${(pack.paqs || []).length ? "Lleva" : `${folios.length} pedido${folios.length === 1 ? "" : "s"}`}: ${escapeHtml(folios.join(" + "))}</small></div>
-        <button type="button" class="pack-x" data-pack-close aria-label="Cerrar">✕</button>
+        <button type="button" class="pack-x" data-pack-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div>
       <div class="pack-progress"><i style="width:${pct}%"></i></div>
       <div class="pack-count">${completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
@@ -4166,7 +4166,7 @@ ${itemLines}
     el.innerHTML = `<div class="pack-sheet">
       <div class="pack-head">
         <div><b>📦 Armando ${orders.map((o) => "#" + orderNumber(o)).join(" + ")}</b><small>${escapeHtml(quien)}</small></div>
-        <button type="button" class="pack-x" data-pack-close aria-label="Cerrar">✕</button>
+        <button type="button" class="pack-x" data-pack-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div>
       <div class="pack-progress"><i style="width:${pct}%"></i></div>
       <div class="pack-count">${completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
@@ -4347,7 +4347,7 @@ ${itemLines}
     el.innerHTML = `<div class="pack-sheet">
       <div class="pack-head">
         <div><b>⚠️ ¿Qué no encontraste?</b><small>Pon cuántas piezas te faltan de cada uno</small></div>
-        <button type="button" class="pack-x" data-pack-close aria-label="Cerrar">✕</button>
+        <button type="button" class="pack-x" data-pack-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div>
       <div class="pack-list">${filas.join("") || `<p class="meta">Todo está palomeado: no falta nada.</p>`}</div>
       <label class="pack-cero"><input type="checkbox" id="pack-cero" checked> Restar también esas piezas del stock de la tienda (para que nadie más compre lo que ya no tienes)</label>
@@ -4466,7 +4466,7 @@ ${itemLines}
     const el = document.getElementById("pack-modal");
     el.innerHTML = `<div class="pack-sheet">
       <div class="pack-head"><div><b>✅ Listo, ya se le avisó</b><small>Se quitó del pedido y quedó apuntado el reembolso pendiente</small></div>
-        <button type="button" class="pack-x" data-pack-close aria-label="Cerrar">✕</button></div>
+        <button type="button" class="pack-x" data-pack-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
       ${juntoHTML}${hechos.filter((h) => !enJunto.has(h)).map(({ o, ap, lista, monto }) => {
         if (ap) {
           const baseAp = waLinkFromPhone(ap.phone);
@@ -5267,7 +5267,7 @@ ${itemLines}
     return `<div class="pf-head">
         <div><div class="pf-name">👤 ${escapeHtml(P.nombre || P.emails[0] || "Clienta")} ${chips.join(" ")}</div>
         <div class="meta">${P.casillero ? `<b>${escapeHtml(P.casillero)}</b> · ` : ""}${fechas[0] ? `clienta desde ${escapeHtml(formatFecha(fechas[0]))}` : "todavía sin compras pagadas"}</div></div>
-        <button type="button" class="btn-ghost" data-perfil-cerrar aria-label="Cerrar">✕</button>
+        <button type="button" class="pack-x" data-perfil-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div>
       <div class="pf-stats">${stat(formatPrice(total), "gastado en total")}${stat(nCompras, nCompras === 1 ? "compra pagada" : "compras pagadas")}${stat(formatPrice(nCompras ? total / nCompras : 0), "promedio por compra")}${ganancia > 0 ? stat(`≈ ${formatPrice(ganancia)}`, "tu ganancia (tienda)") : ""}</div>
       <div class="meta" style="margin-top:4px;">${[gTienda && `Tienda y Corea ${formatPrice(gTienda)}`, gPs && `Personal shopper ${formatPrice(gPs)}`, gEnv && `Dirección americana ${formatPrice(gEnv)}`].filter(Boolean).join(" · ")}${fechas.length ? ` · última compra ${escapeHtml(formatFecha(fechas[fechas.length - 1]))}` : ""}</div>
