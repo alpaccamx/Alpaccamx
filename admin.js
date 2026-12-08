@@ -7993,7 +7993,7 @@ ${itemLines}
         ${libres ? `<label class="swm-check" style="margin-top:8px;"><input type="checkbox" data-g-lealtad> 🎁 Cruce al 50% por lealtad (le quedan ${libres})</label>` : ""}
         <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:13px;color:#6b6370;">📍 Dirección de envío (revísala si quieres)</summary>${dir}</details>
         <div style="margin-top:10px;"><button type="button" class="btn-primary" data-guia-generar disabled>2️⃣ Hacer guía y cobrarle</button></div>
-        <div class="meta" style="margin-top:4px;">Le cobro cruce ${formatPrice(base)} + el envío (el de tu tabla, o el que pongas en "Cóbrale de envío"). Cuando pague, le llega su guía sola.</div>
+        <div class="meta" style="margin-top:4px;" data-cobro-desglose>Le cobro ${[["cruce", s.cruce], ["consolidación", s.consolidacion], ["paquete sin registrar", s.sinRegistro], ["servicios extra", s.extras]].filter(([, v]) => Number(v) > 0).map(([l, v]) => `${l} <b>${formatPrice(v)}</b>`).join(" + ") || "nada de cruce"} + el envío (el de tu tabla, o el que pongas en "Cóbrale de envío"). Cuando pague, le llega su guía sola.</div>
       </div>`;
     }
     return `<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;font-size:14px;">📦 Generar guía real (comparar precios)</summary>
@@ -8109,6 +8109,14 @@ ${itemLines}
     const envioCobro = aMano !== "" && aMano != null && Number(aMano) >= 0 ? Number(aMano) : st.tabla != null ? st.tabla : (Number(r.total) || 0) + 100;
     const total = (Number(cobro.dataset.cobroBase) || 0) - (lealtad && lealtad.checked ? cruce / 2 : 0) + envioCobro;
     genBtn.textContent = `2️⃣ Hacer guía y cobrarle ${formatPrice(total)}`;
+    const des = card.querySelector("[data-cobro-desglose]");
+    if (des) {
+      const env = swmData.envios.find((x) => x.id === id) || {};
+      const sg = env.sugerido || {};
+      const partes = [["cruce", (Number(sg.cruce) || 0) - (lealtad && lealtad.checked ? cruce / 2 : 0)], ["consolidación", sg.consolidacion], ["paquete sin registrar", sg.sinRegistro], ["servicios extra", sg.extras], ["envío", envioCobro]]
+        .filter(([, v]) => Number(v) > 0).map(([l, v]) => `${l} <b>${formatPrice(v)}</b>`);
+      des.innerHTML = `Le cobro ${partes.join(" + ")} = <b>${formatPrice(total)}</b>. Cuando pague, le llega su guía sola.`;
+    }
   }
   document.getElementById("swm-panel").addEventListener("change", (e) => {
     if (!e.target.matches('[data-g="cajas"]')) return;
