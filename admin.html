@@ -503,6 +503,9 @@
   .pack-name em { display: block; font-style: normal; font-size: 13px; color: #b0518a; font-weight: 600; margin-top: 2px; }
   .pack-check { box-sizing: border-box; width: 40px; height: 40px; min-width: 40px; min-height: 40px; max-width: 40px; max-height: 40px; aspect-ratio: 1 / 1; padding: 0; border-radius: 50%; border: 2px solid #d9cdd5; flex: 0 0 40px; align-self: center; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; line-height: 1; color: #8a828f; }
   .pack-caps { display: block; margin-top: 4px; }
+  /* Pantalla de entrada (todavía sin la barra lateral): todo centrado. */
+  body.sin-sesion { padding-left: 16px !important; padding-right: 16px !important; }
+  body.sin-sesion .adm-head, body.sin-sesion .login-box { max-width: 520px; margin-left: auto !important; margin-right: auto !important; }
   .pack-guias { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; color: #6b6370; word-break: break-all; }
   .pack-ver { border: 1.5px solid #f4b8cc; background: #fde8f0; color: #b33660; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
   .pack-row.half { border-color: #f2c94c; background: #fffbea; }
@@ -825,7 +828,7 @@
   #ptr.show { transform: translate(-50%, 0); }
 </style>
 </head>
-<body>
+<body class="sin-sesion">
 <div class="wrap">
   <header class="adm-head">
     <h1 id="view-title">🌸 Admin Alpacca</h1>
@@ -1272,7 +1275,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261208s"></script>
+<script src="./admin.js?v=20261208t"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>

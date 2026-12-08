@@ -9422,6 +9422,7 @@ ${itemLines}
   function setLoggedInUI(on) {
     loginBox.style.display = on ? "none" : "block";
     toolbar.style.display = on ? "flex" : "none";
+    document.body.classList.toggle("sin-sesion", !on); // sin la barra lateral: la entrada va centrada
     document.getElementById("logout-btn").style.display = on ? "inline-flex" : "none";
     document.getElementById("app-refresh-btn").style.display = on ? "inline-flex" : "none";
     if (on) { showView("inicio"); startPolling(); loadSwm({ quiet: true }); loadRevision(); loadPreventaAdmin({ quiet: true }); }
