@@ -7056,8 +7056,16 @@ ${itemLines}
     ["entregados", "🎁 Entregados"],
   ];
   // Una compra con paquetes en distintas etapas sale en cada una de ellas.
+  // Una compra que solo es la diferencia de otra (ej. C-0032 de C-0031) no trae
+  // paquete propio: va en el de la compra principal y sigue sus etapas.
+  function psPrincipal(c) {
+    if (!c.diferenciaDeId || psPaquetes(c).some((p) => p.status !== "cancelado")) return null;
+    const m = swmData.compras.find((x) => x.id === c.diferenciaDeId);
+    return m && m !== c ? m : null;
+  }
   function psFasesDe(c) {
     if (c.status === "cancelado") return [];
+    if (c.status === "comprado" && psPrincipal(c)) return psFasesDe(psPrincipal(c));
     if (c.status === "pagado") return ["pedir"];
     if (c.status !== "comprado") return [];
     const ps = psPaquetes(c).filter((p) => p.status !== "cancelado");
@@ -7080,6 +7088,7 @@ ${itemLines}
   // cuántos días se le da antes de marcarla como atrasada.
   const PS_FASE_DIAS = { pedir: 2, llegar: 10, usa: 5, mx: 3, enviados: 7 };
   function psDesdeEnFase(c, fase) {
+    if (fase !== "pedir" && c.status === "comprado" && psPrincipal(c)) return psDesdeEnFase(psPrincipal(c), fase);
     const t = (x) => (x ? new Date(x).getTime() : NaN);
     if (fase === "pedir") return t((c.pago && c.pago.paidAt) || c.updatedAt);
     const entregados = new Set(swmData.envios.filter((e) => e.status === "entregado").flatMap((e) => e.paqueteIds || []));
@@ -7765,7 +7774,7 @@ ${itemLines}
       ${c.notas ? `<div class="meta">📝 ${escapeHtml(c.notas)}</div>` : ""}
       ${q ? `<div class="meta">Cotización: productos ${formatPrice(q.productos)}${q.cruce ? ` + cruce ${formatPrice(q.cruce)}` : ""} = <b>${formatPrice(q.total)}</b></div>` : ""}
       ${c.ajustePago ? `<div class="meta" style="color:${c.ajustePago.tipo === "falta" ? "#8a5a00" : "#b33660"};font-weight:600;">${c.ajustePago.tipo === "falta" ? `➕ Por el cambio le falta pagar ${formatPrice(c.ajustePago.monto)}${c.ajustePago.folio ? ` (cotización ${escapeHtml(c.ajustePago.folio)}; cuando pague las dos, únelas)` : ""}` : `💸 Reembolso pendiente: ${formatPrice(c.ajustePago.monto)} (bajó el total después de que pagó)`}</div>` : ""}
-      ${c.diferenciaDe ? `<div class="meta">🔗 Es la diferencia de su pedido <b>${escapeHtml(c.diferenciaDe)}</b>.</div>` : ""}
+      ${c.diferenciaDe ? `<div class="meta">🔗 Es la diferencia de su pedido <b>${escapeHtml(c.diferenciaDe)}</b>${psPrincipal(c) ? `: no trae paquete propio, va en el de ${escapeHtml(c.diferenciaDe)} y avanza con él` : ""}.</div>` : ""}
       ${swmPagoBox("compra", c)}${action}${c.status === "cotizado" && editConPago && swmEditCompraId !== c.id ? editRow : ""}
     </div>`;
   }
