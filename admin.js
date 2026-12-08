@@ -138,6 +138,10 @@
   /* ---------- "Ordenar por" de cada sección (Por enviar, Dirección
      americana, Personal shopper, Preventa, Inventario). Lo que elige Mae se
      recuerda por sección en este celular. ---------- */
+  // El Sephora Sale ya terminó: la sección no sale en el admin (menú, Inicio,
+  // aviso en Pedidos, Por enviar ni búsqueda). Los datos se quedan guardados;
+  // para volver a usarla, pon esto en true.
+  const PREVENTA_ACTIVA = false;
   const ordenElegido = {};
   function ordenDe(sec, opciones, def) {
     if (!(sec in ordenElegido)) {
@@ -1420,7 +1424,7 @@
     const hasAddress = c.street || c.colonia || c.municipio || c.estado;
     return `
       <div class="customer">
-        👤 ${escapeHtml(c.name || "(sin nombre)")}<br/>
+        👤 ${perfilLink(c.name || "(sin nombre)", { email: o.customerEmail || c.email, tel: c.phone, nombre: c.name })}<br/>
         ${c.phone ? `📞 <a href="tel:${escapeAttr(c.phone)}">${escapeHtml(c.phone)}</a><br/>` : ""}
         ${hasAddress
           ? `📍 ${escapeHtml([c.street, c.colonia].filter(Boolean).join(", "))}<br/>
@@ -1854,7 +1858,7 @@ ${itemLines}
     return `
       <button type="button" class="card-summary" data-card-toggle="${o.id}" aria-expanded="${expanded ? "true" : "false"}" aria-controls="card-body-${o.id}">
         <span>
-          <span class="cs-name">${highlightMatch(c.name || "(sin nombre)", currentSearchTerm)}</span>
+          <span class="cs-name perfil-link" ${perfilAttrs({ email: o.customerEmail || c.email, tel: c.phone, nombre: c.name })}>${highlightMatch(c.name || "(sin nombre)", currentSearchTerm)}</span>
           <span class="cs-meta">#${orderNumber(o)} · ${formatFecha(o.createdAt)} · ${pieces} pieza${pieces === 1 ? "" : "s"}</span>
         </span>
         <span class="cs-right">
@@ -4489,7 +4493,7 @@ ${itemLines}
             { n: swmLoaded ? swmNewCount : "…", label: "Dirección americana", hint: "Paquetes y envíos de tus clientas", go: "swm", cls: "blue" },
       { n: swmLoaded ? psCount : "…", label: "Personal shopper", hint: "Cobrar, comprar o mandar", go: "ps", cls: "pink" },
       { n: restockCount == null ? "…" : restockCount, label: "Avisos de restock", hint: "Clientas esperando", go: "restock" },
-      { n: pvApartadosLigeros ? pvResumen().activos : "…", label: "Apartados de preventa", hint: pvApartadosLigeros && pvResumen().revisar ? `${pvResumen().revisar} comprobante(s) por revisar` : "Sephora Sale", go: "preventa", cls: "hot" },
+      ...(PREVENTA_ACTIVA ? [{ n: pvApartadosLigeros ? pvResumen().activos : "…", label: "Apartados de preventa", hint: pvApartadosLigeros && pvResumen().revisar ? `${pvResumen().revisar} comprobante(s) por revisar` : "Sephora Sale", go: "preventa", cls: "hot" }] : []),
     ];
     // Lo que tiene pendientes va primero; lo que está en 0 queda chiquito al final.
     cards.sort((a, b) => (Number(b.n) > 0) - (Number(a.n) > 0));
@@ -4936,15 +4940,146 @@ ${itemLines}
       if (c.pending) chips.push(`<span class="badge status-pending">⏳ ${c.pending} por confirmar</span>`);
       const wa = waLinkFromPhone(c.phone);
       return `<div class="client-row">
-        <div class="top"><span class="nm">${escapeHtml(c.name || "(sin nombre)")} ${chips.join(" ")}</span><span class="sp">${formatPrice(c.spent)}</span></div>
+        <div class="top"><span class="nm"><span class="perfil-link" ${perfilAttrs({ email: c.email, tel: c.phone, nombre: c.name })}>${escapeHtml(c.name || "(sin nombre)")}</span> ${chips.join(" ")}</span><span class="sp">${formatPrice(c.spent)}</span></div>
         <div class="meta">${c.paid} pedido${c.paid === 1 ? "" : "s"} pagado${c.paid === 1 ? "" : "s"} · último ${escapeHtml(formatFecha(c.lastAt))}${c.city ? ` · ${escapeHtml(c.city)}` : ""}${c.paid && c.profit > 0 ? ` · ganancia ≈ ${formatPrice(c.profit)}` : ""}</div>
         <div class="acts">
           ${wa ? `<a class="wa" href="${escapeHtml(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
           ${c.phone ? `<a class="btn-secondary" href="tel:${escapeAttr(c.phone)}">📞 ${escapeHtml(c.phone)}</a>` : ""}
+          <button type="button" class="btn-primary" ${perfilAttrs({ email: c.email, tel: c.phone, nombre: c.name })}>👤 Ver perfil</button>
           <button type="button" class="btn-secondary" data-client-orders="${escapeHtml(c.phone || c.name || "")}">🧾 Ver sus pedidos</button>
         </div></div>`;
     }).join("") || `<p class="abw-intro">No encontré a nadie con esa búsqueda.</p>`;
   }
+
+  /* ---------- 👤 Perfil de la clienta: se abre al tocar su nombre en
+     cualquier sección. Junta TODO lo suyo (pedidos de la tienda y Corea,
+     Dirección americana, Personal shopper) por correo o teléfono. ---------- */
+  const perfilAttrs = ({ email = "", tel = "", nombre = "" } = {}) =>
+    `data-perfil="1" data-perfil-email="${escapeHtml(String(email || "").trim().toLowerCase())}" data-perfil-tel="${escapeHtml(String(tel || "").replace(/\D/g, "").slice(-10))}" data-perfil-nombre="${escapeHtml(nombre || "")}" role="link" tabindex="0" title="Ver su perfil"`;
+  const perfilLink = (txt, d) => `<span class="perfil-link" ${perfilAttrs(d)}>${escapeHtml(txt)}</span>`;
+
+  function perfilDatos({ email, tel, nombre }) {
+    const emails = new Set(email ? [email] : []);
+    const tels = new Set(tel ? [tel] : []);
+    const nom = !email && !tel ? normalizeForSearch(nombre || "").trim() : "";
+    const D = swmLoaded ? swmData : { paquetes: [], compras: [], envios: [], casilleros: {} };
+    const em = (x) => String(x || "").trim().toLowerCase();
+    const tl = (x) => String(x || "").replace(/\D/g, "").slice(-10);
+    const fuentes = [
+      ...allOrders.map((o) => ({ tipo: "pedido", r: o, email: em(o.customerEmail || (o.customer && o.customer.email)), tel: tl(o.customer && o.customer.phone), nombre: (o.customer && o.customer.name) || "" })),
+      ...D.paquetes.map((r) => ({ tipo: "paquete", r, email: em(r.email), tel: tl(r.phone), nombre: r.name || "" })),
+      ...D.envios.map((r) => ({ tipo: "envio", r, email: em(r.email), tel: tl(r.phone || (r.direccion && r.direccion.telefono)), nombre: r.name || "" })),
+      ...D.compras.map((r) => ({ tipo: "compra", r, email: em(r.email), tel: tl(r.phone), nombre: r.name || "" })),
+    ];
+    const coincide = (x) => (x.email && emails.has(x.email)) || (x.tel && x.tel.length >= 8 && tels.has(x.tel)) || (nom && normalizeForSearch(x.nombre).trim() === nom);
+    // Dos vueltas: si en un pedido dejó correo y teléfono, se juntan las cosas que tienen solo uno.
+    for (let v = 0; v < 2; v++) fuentes.forEach((x) => { if (coincide(x)) { if (x.email) emails.add(x.email); if (x.tel && x.tel.length >= 8) tels.add(x.tel); } });
+    const suyas = fuentes.filter(coincide);
+    const de = (t) => suyas.filter((x) => x.tipo === t).map((x) => x.r).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    return { emails: [...emails], tels: [...tels], pedidos: de("pedido"), paquetes: de("paquete"), envios: de("envio"), compras: de("compra"),
+      nombre: (suyas.find((x) => x.nombre) || {}).nombre || nombre || "",
+      casillero: [...emails].map((e) => D.casilleros && D.casilleros[e]).find(Boolean) || "" };
+  }
+
+  const PERFIL_ENVIO_ST = { solicitado: "🆕 Por cotizar", cotizado: "💳 Cotizado, sin pagar", pagado: "✅ Pagado", en_mexico: "🇲🇽 En México", enviado: "🚚 Enviado", entregado: "🎁 Entregado", cancelado: "❌ Cancelado" };
+  const PERFIL_COMPRA_ST = { solicitud: "🆕 Por cotizar", cotizado: "💳 Sin pagar", pagado: "✅ Pagada, por comprar", comprado: "🛒 Comprada", cancelado: "❌ Cancelada" };
+  const PERFIL_PAQ_ST = { registrado: "⏳ En camino a EE.UU.", recibido: "📥 En almacén", en_envio: "📦 En su caja", enviado: "🚚 Enviado", entregado: "🎁 Entregado", cancelado: "❌ Cancelado", "sin_dueña": "❓ Sin dueña" };
+  const perfilPedidoSt = (o) => o.status === "pending" ? "⏳ Por confirmar pago" : o.status === "cancelled" ? "❌ Cancelado" : o.status === "failed" ? "❌ Falló el pago" : BUCKETS[orderBucket(o)] || "✅ Pagado";
+
+  function perfilHTML(P) {
+    const pagados = P.pedidos.filter((o) => o.status === "paid");
+    const comprasPag = P.compras.filter((c) => ["pagado", "comprado"].includes(c.status) || (c.pago && c.pago.status === "pagado"));
+    const enviosPag = P.envios.filter((e) => ["pagado", "en_mexico", "enviado", "entregado"].includes(e.status));
+    const montoC = (r) => Number((r.cotizacion && r.cotizacion.total) || (r.pago && r.pago.monto)) || 0;
+    const gTienda = pagados.reduce((t, o) => t + (Number(o.grandTotal) || 0), 0);
+    const gPs = comprasPag.reduce((t, c) => t + montoC(c), 0);
+    const gEnv = enviosPag.reduce((t, e) => t + montoC(e), 0);
+    const total = gTienda + gPs + gEnv;
+    const nCompras = pagados.length + comprasPag.length + enviosPag.length;
+    let ganancia = 0; try { ganancia = pagados.reduce((t, o) => t + (orderProfit(o).profit || 0), 0); } catch (e) {}
+    const fechas = [...pagados.map((o) => o.paidAt || o.createdAt), ...comprasPag.map((c) => c.createdAt), ...enviosPag.map((e) => e.createdAt)].filter(Boolean).sort();
+    const ult = P.pedidos.find((o) => o.customer && (o.customer.street || o.customer.cp));
+    const envDir = P.envios.find((e) => e.direccion && e.direccion.cp);
+    const c = (ult && ult.customer) || {};
+    const dir = envDir && (!ult || String(envDir.createdAt) > String(ult.createdAt))
+      ? [envDir.direccion.calle, envDir.direccion.colonia, envDir.direccion.ciudad, envDir.direccion.estado, envDir.direccion.cp && `CP ${envDir.direccion.cp}`].filter(Boolean).join(", ")
+      : [c.street, c.colonia, c.municipio, c.estado, c.cp && `CP ${c.cp}`].filter(Boolean).join(", ");
+    const ref = c.referencias || (envDir && envDir.direccion.referencias) || "";
+    // Lo que más compra (pedidos pagados).
+    const prods = new Map();
+    pagados.forEach((o) => (o.items || []).forEach((it) => { const k = `${it.marca || ""} ${it.nombre || it.sku || ""}`.trim(); prods.set(k, (prods.get(k) || 0) + (Number(it.qty) || 0)); }));
+    const top = [...prods].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    // Lo que tiene pendiente ahorita.
+    const g = swmLoaded ? pmGrupos().find((x) => (x.email && P.emails.includes(x.email)) || (x.tel && P.tels.includes(x.tel))) : null;
+    const tel = P.tels[0] || "";
+    const wa = waLinkFromPhone(tel);
+    const stat = (n, l) => `<div class="pf-stat"><b>${n}</b><span>${l}</span></div>`;
+    const fila = (izq, der, go) => `<div class="pf-row"><div>${izq}</div><div class="pf-der">${der}${go ? ` <button type="button" class="btn-secondary" data-global-go="${go.go}" data-global-q="${escapeHtml(go.q)}" style="padding:4px 10px;font-size:12px;">Abrir</button>` : ""}</div></div>`;
+    const sec = (titulo, arr, fn) => arr.length ? `<h3>${titulo} <span class="meta">(${arr.length})</span></h3>${arr.map(fn).join("")}` : "";
+    const chips = [];
+    if (pagados.length + comprasPag.length >= 3) chips.push(`<span class="badge chip-vip">⭐ Frecuente</span>`);
+    if (fechas[0] && Date.now() - new Date(fechas[0]).getTime() < 30 * 864e5) chips.push(`<span class="badge chip-ship">🌱 Nueva</span>`);
+    return `<div class="pf-head">
+        <div><div class="pf-name">👤 ${escapeHtml(P.nombre || P.emails[0] || "Clienta")} ${chips.join(" ")}</div>
+        <div class="meta">${P.casillero ? `<b>${escapeHtml(P.casillero)}</b> · ` : ""}${fechas[0] ? `clienta desde ${escapeHtml(formatFecha(fechas[0]))}` : "todavía sin compras pagadas"}</div></div>
+        <button type="button" class="btn-ghost" data-perfil-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div class="pf-stats">${stat(formatPrice(total), "gastado en total")}${stat(nCompras, nCompras === 1 ? "compra pagada" : "compras pagadas")}${stat(formatPrice(nCompras ? total / nCompras : 0), "promedio por compra")}${ganancia > 0 ? stat(`≈ ${formatPrice(ganancia)}`, "tu ganancia (tienda)") : ""}</div>
+      <div class="meta" style="margin-top:4px;">${[gTienda && `Tienda y Corea ${formatPrice(gTienda)}`, gPs && `Personal shopper ${formatPrice(gPs)}`, gEnv && `Dirección americana ${formatPrice(gEnv)}`].filter(Boolean).join(" · ")}${fechas.length ? ` · última compra ${escapeHtml(formatFecha(fechas[fechas.length - 1]))}` : ""}</div>
+      <h3>📇 Sus datos</h3>
+      <div class="pf-datos">
+        ${tel ? `<div>📞 <a href="tel:${escapeAttr(tel)}">${escapeHtml(tel)}</a>${wa ? ` · <a href="${escapeHtml(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}${P.tels.length > 1 ? ` <span class="meta">(también ${P.tels.slice(1).map(escapeHtml).join(", ")})</span>` : ""}</div>` : ""}
+        ${P.emails.length ? `<div>✉️ ${P.emails.map(escapeHtml).join(", ")}</div>` : ""}
+        ${dir ? `<div>📍 ${escapeHtml(dir)}${ref ? ` <span class="meta">(${escapeHtml(ref)})</span>` : ""} <button type="button" class="btn-secondary" data-perfil-copiar="${escapeHtml(`${P.nombre}\n${tel}\n${dir}${ref ? `\nRef: ${ref}` : ""}`)}" style="padding:3px 9px;font-size:12px;">📋 Copiar</button></div>` : ""}
+      </div>
+      ${g && (g.listo.length || g.falta.length || g.proceso.length || g.guardado.length) ? `<h3>⏳ Lo que tiene pendiente</h3>${[...g.listo, ...g.guardado, ...g.proceso, ...g.falta].map((x) => fila(`<b>${escapeHtml(x.titulo)}</b> <span class="meta">${escapeHtml(x.detalle || "")}</span>`, `<span class="meta">${escapeHtml(x.estado === "listo" ? "✅ lista para enviar" : x.nota || "")}</span>`)).join("")}
+        ${g.listo.length ? `<button type="button" class="btn-primary" data-global-go="pm" data-global-q="${escapeHtml(g.email || g.tel || P.nombre)}" style="margin-top:8px;">🚚 Ir a Por enviar</button>` : ""}` : ""}
+      ${top.length ? `<h3>💖 Lo que más compra</h3><div class="meta" style="font-size:14px;">${top.map(([n, q]) => `${escapeHtml(n)} <b>×${q}</b>`).join(" · ")}</div>` : ""}
+      ${sec("🧾 Pedidos de la tienda", P.pedidos, (o) => fila(`<b>#${orderNumber(o)}</b> · ${escapeHtml(formatFecha(o.createdAt))} · ${(o.items || []).reduce((t, it) => t + (Number(it.qty) || 0), 0)} pzas<div class="meta">${escapeHtml((o.items || []).slice(0, 3).map((it) => it.nombre).join(", "))}${(o.items || []).length > 3 ? "…" : ""}${o.trackingNumber ? ` · 🚚 ${escapeHtml(o.carrier || "")} ${escapeHtml(o.trackingNumber)}` : ""}</div>`, `<b>${formatPrice(o.grandTotal)}</b><div class="meta">${escapeHtml(perfilPedidoSt(o))}</div>`, { go: pedidoTipo(o) === "corea" ? "corea" : "pedidos", q: `#${orderNumber(o)}` }))}
+      ${sec("🛍️ Personal shopper", P.compras, (c2) => fila(`<b>${escapeHtml(c2.folio || "")}</b> · ${escapeHtml(formatFecha(c2.createdAt))}${c2.tienda ? ` · ${escapeHtml(c2.tienda)}` : ""}`, `<b>${formatPrice(montoC(c2))}</b><div class="meta">${escapeHtml(PERFIL_COMPRA_ST[c2.status] || c2.status || "")}</div>`, { go: "ps", q: c2.folio || "" }))}
+      ${sec("📦 Envíos de la dirección americana", P.envios, (e) => fila(`<b>${escapeHtml(e.folio || "")}</b> · ${escapeHtml(formatFecha(e.createdAt))} · ${(e.paqueteIds || []).length} paquete${(e.paqueteIds || []).length === 1 ? "" : "s"}${e.guia ? `<div class="meta">🚚 ${escapeHtml(e.paqueteria || "")} ${escapeHtml(e.guia)}</div>` : ""}`, `<b>${montoC(e) ? formatPrice(montoC(e)) : "—"}</b><div class="meta">${escapeHtml(PERFIL_ENVIO_ST[e.status] || e.status || "")}</div>`, { go: envioEsPs(e, swmData) ? "ps" : "swm", q: e.folio || "" }))}
+      ${sec("🇺🇸 Paquetes en su casillero", P.paquetes, (p) => fila(`<b>${escapeHtml(p.folio || "")}</b> · ${escapeHtml(formatFecha(p.createdAt))}${p.tienda ? ` · ${escapeHtml(p.tienda)}` : ""}`, `<span class="meta">${escapeHtml(PERFIL_PAQ_ST[p.status] || p.status || "")}${p.kg || p.cobrable ? ` · ${p.cobrable || p.kg} kg` : ""}</span>`, { go: p.origen === "compra" ? "ps" : "swm", q: p.folio || "" }))}
+      ${!P.pedidos.length && !P.compras.length && !P.envios.length && !P.paquetes.length ? `<p class="meta" style="margin-top:12px;">No encontré nada más de ella.</p>` : ""}`;
+  }
+
+  let perfilActual = null;
+  function abrirPerfil(d) {
+    perfilActual = d;
+    let ov = document.getElementById("perfil-overlay");
+    if (!ov) {
+      ov = document.createElement("div"); ov.id = "perfil-overlay"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+      ov.innerHTML = `<div class="pf-box" id="perfil-box"></div>`;
+      document.body.appendChild(ov);
+      ov.addEventListener("click", (e) => {
+        if (e.target === ov || e.target.closest("[data-perfil-cerrar]")) { cerrarPerfil(); return; }
+        const cp = e.target.closest("[data-perfil-copiar]");
+        if (cp) { navigator.clipboard.writeText(cp.dataset.perfilCopiar).then(() => showToast("📋 Dirección copiada"), () => prompt("Copia la dirección:", cp.dataset.perfilCopiar)); return; }
+        if (e.target.closest("[data-global-go]")) cerrarPerfil(); // el botón "Abrir" lleva a la sección
+      });
+    }
+    document.getElementById("perfil-box").innerHTML = perfilHTML(perfilDatos(d));
+    ov.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    // Si Dirección americana todavía no carga, se carga y se repinta.
+    if (!swmLoaded) loadSwm({ quiet: true }).then(() => { if (perfilActual === d && ov.style.display !== "none") document.getElementById("perfil-box").innerHTML = perfilHTML(perfilDatos(d)); });
+  }
+  function cerrarPerfil() {
+    perfilActual = null;
+    const ov = document.getElementById("perfil-overlay");
+    if (ov) ov.style.display = "none";
+    document.body.style.overflow = "";
+  }
+  // Tocar el nombre de una clienta en cualquier sección abre su perfil.
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest && e.target.closest("[data-perfil]");
+    if (!el) return;
+    e.preventDefault(); e.stopPropagation();
+    abrirPerfil({ email: el.dataset.perfilEmail || "", tel: el.dataset.perfilTel || "", nombre: el.dataset.perfilNombre || "" });
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && perfilActual) cerrarPerfil();
+    if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("[data-perfil]")) { e.preventDefault(); e.target.click(); }
+  });
 
   /* ---------- Catálogo (editor) ---------- */
   let catalogFilter = "";
@@ -6305,7 +6440,7 @@ ${itemLines}
     const wa = waLinkFromPhone(g.tel);
     const abierta = pmCaja && pmCaja.key === g.id;
     return `<div class="swm-card" data-pm-card="${escapeHtml(g.id)}" style="margin:12px 0;border:2px solid #f6dfe7;">
-      <h4><span>👤 ${escapeHtml(g.nombre || g.email || g.tel || "Clienta")}${g.casillero ? ` · ${escapeHtml(g.casillero)}` : ""}</span><span class="meta" style="font-weight:600;">${chips}</span></h4>
+      <h4><span>👤 ${perfilLink(g.nombre || g.email || g.tel || "Clienta", { email: g.email, tel: g.tel, nombre: g.nombre })}${g.casillero ? ` · ${escapeHtml(g.casillero)}` : ""}</span><span class="meta" style="font-weight:600;">${chips}</span></h4>
       <div class="meta">${[g.email, g.tel].filter(Boolean).map(escapeHtml).join(" · ")}${wa ? ` · <a href="${escapeHtml(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
       ${pasos.length && !abierta ? `<div style="background:#fff7e8;border:1px solid #f3dca8;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;"><div style="font-weight:800;margin-bottom:4px;">Qué hacer</div>${pasos.map((x) => `<div style="padding:3px 0;">${x.txt}</div>`).join("")}</div>` : ""}
       ${g.pidio ? `<div style="background:#fff1f6;border:2px solid #f4b8cc;border-radius:12px;padding:8px 12px;margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
@@ -6319,7 +6454,7 @@ ${itemLines}
     </div>`;
   }
 
-  const PM_AYUDA = "Aquí está todo lo de cada clienta junto, venga de donde venga (tienda, Corea, Sephora Sale, su casillero o Personal shopper). 1) Abre “✅ Listas para mandar”: cada tarjeta es una clienta con lo que ya puedes mandar. 2) Quita la palomita a lo que no vaya en esa caja y toca “📦 Armar caja”. 3) Revisa la dirección, elige paquetería y se hace UNA sola guía. Si lleva cosas de su casillero, a ella le llega el cobro del envío y, cuando paga, sale su guía y sus pedidos se marcan enviados solos; si solo son pedidos de la tienda, se marcan enviados al momento. Lo que le falta (Corea, cruzar, pago) sale abajo, en gris, para que no se te olvide.";
+  const PM_AYUDA = "Aquí está todo lo de cada clienta junto, venga de donde venga (tienda, Corea, su casillero o Personal shopper). 1) Abre “✅ Listas para mandar”: cada tarjeta es una clienta con lo que ya puedes mandar. 2) Quita la palomita a lo que no vaya en esa caja y toca “📦 Armar caja”. 3) Revisa la dirección, elige paquetería y se hace UNA sola guía. Si lleva cosas de su casillero, a ella le llega el cobro del envío y, cuando paga, sale su guía y sus pedidos se marcan enviados solos; si solo son pedidos de la tienda, se marcan enviados al momento. Lo que le falta (Corea, cruzar, pago) sale abajo, en gris, para que no se te olvide.";
 
   // Fechas, dinero, peso y cantidad de cosas de cada clienta en Por enviar.
   const pmFechas = (g) => g.entradas.map((x) => String(((x.o || x.p || x.e || x.a || x.c) || {}).createdAt || "")).filter(Boolean).sort();
@@ -7016,7 +7151,7 @@ function guardarPdf(){
     if (swmCompacto) return "";
     const wa = waLinkFromPhone(r.phone);
     const cas = r.email && swmData.casilleros && swmData.casilleros[r.email];
-    return `${cas ? `<b>${escapeHtml(cas)}</b> · ` : ""}${escapeHtml(r.name || r.email)} · ${escapeHtml(r.email)}${r.phone ? ` · ${escapeHtml(r.phone)}` : ""}${wa ? ` · <a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}`;
+    return `${cas ? `<b>${escapeHtml(cas)}</b> · ` : ""}${perfilLink(r.name || r.email || "Clienta", { email: r.email, tel: r.phone, nombre: r.name })} · ${escapeHtml(r.email)}${r.phone ? ` · ${escapeHtml(r.phone)}` : ""}${wa ? ` · <a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}`;
   }
   const swmPillA = (t, cls = "") => `<span class="swm-pill ${cls}">${t}</span>`;
   const swmCancelBtn = (kind, r) => (["cancelado", "entregado", "comprado", "en_mexico", "enviado"].includes(r.status) || r.enMexicoAt ? "" : `<button type="button" class="btn-secondary" data-swm-cancel="${kind}:${escapeHtml(r.id)}" style="padding:6px 12px;font-size:13px;">Cancelar</button>`);
@@ -7480,7 +7615,7 @@ function guardarPdf(){
     const cas = c.email && swmData.casilleros && swmData.casilleros[c.email];
     const pasos = swmQueHacer(c);
     return `<div class="swm-card" style="margin:12px 0;border:2px solid #f6dfe7;">
-      <h4><span>👤 ${escapeHtml(r0.name || c.email || "Sin dueña")}${cas ? ` · ${escapeHtml(cas)}` : ""}</span><span class="meta" style="font-weight:600;">${c.envs.length ? `📦 ${c.envs.length} caja${c.envs.length === 1 ? "" : "s"}` : ""}${c.envs.length && c.sueltos.length ? " · " : ""}${c.sueltos.length ? `🇲🇽 ${c.sueltos.length} paquete${c.sueltos.length === 1 ? "" : "s"} sin caja` : ""}</span></h4>
+      <h4><span>👤 ${c.email ? perfilLink(r0.name || c.email, { email: c.email, tel: r0.phone, nombre: r0.name }) : escapeHtml(r0.name || "Sin dueña")}${cas ? ` · ${escapeHtml(cas)}` : ""}</span><span class="meta" style="font-weight:600;">${c.envs.length ? `📦 ${c.envs.length} caja${c.envs.length === 1 ? "" : "s"}` : ""}${c.envs.length && c.sueltos.length ? " · " : ""}${c.sueltos.length ? `🇲🇽 ${c.sueltos.length} paquete${c.sueltos.length === 1 ? "" : "s"} sin caja` : ""}</span></h4>
       ${pasos.length ? `<div style="background:#fff7e8;border:1px solid #f3dca8;border-radius:12px;padding:10px 12px;margin-top:8px;">
         <div style="font-weight:800;font-size:14px;margin-bottom:4px;">Qué hacer</div>
         ${pasos.map((x) => `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:4px 0;font-size:14px;"><span style="flex:1;min-width:220px;">${x.txt}</span>${x.btn || ""}</div>`).join("")}
@@ -8182,6 +8317,7 @@ function guardarPdf(){
   };
 
   async function loadPreventaAdmin({ quiet = false } = {}) {
+    if (!PREVENTA_ACTIVA) return;
     const box = document.getElementById("pv-admin");
     if (!quiet && !pvData) box.innerHTML = `<p class="abw-intro">Cargando…</p>`;
     try {
@@ -8211,6 +8347,7 @@ function guardarPdf(){
     return { activos: aps.filter(pvActivo).length, revisar: aps.filter(pvPorRevisar).length };
   }
   async function loadPvResumen() {
+    if (!PREVENTA_ACTIVA) return;
     try {
       const res = await fetch("/.netlify/functions/admin-preventa?solo=apartados", { headers: { "x-admin-key": adminKey }, cache: "no-store" });
       const data = await res.json();
