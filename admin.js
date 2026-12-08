@@ -1748,7 +1748,7 @@ ${itemLines}
 
   function wireProofLinkButtons(container) {
     container.querySelectorAll("[data-view-proof]").forEach((btn) => {
-      btn.addEventListener("click", () => viewPaymentProof(btn.dataset.viewProof, btn, btn.dataset.viewProofExtra, btn.dataset.viewProofN));
+      btn.addEventListener("click", () => galeriaAbrir(btn));
     });
   }
 
@@ -1788,6 +1788,7 @@ ${itemLines}
   }
 
   function openProofViewer(blobUrl, contentType) {
+    if (currentProofBlobUrl && currentProofBlobUrl !== blobUrl) URL.revokeObjectURL(currentProofBlobUrl);
     currentProofBlobUrl = blobUrl;
     const frame = document.getElementById("proof-viewer-frame");
     const img = document.getElementById("proof-viewer-img");
@@ -1808,6 +1809,7 @@ ${itemLines}
   }
 
   function closeProofViewer() {
+    galeria = null; galeriaUI();
     document.getElementById("proof-viewer-overlay").style.display = "none";
     document.getElementById("proof-viewer-frame").src = "about:blank";
     const img = document.getElementById("proof-viewer-img");
@@ -1818,6 +1820,82 @@ ${itemLines}
       currentProofBlobUrl = null;
     }
   }
+
+  /* Galería del visor: al abrir un archivo, los demás del mismo apartado
+     (comprobantes, facturas, capturas, fotos) se pasan con flechas o
+     deslizando, sin salir del visor. */
+  let galeria = null; // { items: [{ url, label }], i }
+  const GALERIA_SEL = "[data-swm-file], [data-view-proof], [data-pv-file]";
+  function galeriaUrl(el) {
+    if (el.dataset.swmFile) return `/.netlify/functions/admin-swm?archivo=${encodeURIComponent(el.dataset.swmFile)}`;
+    if (el.dataset.pvFile) return `/.netlify/functions/admin-preventa?archivo=${encodeURIComponent(el.dataset.pvFile)}`;
+    const ex = el.dataset.viewProofExtra, n = el.dataset.viewProofN;
+    return `/.netlify/functions/admin-payment-proof?orderId=${encodeURIComponent(el.dataset.viewProof)}${ex != null && ex !== "" ? `&extra=${encodeURIComponent(ex)}` : ""}${n != null && n !== "" ? `&n=${encodeURIComponent(n)}` : ""}`;
+  }
+  // Abre el archivo del botón y arma la lista con los de su mismo apartado.
+  function galeriaAbrir(btn) {
+    const caja = btn.closest(".swm-card, .ps-wrap, .order-card, .card, .pv-card, [id^='pv-ap-']") || btn.parentElement;
+    const vistos = new Set(); const items = [];
+    caja.querySelectorAll(GALERIA_SEL).forEach((el) => {
+      const url = galeriaUrl(el); if (vistos.has(url)) return; vistos.add(url);
+      items.push({ url, label: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40) });
+    });
+    const url = galeriaUrl(btn);
+    let i = items.findIndex((x) => x.url === url);
+    if (i < 0) { items.unshift({ url, label: "" }); i = 0; }
+    galeria = { items, i };
+    return galeriaCargar(i, btn);
+  }
+  async function galeriaCargar(i, btn) {
+    if (!galeria) return;
+    const n = galeria.items.length;
+    galeria.i = ((i % n) + n) % n;
+    const it = galeria.items[galeria.i];
+    const original = btn && btn.textContent;
+    if (btn) { btn.disabled = true; btn.textContent = "Cargando..."; }
+    galeriaUI(true);
+    try {
+      const res = await fetch(it.url, { headers: { "x-admin-key": adminKey } });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const blob = await res.blob();
+      if (galeria && galeria.items[galeria.i] === it) openProofViewer(URL.createObjectURL(blob), blob.type);
+    } catch (err) {
+      if (!document.getElementById("proof-viewer-overlay").style.display || document.getElementById("proof-viewer-overlay").style.display === "none") alert("No se pudo abrir el archivo.");
+      else showToast("No se pudo abrir ese archivo.");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = original; }
+      galeriaUI(false);
+    }
+  }
+  function galeriaUI(cargando) {
+    const varios = galeria && galeria.items.length > 1;
+    ["proof-prev", "proof-next"].forEach((id) => { const b = document.getElementById(id); if (b) b.style.display = varios ? "flex" : "none"; });
+    const c = document.getElementById("proof-count");
+    if (c) c.textContent = varios ? `${galeria.i + 1} de ${galeria.items.length}${galeria.items[galeria.i].label ? ` · ${galeria.items[galeria.i].label}` : ""}${cargando ? " · cargando…" : ""}` : "";
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("#proof-prev, #proof-next");
+    if (!b || !galeria) return;
+    e.preventDefault(); galeriaCargar(galeria.i + (b.id === "proof-next" ? 1 : -1));
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!galeria || document.getElementById("proof-viewer-overlay").style.display !== "flex") return;
+    if (e.key === "ArrowRight") galeriaCargar(galeria.i + 1);
+    if (e.key === "ArrowLeft") galeriaCargar(galeria.i - 1);
+  });
+  // Deslizar a los lados (solo si la foto no está ampliada).
+  (() => {
+    const wrap = document.getElementById("proof-viewer-img-wrap");
+    if (!wrap) return;
+    let x0 = null, y0 = 0;
+    wrap.addEventListener("touchstart", (e) => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    wrap.addEventListener("touchend", (e) => {
+      if (x0 == null || !galeria || galeria.items.length < 2) return;
+      if (document.getElementById("proof-viewer-img").dataset.zoomed) { x0 = null; return; }
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) galeriaCargar(galeria.i + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  })();
 
   async function viewPaymentProof(orderId, btn, extra, n) {
     const original = btn.textContent;
@@ -8241,7 +8319,7 @@ ${itemLines}
       return;
     }
     const file = t.closest("[data-swm-file]");
-    if (file) { e.preventDefault(); swmOpenFile(file.dataset.swmFile); return; }
+    if (file) { e.preventDefault(); galeriaAbrir(file); return; }
     const pc = t.closest("[data-swm-pedir-correccion]");
     if (pc) {
       const motivo = prompt("¿Qué tiene que corregir? (se lo mandamos por correo)", "El valor que registraste no coincide con lo que trae el paquete.");
@@ -9105,7 +9183,7 @@ ${itemLines}
       return;
     }
     const file = t.closest("[data-pv-file]");
-    if (file) { pvOpenFile(file.dataset.pvFile); return; }
+    if (file) { galeriaAbrir(file); return; }
     const aprobar = t.closest("[data-pv-aprobar]");
     if (aprobar) {
       const [id, etapa] = aprobar.dataset.pvAprobar.split(":");
