@@ -7014,7 +7014,7 @@ ${itemLines}
   .acc{max-width:720px;margin:14px auto 0;display:flex;gap:8px;justify-content:center} .acc button{border:1.5px solid #f4b8cc;background:#fde8f0;color:#b33660;border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer}
   @media print{body{background:#fff;padding:0}.hoja{box-shadow:none}.acc{display:none}}
 </style></head><body>
-<div class="acc" style="margin:0 auto 12px;justify-content:flex-start;"><button onclick="salir()">← Regresar al admin</button></div>
+<div class="acc" style="margin:0 auto 12px;justify-content:flex-start;"><button type="button" data-fac-cerrar>← Regresar al admin</button></div>
 <div class="hoja">
   <div class="top">
     <div><img src="${location.origin}/assets/logo-wordmark.png" alt="Alpacca"><div class="muted">Personal shopper · alpacca.mx</div></div>
@@ -7035,28 +7035,8 @@ ${itemLines}
   ${pagada ? "" : `<div class="pagar">💳 Págala con tarjeta o transferencia aquí: <b>${escapeHtml(swmCompraLink(c))}</b></div>`}
   <p class="muted" style="margin-top:14px;">${c.cobro === "comision" ? "El cruce a México ya va incluido. " : "El cruce a México se cobra por peso cuando se envíe. "}El envío dentro de México se cobra aparte cuando tu compra cruce, según tu dirección.</p>
 </div>
-<div class="acc" style="flex-wrap:wrap;"><button id="btn-pdf" onclick="guardarPdf()" disabled>⏳ Preparando PDF…</button><button onclick="window.print()">🖨️ Imprimir</button><button onclick="salir()">✕ Cerrar y regresar al admin</button></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script>
-function salir(){try{window.close()}catch(e){}setTimeout(function(){location.href=${JSON.stringify(`${location.origin}/admin.html`)}},300)}
-var NOMBRE=${JSON.stringify(`Factura-${c.folio}.pdf`)}, archivo=null;
-function prepararPdf(){
-  var el=document.querySelector(".hoja"), b=document.getElementById("btn-pdf");
-  html2canvas(el,{scale:2,useCORS:true,backgroundColor:"#ffffff"}).then(function(cv){
-    var w=210, h=cv.height*w/cv.width, doc=new window.jspdf.jsPDF({unit:"mm",format:[w,Math.max(h,60)]});
-    doc.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,w,h);
-    archivo=new File([doc.output("blob")],NOMBRE,{type:"application/pdf"});
-    b.disabled=false; b.textContent="📄 Guardar PDF o compartir";
-  }).catch(function(){ b.disabled=false; b.textContent="📄 Guardar PDF o compartir"; });
-}
-function guardarPdf(){
-  if(!archivo){ window.print(); return; }
-  if(navigator.canShare&&navigator.canShare({files:[archivo]})){ navigator.share({files:[archivo],title:NOMBRE}).catch(function(){}); return; }
-  var a=document.createElement("a"); a.href=URL.createObjectURL(archivo); a.download=NOMBRE; document.body.appendChild(a); a.click(); a.remove();
-}
-(function esperar(n){ if(window.html2canvas&&window.jspdf){ var imgs=[].slice.call(document.images); Promise.all(imgs.map(function(i){return i.complete?0:new Promise(function(r){i.onload=i.onerror=r;});})).then(prepararPdf); } else if(n<100){ setTimeout(function(){esperar(n+1);},100); } else { var b=document.getElementById("btn-pdf"); b.disabled=false; b.textContent="📄 Guardar PDF o compartir"; } })(0);
-</script>
+<div class="acc" style="flex-wrap:wrap;"><button type="button" data-fac-print>📄 Guardar PDF o imprimir</button><button type="button" data-fac-cerrar>✕ Cerrar y regresar al admin</button></div>
+<p class="muted acc" style="justify-content:center;">Para guardarla en PDF: toca “Guardar PDF o imprimir” y elige “Guardar como PDF” (en iPhone: Compartir → Guardar en Archivos).</p>
 </body></html>`;
   }
 
@@ -7917,7 +7897,12 @@ function guardarPdf(){
     if (psF) {
       const c = swmData.compras.find((x) => x.id === psF.dataset.psFactura);
       const w = c && window.open("", "_blank");
-      if (w) { w.document.open(); w.document.write(psFacturaHTML(c)); w.document.close(); }
+      if (w) {
+        w.document.open(); w.document.write(psFacturaHTML(c)); w.document.close();
+        // La ventana nueva no deja correr scripts propios (CSP): los botones se conectan desde aquí.
+        w.document.querySelectorAll("[data-fac-print]").forEach((b) => b.addEventListener("click", () => { w.focus(); w.print(); }));
+        w.document.querySelectorAll("[data-fac-cerrar]").forEach((b) => b.addEventListener("click", () => { w.close(); window.focus(); }));
+      }
       else if (c) alert("Tu navegador bloqueó la ventana nueva. Permite ventanas emergentes para alpacca.mx.");
       return;
     }
