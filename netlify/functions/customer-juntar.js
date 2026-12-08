@@ -1,7 +1,7 @@
 // "Mándame todo junto": la clienta le pide a Mae que junte todo lo que
 // tiene (pedidos de la tienda o de Corea, paquetes de su casillero,
 // compras de personal shopper) en una sola caja. Mae lo ve en la pantalla
-// "Por mandar" del admin.
+// "Por enviar" del admin.
 //
 // Requiere "Authorization: Bearer <token>" (el de customer-login).
 //   GET                  -> { pedida: { at, status } | null }
@@ -42,11 +42,11 @@ exports.handler = async (event) => {
       id: me, email: me, name: (customer && customer.name) || "", phone: (customer && customer.phone) || "",
       status: "pendiente", createdAt: now, updatedAt: now,
     });
-    // Aviso por WhatsApp a Mae (si falla, la solicitud ya quedó guardada y se ve en "Por mandar").
+    // Aviso por WhatsApp a Mae (si falla, la solicitud ya quedó guardada y se ve en "Por enviar").
     const quien = (customer && customer.name) || me;
     await notifyCustomerTemplate("aviso_pedido", {
       phone: WHATSAPP_MAE, name: "Mae",
-      texto: `${quien} pidió que le juntes todo en una sola caja 📦. Míralo en "Por mandar" del admin: alpacca.mx/admin`,
+      texto: `${quien} pidió que le juntes todo en una sola caja 📦. Míralo en "Por enviar" del admin: alpacca.mx/admin`,
     }).catch((err) => console.error("customer-juntar aviso a Mae:", err));
     return json(200, { pedida: { at: now, status: "pendiente" } });
   } catch (err) {

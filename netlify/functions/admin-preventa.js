@@ -272,7 +272,7 @@ exports.handler = async (event) => {
       }
 
       // Mandar apartados liquidados dentro de la caja de un envío de la
-      // dirección americana (Por mandar). Salen enviados con la guía de ese
+      // dirección americana (Por enviar). Salen enviados con la guía de ese
       // envío (ver marcarOrdenesDeCaja en lib/swm-core.js).
       //   { ids: [...], cajaEnvioId: "id del envío" }  -> los mete
       //   { ids: [...], cajaEnvioId: null }            -> los saca

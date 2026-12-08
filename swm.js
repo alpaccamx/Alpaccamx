@@ -1621,7 +1621,7 @@ initPsSection();
 
 /* ---------- 📦 Mis cosas (en Mis pedidos) ----------
    Todo lo que la clienta tiene con Alpacca, junto y con palabras simples,
-   y un solo botón: "Mándame todo junto" (la ve Mae en "Por mandar"). Solo
+   y un solo botón: "Mándame todo junto" (la ve Mae en "Por enviar"). Solo
    sale si tiene dos o más cosas pendientes. */
 let misCosasPedida = null;
 
