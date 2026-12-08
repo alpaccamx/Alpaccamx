@@ -6554,6 +6554,27 @@ ${itemLines}
   }
   const psPaqEnMexico = (p) => !!p.enMexicoAt || ["en_mexico", "en_envio", "enviado", "entregado"].includes(p.status);
 
+  // Desde cuándo está la compra en esa etapa (el paquete más viejo en ella) y
+  // cuántos días se le da antes de marcarla como atrasada.
+  const PS_FASE_DIAS = { pedir: 2, llegar: 10, usa: 5, mx: 3, enviados: 7 };
+  function psDesdeEnFase(c, fase) {
+    const t = (x) => (x ? new Date(x).getTime() : NaN);
+    if (fase === "pedir") return t((c.pago && c.pago.paidAt) || c.updatedAt);
+    const entregados = new Set(swmData.envios.filter((e) => e.status === "entregado").flatMap((e) => e.paqueteIds || []));
+    const envioDe = (p) => swmData.envios.find((e) => (e.paqueteIds || []).includes(p.id));
+    const fechas = psPaquetes(c).filter((p) => p.status !== "cancelado").map((p) => {
+      const enEntregado = p.status === "entregado" || entregados.has(p.id);
+      const f = enEntregado ? "entregados" : p.status === "enviado" ? "enviados" : psPaqEnMexico(p) ? "mx" : (p.receivedAt || ["recibido", "recibido_usa"].includes(p.status)) ? "usa" : "llegar";
+      if (f !== fase) return NaN;
+      const e = envioDe(p);
+      return { llegar: t(p.createdAt), usa: t(p.receivedAt), mx: t(p.enMexicoAt), enviados: t(e && e.enviadoAt), entregados: t(e && e.entregadoAt) }[f];
+    }).filter((x) => !isNaN(x));
+    if (!fechas.length) return fase === "llegar" ? t(c.updatedAt) : NaN;
+    return Math.min(...fechas);
+  }
+  const psDiasEn = (c, fase) => { const d = psDesdeEnFase(c, fase); return isNaN(d) ? null : Math.floor((Date.now() - d) / 864e5); };
+  const psAtrasada = (c, fase) => { const lim = PS_FASE_DIAS[fase]; const d = psDiasEn(c, fase); return lim != null && d != null && d > lim; };
+  const PS_FASE_TXT = { pedir: "pagada sin pedir", llegar: "en camino a la dirección americana", usa: "en la dirección americana", mx: "en México sin mandar", enviados: "en camino con la paquetería", entregados: "entregada" };
   // Comprobantes que subió la clienta (de la compra o del envío de su caja) y Mae no ha revisado.
   const psEnRevision = (c) => c.status !== "cancelado" && ((c.pago && c.pago.status === "revision") || psEnvios(c).some((e) => e.pago && e.pago.status === "revision"));
   const PS_TABS = [
@@ -6589,6 +6610,7 @@ ${itemLines}
     return out.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">${out.join("")}</div>` : "";
   }
   let psVerEnviados = false;
+  let psFaseCard = "";
   function psCard(c) {
     const pk = psPaquetes(c).filter((p) => !["enviado", "entregado", "cancelado"].includes(p.status) || psEtapa(c) === "terminadas" || psVerEnviados);
     const envs = psEnvios(c);
@@ -6598,6 +6620,7 @@ ${itemLines}
         ${(c.facturaFotos || []).length
           ? c.facturaFotos.map((f, i) => `<button type="button" class="btn-secondary" data-swm-file="foto/${escapeHtml(f)}" style="padding:6px 12px;font-size:13px;">🧾 Factura${c.facturaFotos.length > 1 ? ` ${i + 1}` : ""}</button>`).join("")
           : `<button type="button" class="btn-secondary" data-ps-factura="${escapeHtml(c.id)}" style="padding:6px 12px;font-size:13px;">📄 Ver / descargar factura</button>`}
+        ${psFaseCard ? (() => { const d = psDiasEn(c, psFaseCard); if (d == null) return ""; const tarde = psAtrasada(c, psFaseCard); return `<span style="font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;${tarde ? "background:#fde2e4;color:#b3261e" : "background:#f3eef7;color:#5f4b6e"}">${tarde ? "⚠️" : "⏱"} ${d === 0 ? "Hoy" : `${d} día${d === 1 ? "" : "s"}`} ${PS_FASE_TXT[psFaseCard]}${tarde ? (psFaseCard === "enviados" ? " · ¿ya se entregó?" : " · revisar") : ""}</span>`; })() : ""}
         ${c.yaComprado ? `<span class="meta">🛒 Comprado en tienda${c.fechaCompra ? ` el ${escapeHtml(new Date(`${c.fechaCompra}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long" }))}` : ""}</span>` : ""}
       </div>
       ${swmCompraCard(c)}
@@ -6634,10 +6657,17 @@ ${itemLines}
     const porDonde = psTab === "envio" && !q;
     const enEtapa = compras.filter((c) => enTab(c, psTab));
     // Las 6 etapas toman todas las compras (también las pagadas sin pedir y las ya enviadas).
-    const nDonde = (k) => compras.filter((c) => psFasesDe(c).includes(k)).length;
-    const lista = ordenarCon("ps", q ? compras.filter(match) : porDonde ? compras.filter((c) => psFasesDe(c).includes(psDonde)) : enEtapa, SWM_ORDEN, "reciente");
+    const enFase = (k) => compras.filter((c) => psFasesDe(c).includes(k));
+    const nDonde = (k) => enFase(k).length;
+    const nTarde = (k) => enFase(k).filter((c) => psAtrasada(c, k)).length;
+    let lista = ordenarCon("ps", q ? compras.filter(match) : porDonde ? enFase(psDonde) : enEtapa, SWM_ORDEN, "reciente");
+    // En cada etapa primero lo que lleva más tiempo esperando (en entregados, lo más reciente).
+    if (porDonde && psDonde !== "entregados") lista = lista.slice().sort((a, b) => (psDesdeEnFase(a, psDonde) || 0) - (psDesdeEnFase(b, psDonde) || 0));
     psVerEnviados = porDonde && ["enviados", "entregados"].includes(psDonde);
-    const donde = porDonde ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px;">${PS_FASES.map(([k, l]) => `<button type="button" class="btn-secondary ${psDonde === k ? "on" : ""}" data-ps-donde="${k}">${l} (${nDonde(k)})</button>`).join("")}</div>` : "";
+    psFaseCard = porDonde ? psDonde : "";
+    const tardeHoy = porDonde ? nTarde(psDonde) : 0;
+    const donde = porDonde ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px;">${PS_FASES.map(([k, l]) => { const t = nTarde(k); return `<button type="button" class="btn-secondary ${psDonde === k ? "on" : ""}" data-ps-donde="${k}">${l} (${nDonde(k)})${t ? ` <span style="color:#b3261e;font-weight:800;">· ${t} ⚠️</span>` : ""}</button>`; }).join("")}</div>`
+      + (tardeHoy ? `<div class="meta" style="color:#b3261e;font-weight:700;margin:-4px 0 10px;">⚠️ ${tardeHoy} compra${tardeHoy === 1 ? "" : "s"} lleva${tardeHoy === 1 ? "" : "n"} más de ${PS_FASE_DIAS[psDonde]} días ${PS_FASE_TXT[psDonde]}. ${psDonde === "enviados" ? " Si ya les llegó, márcalas como entregadas." : psDonde === "llegar" ? " Revisa su rastreo: puede que ya hayan llegado y falte registrarlas, o que se hayan perdido." : ""} Van primero.</div>` : "") : "";
     const vacioFase = { pedir: "No hay compras pagadas por pedir.", llegar: "No hay compras en camino a la dirección americana.", usa: "No hay compras esperando en la dirección americana.", mx: "No hay compras en México por mandar.", enviados: "No hay compras enviadas en camino.", entregados: "Todavía no hay compras entregadas." };
     const vacio = { revisar: "No hay comprobantes por revisar.", cobrar: "No hay facturas por cobrar. Toca “🧾 Nueva factura” para hacer una.", pagadas: "No hay compras pagadas pendientes de comprar.", envio: vacioFase[psDonde] || "No hay compras aquí.", terminadas: "Todavía no hay compras terminadas." }[psTab];
     document.getElementById("swm-empty").style.display = "none";
