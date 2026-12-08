@@ -178,7 +178,7 @@ exports.handler = async (event) => {
         if (!a) return json(404, { error: "No existe ese apartado." });
         if (!a[etapa] || a[etapa].status === "pagado") return json(409, { error: "Ese pago ya está aprobado." });
         if (etapa === "resto" && a.status !== "llego" && !(a.status === "apartado" && a.adelantado)) return json(409, { error: "Primero marca que llegó." });
-        const rec = await aplicarPago(id, etapa, { metodo: a[etapa].metodo || "transferencia" });
+        const rec = await aplicarPago(id, etapa, { metodo: a[etapa].metodo || "transferencia", avisar: b.avisar !== false });
         return json(200, { apartado: rec });
       }
 
