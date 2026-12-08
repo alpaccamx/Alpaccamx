@@ -38,7 +38,7 @@
 //                     la tienda lo mandó en varias cajas y solo llegó una parte; lo que llegó pasa a un
 //                     paquete nuevo de la misma compra para mandarlo ya, y el resto se queda "por llegar")
 //   separar_paquete   { id, nuevo: { contenido, valorUSD?, kg, alto, ancho, largo }, resto: { contenido?, valorUSD?, kg, alto, ancho, largo }, fotos? }
-//   aprobar_pago      { kind, id }
+//   aprobar_pago      { kind, id, avisar? }  (avisar:false = solo registrarlo, sin aviso ni cambio de estado)
 //   rechazar_pago     { kind, id, motivo }
 //   marcar_enviado    { id, paqueteria, guia }
 //   corregir_guia     { id, paqueteria, guia }
@@ -631,6 +631,19 @@ exports.handler = async (event) => {
 
       case "aprobar_pago": {
         const kind = ["compra", "paquete"].includes(b.kind) ? b.kind : "envio";
+        // avisar:false -> solo deja el pago como recibido (ej. uno que se quedó en revisión
+        // aunque el envío ya salió): no le avisa a la clienta ni cambia el estado del envío.
+        if (b.avisar === false) {
+          const rec = await mutateRecord(kind, id, (r) => {
+            if (!r.pago || r.pago.status === "pagado") return null;
+            const at = new Date().toISOString();
+            r.pago = { ...r.pago, status: "pagado", metodo: r.pago.metodo || "transferencia", paidAt: at };
+            if (kind === "paquete") r.crucePagado = true;
+            push(r, kind === "paquete" ? "cruce_pagado" : r.status, { pago: "aprobado_sin_aviso" });
+            return r;
+          });
+          return rec ? json(200, { [kind]: rec }) : json(409, { error: "Ese pago no existe o ya estaba aprobado." });
+        }
         const rec = await aplicarPago(kind, id, { metodo: "transferencia" });
         return rec ? json(200, { [kind]: rec }) : json(404, { error: "No existe." });
       }
