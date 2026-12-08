@@ -135,7 +135,7 @@
     return { street: street.slice(0, 35), exteriorNumber: num.slice(0, 10) || "S/N" };
   }
 
-  /* ---------- "Ordenar por" de cada sección (Por mandar, Dirección
+  /* ---------- "Ordenar por" de cada sección (Por enviar, Dirección
      americana, Personal shopper, Preventa, Inventario). Lo que elige Mae se
      recuerda por sección en este celular. ---------- */
   const ordenElegido = {};
@@ -3483,7 +3483,7 @@ ${itemLines}
   const BUCKETS = {
     por_abw: "🛍️ Por pedir a ABW",
     esperando_abw: "⏳ Esperando ABW",
-    por_enviar: "📦 Por mandar",
+    por_enviar: "📦 Por enviar",
     guardado: "🧺 No mandar todavía",
     enviado: "🚚 Enviado",
     entregado: "🎁 Entregado",
@@ -3745,7 +3745,7 @@ ${itemLines}
     packMostrar();
   }
 
-  /* Por mandar: una sola lista con TODOS los productos de los pedidos (y
+  /* Por enviar: una sola lista con TODOS los productos de los pedidos (y
      apartados del Sephora Sale) que van en la caja, juntando los iguales. */
   const PACK_AP_KEY = "alpacca_pack_apartados";
   const packApGuardado = () => { try { return JSON.parse(localStorage.getItem(PACK_AP_KEY) || "{}"); } catch (e) { return {}; } };
@@ -3961,7 +3961,7 @@ ${itemLines}
     if (!pack || pack.paso !== "lista") return "";
     const orders = packOrders();
     if (!orders.length) return "";
-    if ((pack.paqs || []).length) return `<div class="pack-envio"><b>🚚 Envío de la caja</b><div class="meta">Esta caja lleva paquetes de su casillero: el envío se cobra en “Por mandar”, en el formulario de la guía (ahí pones el peso y puedes cambiar el monto).</div></div>`;
+    if ((pack.paqs || []).length) return `<div class="pack-envio"><b>🚚 Envío de la caja</b><div class="meta">Esta caja lleva paquetes de su casillero: el envío se cobra en “Por enviar”, en el formulario de la guía (ahí pones el peso y puedes cambiar el monto).</div></div>`;
     const s = packEnvioState();
     const cargo = (orders.find((o) => o.cargoEnvio) || {}).cargoEnvio;
     const principal = orders.find((o) => o.cargoEnvio) || orders[0];
@@ -4340,7 +4340,7 @@ ${itemLines}
     else if (b === "esperando_abw") action = btn("llego", "📦 Ya llegó a México");
     else if (b === "por_enviar" && isEntregaPersonal(o)) action = `${btn("entregado", "🎁 Ya se lo entregué")}<span class="edit-hint">Entrega personal en Ciudad Juárez: no lleva guía.</span>`;
     else if (b === "por_enviar") action = `${btn("enviado", "🚚 Ya lo envié")}<span class="edit-hint">Para generar la guía con paquetería usa "📦 Generar guía real" más abajo; al guardar la guía se marca como enviado solo.</span>`;
-    else if (b === "guardado") action = `<button type="button" class="btn-primary" data-espera="${o.id}" data-espera-to="0">▶️ Ya me dijo que se lo mande</button><span class="edit-hint">Al tocarlo pasa a "📦 Por mandar".</span>`;
+    else if (b === "guardado") action = `<button type="button" class="btn-primary" data-espera="${o.id}" data-espera-to="0">▶️ Ya me dijo que se lo mande</button><span class="edit-hint">Al tocarlo pasa a "📦 Por enviar".</span>`;
     else if (b === "enviado") action = btn("entregado", "🎁 Ya lo recibió");
     const personal = isJuarezOrder(o) && ["por_abw", "esperando_abw", "por_enviar", "guardado"].includes(b)
       ? `<button type="button" class="btn-secondary" data-personal-toggle="${o.id}" data-personal-to="${isEntregaPersonal(o) ? "0" : "1"}">${isEntregaPersonal(o) ? "Quitar entrega personal" : "📍 Marcar como entrega personal (Juárez)"}</button>`
@@ -4483,7 +4483,7 @@ ${itemLines}
       { n: count("por_abw"), label: "Por pedir a ABW", hint: "Ver lista de compra", go: "abw", cls: "pink" },
       { n: count("esperando_abw"), label: "Esperando ABW", hint: "Ya pedidos, en camino", go: "esperando_abw" },
       { n: count("guardado"), label: "No mandar todavía", hint: "La clienta va a pedir más", go: "guardado" },
-      { n: swmLoaded ? pmCount : "…", label: "Por mandar", hint: "Pedidos, casillero y personal shopper listos para mandar", go: "pm", cls: "hot" },
+      { n: swmLoaded ? pmCount : "…", label: "Por enviar", hint: "Pedidos, casillero y personal shopper listos para enviar", go: "pm", cls: "hot" },
             { n: swmLoaded ? swmNewCount : "…", label: "Dirección americana", hint: "Paquetes y envíos de tus clientas", go: "swm", cls: "blue" },
       { n: swmLoaded ? psCount : "…", label: "Personal shopper", hint: "Cobrar, comprar o mandar", go: "ps", cls: "pink" },
       { n: restockCount == null ? "…" : restockCount, label: "Avisos de restock", hint: "Clientas esperando", go: "restock" },
@@ -4586,7 +4586,7 @@ ${itemLines}
   });
 
   function goToOrders(filter) {
-    // "Por enviar" ya no es una lista aparte: todo lo listo se manda desde Por mandar.
+    // La lista de pedidos "Por enviar" se juntó con la sección Por enviar (pm).
     if (filter === "por_enviar") { showView("pm"); return; }
     // Corea para lo de ABW; lo que mezcla las dos (por enviar, enviados…) se ve junto.
     let vista = "pedidos";
@@ -6060,7 +6060,7 @@ ${itemLines}
       d.nombre, d.telefono, d.calle, d.colonia, d.ciudad, d.estado, d.cp, d.referencias], q);
   }
 
-  /* ---------- 📦 Por mandar: todo lo de cada clienta junto, sin importar
+  /* ---------- 📦 Por enviar: todo lo de cada clienta junto, sin importar
      de dónde venga (pedidos de la tienda o de Corea, paquetes de su
      casillero, compras de Personal shopper). Dice qué ya se puede mandar,
      qué todavía falta y deja armar UNA caja con lo que esté listo.
@@ -6220,7 +6220,7 @@ ${itemLines}
   }
 
   /* Lista de productos de un pedido o apartado, para verla ahí mismo en
-     Por mandar sin irse a otra pantalla. */
+     Por enviar sin irse a otra pantalla. */
   function pmProductos(x) {
     if (x.tipo === "pedido") return (x.o && x.o.items) || null;
     if (x.tipo === "apartado") return (x.a && x.a.items) || null;
@@ -6272,7 +6272,7 @@ ${itemLines}
       ${swmGuiaForm({ id: primario, email: g.email, direccion: c.dir, paqueteIds: [], kgExtra: c.kgOrdenes, sugerido: {} }, "orden")}</div>`;
   }
 
-  /* "👉 Qué hacer" con cada clienta en Por mandar. */
+  /* "👉 Qué hacer" con cada clienta en Por enviar. */
   function pmQueHacer(g) {
     const out = [];
     const envListo = g.listo.find((x) => x.tipo === "envio");
@@ -6313,7 +6313,7 @@ ${itemLines}
 
   const PM_AYUDA = "Aquí está todo lo de cada clienta junto, venga de donde venga (tienda, Corea, Sephora Sale, su casillero o Personal shopper). 1) Abre “✅ Listas para mandar”: cada tarjeta es una clienta con lo que ya puedes mandar. 2) Quita la palomita a lo que no vaya en esa caja y toca “📦 Armar caja”. 3) Revisa la dirección, elige paquetería y se hace UNA sola guía. Si lleva cosas de su casillero, a ella le llega el cobro del envío y, cuando paga, sale su guía y sus pedidos se marcan enviados solos; si solo son pedidos de la tienda, se marcan enviados al momento. Lo que le falta (Corea, cruzar, pago) sale abajo, en gris, para que no se te olvide.";
 
-  // Fechas, dinero, peso y cantidad de cosas de cada clienta en Por mandar.
+  // Fechas, dinero, peso y cantidad de cosas de cada clienta en Por enviar.
   const pmFechas = (g) => g.entradas.map((x) => String(((x.o || x.p || x.e || x.a || x.c) || {}).createdAt || "")).filter(Boolean).sort();
   const pmMonto = (x) => Number(x.o ? x.o.grandTotal : x.a ? x.a.total : (x.e || x.c) && (x.e || x.c).cotizacion ? (x.e || x.c).cotizacion.total : 0) || 0;
   const PM_ORDEN = {
@@ -6331,7 +6331,7 @@ ${itemLines}
 
   function renderPmAdmin() {
     const label = document.querySelector("#swm-panel .filters-label");
-    if (label) label.textContent = "📦 Por mandar";
+    if (label) label.textContent = "📦 Por enviar";
     const ayuda = document.querySelector("#swm-panel details.help p");
     if (ayuda) ayuda.textContent = PM_AYUDA;
     const todos = pmGrupos();
@@ -6511,7 +6511,7 @@ ${itemLines}
      dirección y envío. Usa la misma información y los mismos botones que
      Dirección americana (comparten el panel swm-panel). ---------- */
   let swmModo = ""; // "ps" = vista de Personal shopper
-  const PS_AYUDA = "Aquí está todo lo que compras tú por tus clientas, en tienda o en línea (lo que ellas compran por su cuenta está en Dirección americana). 1) Compra en tienda: toca “🧾 Nueva factura”, busca a la clienta, sube la foto de tu factura y pon el total en pesos. Compra en línea: “🛒 Nueva cotización” con los artículos en dólares; cuando la pague, la compras y la registras con “Ya compré”. También llegan aquí las que te piden en “Que Mae compre por mí”. 2) Mándale el link por WhatsApp: ahí ve la foto de su factura y paga con tarjeta o transferencia. Si te paga por fuera, toca “✅ Ya me pagó (por fuera)”. 3) En cuanto paga, pasa sola a “🚚 Por mandar” y le pido su dirección de envío. 4) Cuando la cruces, toca “🇲🇽 Ya cruzó a México” con el peso: su envío se arma solo con la dirección que puso. 5) Genera la guía: a ella le llega el cobro del envío y en cuanto paga, le llega su guía. Si no tiene dirección, toca “📍 Pedirle su dirección por WhatsApp”.";
+  const PS_AYUDA = "Aquí está todo lo que compras tú por tus clientas, en tienda o en línea (lo que ellas compran por su cuenta está en Dirección americana). 1) Compra en tienda: toca “🧾 Nueva factura”, busca a la clienta, sube la foto de tu factura y pon el total en pesos. Compra en línea: “🛒 Nueva cotización” con los artículos en dólares; cuando la pague, la compras y la registras con “Ya compré”. También llegan aquí las que te piden en “Que Mae compre por mí”. 2) Mándale el link por WhatsApp: ahí ve la foto de su factura y paga con tarjeta o transferencia. Si te paga por fuera, toca “✅ Ya me pagó (por fuera)”. 3) En cuanto paga, pasa sola a “🚚 Por enviar” y le pido su dirección de envío. 4) Cuando la cruces, toca “🇲🇽 Ya cruzó a México” con el peso: su envío se arma solo con la dirección que puso. 5) Genera la guía: a ella le llega el cobro del envío y en cuanto paga, le llega su guía. Si no tiene dirección, toca “📍 Pedirle su dirección por WhatsApp”.";
   let psTab = "cobrar";
   let psNuevaTipo = "tienda"; // "tienda" (factura en foto) o "linea" (cotización con artículos en dólares)
   const psPaquetes = (c) => (c.paqueteIds || []).map((id) => swmData.paquetes.find((p) => p.id === id)).filter(Boolean);
@@ -6523,7 +6523,7 @@ ${itemLines}
     const ps = psPaquetes(c).filter((p) => p.status !== "cancelado");
     return ps.length && ps.every((p) => ["enviado", "entregado"].includes(p.status)) ? "terminadas" : "envio";
   }
-  // Dentro de "Por mandar": en qué va cada compra, paquete por paquete.
+  // Dentro de "Por enviar": en qué va cada compra, paquete por paquete.
   let psDonde = "llegar";
   const PS_FASES = [
     ["pedir", "🛒 Por pedir"],
@@ -6581,7 +6581,7 @@ ${itemLines}
     ["revisar", "🔎 Por revisar"],
     ["cobrar", "💳 Por cobrar"],
     ["pagadas", "✅ Pagadas"],
-    ["envio", "🚚 Por mandar"],
+    ["envio", "🚚 Por enviar"],
     ["terminadas", "🎁 Terminadas"],
   ];
   const psCasilleroLink = () => `${location.origin}/?ver=direccion-americana`;
@@ -6598,7 +6598,7 @@ ${itemLines}
     const out = [];
     if (c.status === "pagado") {
       out.push(c.yaComprado
-        ? `<button type="button" class="btn-secondary" data-ps-en-mano="${escapeHtml(c.id)}">📦 Pasar a “Por mandar”</button><span class="meta">Normalmente pasa solo al pagarse.</span>`
+        ? `<button type="button" class="btn-secondary" data-ps-en-mano="${escapeHtml(c.id)}">📦 Pasar a “Por enviar”</button><span class="meta">Normalmente pasa solo al pagarse.</span>`
         : `<span class="meta">Cuando la compres, llena abajo "Ya compré" con su número de orden.</span>`);
     }
     if (c.status === "comprado") {
@@ -7294,12 +7294,12 @@ function guardarPdf(){
       else if (["pagado", "en_mexico"].includes(e.status) && !e.guia) out.push({ txt: `👉 Ya pagó la caja ${f}: hazle su guía.` });
       else if (e.guia) out.push({ txt: `🚚 ${f} ya tiene guía: cuando la entregues a la paquetería, márcala como enviada.` });
     });
-    // Lo que tiene listo en la tienda o en el Sephora Sale: se junta desde Por mandar.
+    // Lo que tiene listo en la tienda o en el Sephora Sale: se junta desde Por enviar.
     if (!sinPm && c.email && typeof pmGrupos === "function") {
       const g = pmGrupos().find((x) => x.email === c.email);
       const otros = g ? g.listo.filter((x) => x.tipo === "pedido" || x.tipo === "apartado") : [];
-      if (otros.length) out.push({ txt: `🧾 También tiene listo ${otros.map((x) => escapeHtml(x.titulo.replace(/^\S+\s/, ""))).join(", ")}. Júntalo en la misma caja desde <b>Por mandar</b>.`,
-        btn: `<button type="button" class="btn-secondary" data-global-go="pm" data-global-q="${escapeHtml(c.email)}" style="padding:8px 14px;font-size:13px;">Ir a Por mandar ›</button>` });
+      if (otros.length) out.push({ txt: `🧾 También tiene listo ${otros.map((x) => escapeHtml(x.titulo.replace(/^\S+\s/, ""))).join(", ")}. Júntalo en la misma caja desde <b>Por enviar</b>.`,
+        btn: `<button type="button" class="btn-secondary" data-global-go="pm" data-global-q="${escapeHtml(c.email)}" style="padding:8px 14px;font-size:13px;">Ir a Por enviar ›</button>` });
     }
     return out;
   }
@@ -7613,7 +7613,7 @@ function guardarPdf(){
     }
     const psM = t.closest("[data-ps-en-mano]");
     if (psM) {
-      if (!confirm("¿Pasarla a “Por mandar”?")) return;
+      if (!confirm("¿Pasarla a “Por enviar”?")) return;
       const data = await swmAct({ accion: "compra_en_mano", id: psM.dataset.psEnMano }, psM);
       if (data) { psTab = "envio"; renderSwmAdmin(); showToast("📦 Listo. Cuando la cruces toca “🇲🇽 Ya cruzó a México” y su envío se arma solo."); }
       return;
@@ -8019,7 +8019,7 @@ function guardarPdf(){
       if (!res.ok) throw new Error(data.error || "No se pudo cargar.");
       pvData = data;
       renderPreventaAdmin();
-      // Los apartados liquidados también salen en "Por mandar".
+      // Los apartados liquidados también salen en "Por enviar".
       if (typeof pmPorMandarN === "function" && swmLoaded) {
         const pmN = pmPorMandarN();
         pmCount = pmN;
@@ -8777,7 +8777,7 @@ function guardarPdf(){
     usa: { el: "usa-orders-panel", title: "🛍️ Encargos USA", nav: "mas" },
     swm: { el: "swm-panel", title: "🇺🇸 Dirección americana" },
     ps: { el: "swm-panel", title: "🛍️ Personal shopper" },
-    pm: { el: "swm-panel", title: "📦 Por mandar" },
+    pm: { el: "swm-panel", title: "📦 Por enviar" },
     ajustes: { el: "settings-view", title: "⚙️ Ajustes", nav: "mas" },
     papelera: { el: "trash-view", title: "🗑️ Papelera", nav: "mas" },
     revision: { el: "revision-view", title: "🔄 Revisión ABW", nav: "mas" },

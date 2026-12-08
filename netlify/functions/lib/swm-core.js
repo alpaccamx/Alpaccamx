@@ -208,7 +208,7 @@ async function envioAutomatico(paqueteId) {
 
 /* Envío pagado que ya tiene guía: sale solo y se le manda la guía. */
 /* Pedidos de la tienda que Mae metió en la misma caja que un envío de
-   Dirección americana ("Por mandar" en el admin): cuando el envío sale con
+   Dirección americana ("Por enviar" en el admin): cuando el envío sale con
    su guía, esos pedidos se marcan enviados con la misma guía (sin volver a
    avisar a la clienta: ya le llegó el aviso del envío). */
 async function marcarOrdenesDeCaja(envio) {

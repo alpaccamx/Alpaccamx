@@ -51,7 +51,7 @@ async function pendientesDeEnvio(email) {
 
 /* Ya guardado el pedido nuevo: lo liga con los pedidos de la tienda que
    tenía pendientes (mismo "envioJunto", ver admin-link-orders.js), deja la
-   solicitud de "Mándame todo junto" para que Mae lo vea en "Por mandar" y
+   solicitud de "Mándame todo junto" para que Mae lo vea en "Por enviar" y
    le avisa por WhatsApp. Nunca revienta: el pedido ya quedó guardado. */
 async function ligarAlPendiente(order, pendientes) {
   try {
@@ -72,7 +72,7 @@ async function ligarAlPendiente(order, pendientes) {
       });
     }
     const { avisarMae } = require("./order-notify.js");
-    await avisarMae(`${(order.customer && order.customer.name) || me} hizo el pedido #${corto(order.id)} y pidió juntarlo con: ${pendientes.map((p) => p.label).join(", ")}. No pagó envío nacional. Al armar la caja cóbrale la consolidación ($100) y, si pasa de 5 kg, la diferencia. Lo ves en "Por mandar"`);
+    await avisarMae(`${(order.customer && order.customer.name) || me} hizo el pedido #${corto(order.id)} y pidió juntarlo con: ${pendientes.map((p) => p.label).join(", ")}. No pagó envío nacional. Al armar la caja cóbrale la consolidación ($100) y, si pasa de 5 kg, la diferencia. Lo ves en "Por enviar"`);
   } catch (err) {
     console.error("ligarAlPendiente:", err);
   }
