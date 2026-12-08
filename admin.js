@@ -6615,13 +6615,6 @@ ${itemLines}
       return `<div style="background:#fdf6f9;border:2px solid #f0d5e0;border-radius:14px;padding:12px;margin-top:10px;">
         <div style="font-weight:700;">📦 Armar la caja: ${c.paqueteIds.length ? `${c.paqueteIds.length} paquete${c.paqueteIds.length > 1 ? "s" : ""}` : ""}${c.paqueteIds.length && c.orderIds.length ? " + " : ""}${c.orderIds.length ? `${c.orderIds.length} pedido${c.orderIds.length > 1 ? "s" : ""}` : ""}${(c.apartadoIds || []).length ? ` + ${c.apartadoIds.length} del Sephora Sale` : ""}</div>
         <div class="meta">¿A dónde va? Revisa la dirección; en el siguiente paso eliges paquetería y se hace la guía.</div>
-        ${!/^\d{5}$/.test(String(d.cp || "")) ? (() => {
-          const nom = String(c.nombre || "").split(/\s+/)[0];
-          const txt = `Hola${nom ? ` ${nom}` : ""} 💕 ¡Ya tengo tu pedido listo para mandártelo! 📦 Para enviártelo necesito tu dirección: ponla aquí en "Tu dirección de envío en México" (entra con tu correo${c.email ? ` ${c.email}` : ""}) o mándamela por aquí con calle y número, colonia, ciudad, estado, código postal y un teléfono 🌸\n${location.origin}/?ver=direccion-americana`;
-          const wa = waLinkFromPhone(c.tel);
-          return `<div style="background:#fff7e8;border:1px solid #f3dca8;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px;">📍 <b>No tiene dirección guardada.</b> Pídesela y, cuando te la mande, escríbela aquí.
-            <div style="margin-top:6px;"><a class="btn-primary" style="text-decoration:none;padding:6px 12px;font-size:13px;" target="_blank" rel="noopener" href="${escapeHtml(`${wa || "https://wa.me/"}?text=${encodeURIComponent(txt)}`)}">💬 Pedirle su dirección por WhatsApp</a></div></div>`;
-        })() : ""}
         <button type="button" class="btn-primary" data-pm-checklist style="padding:6px 12px;font-size:13px;margin:6px 0;">✅ Checklist para armar la caja</button>
         <div class="grid" style="margin-top:8px;">${inp("nombre", "Nombre de quien recibe", d.nombre)}${inp("telefono", "Teléfono", d.telefono)}${inp("calle", "Calle y número", d.calle)}${inp("colonia", "Colonia", d.colonia)}${inp("ciudad", "Ciudad", d.ciudad)}${inp("estado", "Estado", d.estado)}${inp("cp", "Código postal", d.cp, 'maxlength="5" inputmode="numeric"')}${inp("referencias", "Referencias", d.referencias)}</div>
         <div data-pm-err style="color:#b33660;font-size:13px;margin-top:6px;"></div>

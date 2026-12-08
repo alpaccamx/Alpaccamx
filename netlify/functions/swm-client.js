@@ -16,6 +16,7 @@
 //   solicitar_compra  { links, notas, cobro, aceptaRestricciones }
 //   solicitar_envio   { paqueteIds[], consolidar, direccion{...} }
 //   pagar             { kind: "compra"|"envio", id, metodo: "mercadopago"|"transferencia" }
+//                     (compra, paquete y pagar compra/cruce piden dirección guardada o entregaPersonal: true)
 //                     → con Mercado Pago regresa { redirectUrl }
 //   comprobante       { kind, id, filename, contentType, dataBase64 }
 //   completar_paquete { id, articulos[], valorTotal, moneda, facturas?, cobro }  (paquete que llegó sin registrar)
@@ -202,10 +203,21 @@ exports.handler = async (event) => {
   let b;
   try { b = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "JSON inválido." }); }
   const base = { email: me, name: customer.name || "", phone: customer.phone || "" };
+  // Sin dirección no se puede pedir una compra, registrar un paquete ni pagar:
+  // si no, el paquete llega a México y no hay a dónde mandarlo. La que recoge en
+  // Ciudad Juárez (entrega personal) no la necesita.
+  const tieneDireccion = (customer.direcciones || []).some((d) => d && d.calle && /^\d{5}$/.test(String(d.cp || "")));
+  const sinDestino = async () => {
+    if (tieneDireccion || b.entregaPersonal === true) return null;
+    const envs = await listRecords("envio", { email: me }).catch(() => []);
+    if (envs.some((e) => e.entrega === "personal" && e.status !== "cancelado")) return null;
+    return json(409, { sinDireccion: true, error: "Antes de seguir, pon tu dirección de envío en México (o elige entrega personal si estás en Ciudad Juárez). Así, en cuanto llegue tu compra, te la mando sin esperar." });
+  };
 
   try {
     switch (b.accion) {
       case "registrar_paquete": {
+        { const r = await sinDestino(); if (r) return r; }
         if (!b.aceptaRestricciones) return json(400, { error: "Confirma que tu paquete no trae nada ilegal ni artículos de cristal, muebles ni pallets." });
         const tienda = clip(b.tienda, 80); const rastreo = clip(b.rastreo, 80);
         const paqueteria = clip(b.paqueteria, 40);
@@ -329,6 +341,7 @@ exports.handler = async (event) => {
       }
 
       case "solicitar_compra": {
+        { const r = await sinDestino(); if (r) return r; }
         if (!b.aceptaRestricciones) return json(400, { error: "Confirma que tu pedido no trae nada ilegal ni artículos de cristal, muebles ni pallets." });
         const links = clip(b.links, 4000);
         if (!links) return json(400, { error: "Pega los links de los productos que quieres." });
@@ -397,6 +410,7 @@ exports.handler = async (event) => {
         if (!rec || rec.email !== me) return json(404, { error: "No encontramos esa cotización." });
         if (rec.pago && rec.pago.status === "pagado") return json(409, { error: "Esto ya está pagado." });
         if (!porPagar(kind, rec)) return json(409, { error: "Todavía no hay cotización para pagar." });
+        if (kind !== "envio") { const r = await sinDestino(); if (r) return r; }
         let redirectUrl = null;
         if (metodo === "mercadopago") redirectUrl = await crearPreferenciaMP(kind, rec, event);
         const updated = await mutateRecord(kind, rec.id, (r) => {

@@ -1123,11 +1123,22 @@ async function swmPost(body) {
   const res = await fetch("/.netlify/functions/swm-client", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${getCustomerToken()}` },
-    body: JSON.stringify(body),
+    body: JSON.stringify(swmPrefierePersonal() ? { ...body, entregaPersonal: true } : body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Algo falló. Intenta de nuevo.");
+  if (!res.ok) {
+    // Le falta su dirección: se abre el formulario para que la ponga ahí mismo.
+    if (data.sinDireccion) swmAbrirDireccion();
+    throw new Error(data.error || "Algo falló. Intenta de nuevo.");
+  }
   return data;
+}
+function swmAbrirDireccion() {
+  swm.dirMxOpen = true;
+  renderSwmWelcome();
+  const box = document.getElementById("swm-welcome");
+  if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => { const f = document.getElementById("swm-mx-nombre"); if (f) f.focus(); }, 400);
 }
 
 async function loadSwm() {
