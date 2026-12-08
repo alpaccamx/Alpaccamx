@@ -4576,7 +4576,23 @@ ${itemLines}
     if (!note) return;
     const partes = [];
     if (pedidosTodos) partes.push(`<div style="margin-bottom:8px;">👀 Estás viendo los pedidos de <b>Stock y Corea juntos</b>. <button type="button" class="btn-secondary" data-ordkind="pedidos" style="padding:4px 10px;font-size:12px;">Solo Stock</button> <button type="button" class="btn-secondary" data-ordkind="corea" style="padding:4px 10px;font-size:12px;">Solo Corea</button></div>`);
-    if (currentBucket === "por_enviar") partes.push(`<div>💡 ¿Varios pedidos de la misma clienta? En <b>Por mandar</b> salen agrupados por clienta: palomeas los pedidos que van juntos y haces la guía de una vez. <button type="button" class="btn-primary" data-ordgo="pm" style="padding:6px 12px;font-size:13px;">📦 Ir a Por mandar</button></div>`);
+    if (currentBucket === "por_enviar") {
+      // Lo que no es pedido de la página pero ya se puede mandar (y se junta
+      // en la misma caja desde Por mandar).
+      let extra = "";
+      try {
+        if (swmLoaded) {
+          const listos = pmGrupos().flatMap((g) => g.listo.filter((x) => x.tipo !== "pedido").map((x) => ({ ...x, g })));
+          const nPs = listos.filter((x) => (x.tipo === "paquete" && x.p.origen === "compra") || (x.tipo === "envio" && envioEsPs(x.e, swmData))).length;
+          const nCas = listos.filter((x) => (x.tipo === "paquete" && x.p.origen !== "compra") || (x.tipo === "envio" && !envioEsPs(x.e, swmData))).length;
+          const nPv = listos.filter((x) => x.tipo === "apartado").length;
+          const nCl = new Set(listos.map((x) => x.g.id)).size;
+          const txt = [nPs && `${nPs} de personal shopper`, nCas && `${nCas} del casillero`, nPv && `${nPv} de Sephora Sale`].filter(Boolean).join(", ");
+          if (txt) extra = `<div style="margin-bottom:8px;font-weight:700;color:#b33660;">📦 Además hay ${txt} ya listos para mandar (${nCl} clienta${nCl === 1 ? "" : "s"}). No salen aquí: se juntan con sus pedidos en <b>Por mandar</b>.</div>`;
+        }
+      } catch (err) { /* el aviso es opcional */ }
+      partes.push(`${extra}<div>💡 ¿Varios pedidos de la misma clienta? En <b>Por mandar</b> salen agrupados por clienta (pedidos de stock y Corea, personal shopper, casillero y Sephora Sale): palomeas lo que va junto y haces una sola guía. <button type="button" class="btn-primary" data-ordgo="pm" style="padding:6px 12px;font-size:13px;">📦 Ir a Por mandar</button></div>`);
+    }
     note.style.display = partes.length ? "block" : "none";
     note.innerHTML = partes.join("");
   }
