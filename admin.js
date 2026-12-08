@@ -402,7 +402,7 @@
         if (hits.length) out.push({ go: "ps", label: "🛍️ Personal shopper", items: hits.slice(0, 5), n: hits.length });
       }
     }
-    if (desde !== "preventa" && pvApartadosLigeros) {
+    if (PREVENTA_ACTIVA && desde !== "preventa" && pvApartadosLigeros) {
       const aps = pvApartadosLigeros.filter((a) => buscaEnTodo([pvBuscarTexto(a)], q));
       if (aps.length) out.push({ go: "preventa", label: "🛍️ Preventa", items: aps.slice(0, 5).map((a) => `${a.folio} · ${a.name || (a.direccion && a.direccion.nombre) || ""}`), n: aps.length, first: aps[0].id });
     }
@@ -4464,7 +4464,7 @@ ${itemLines}
     const swPs = [...compras, ...envios.filter((e) => envioEsPs(e, swmData))];
     const swDa = [...paquetes, ...envios.filter((e) => !envioEsPs(e, swmData))];
     const sw = [...swPs, ...swDa];
-    const pv = pvApartadosLigeros ? pvResumen().revisar : 0;
+    const pv = PREVENTA_ACTIVA && pvApartadosLigeros ? pvResumen().revisar : 0;
     const partes = [];
     if (tienda.length) partes.push(`${tienda.length} de la tienda`);
     if (swPs.length) partes.push(`${swPs.length} de Personal shopper`);
@@ -5825,7 +5825,7 @@ ${itemLines}
       const d = await rs.json();
       const enRev = (r) => r.pago && r.pago.status === "revision";
       const sw = [...(d.compras || []), ...(d.envios || []), ...(d.paquetes || [])].filter(enRev);
-      const pv = (pvApartadosLigeros || []).filter(pvPorRevisar);
+      const pv = PREVENTA_ACTIVA ? (pvApartadosLigeros || []).filter(pvPorRevisar) : [];
       const ahora = new Map([
         ...sw.map((r) => [`s:${r.id}:${r.pago.comprobanteAt || ""}`, `🔎 ${r.name || "Una clienta"} subió su comprobante (${r.folio || ""})`]),
         ...pv.map((a) => [`p:${a.id}:${(a.anticipo && a.anticipo.comprobanteAt) || ""}:${(a.resto && a.resto.comprobanteAt) || ""}`, `🔎 ${a.name || "Una clienta"} subió su comprobante del Sephora Sale (${a.folio})`]),
@@ -6286,7 +6286,7 @@ ${itemLines}
     });
 
     // Sephora Sale (preventa): sus apartados también cuentan como cosas por mandar.
-    ((pvData && pvData.apartados) || []).forEach((a) => {
+    ((PREVENTA_ACTIVA && pvData && pvData.apartados) || []).forEach((a) => {
       if (!a.cuenta || ["cancelado", "enviado", "entregado"].includes(a.status)) return;
       const piezas = (a.items || []).reduce((t, it) => t + (it.qty || 0), 0);
       const base = {
@@ -8317,7 +8317,8 @@ function guardarPdf(){
   };
 
   async function loadPreventaAdmin({ quiet = false } = {}) {
-    if (!PREVENTA_ACTIVA) return;
+    // Archivada: solo carga cuando Mae la abre desde Más → Archivo.
+    if (!PREVENTA_ACTIVA && currentView !== "preventa") return;
     const box = document.getElementById("pv-admin");
     if (!quiet && !pvData) box.innerHTML = `<p class="abw-intro">Cargando…</p>`;
     try {
@@ -8363,7 +8364,8 @@ function guardarPdf(){
     const b = document.getElementById("preventa-badge");
     if (b) { b.textContent = revisar; b.style.display = revisar ? "inline-flex" : "none"; }
     const aviso = document.getElementById("pv-orders-banner");
-    if (aviso) {
+    if (aviso && !PREVENTA_ACTIVA) aviso.style.display = "none";
+    else if (aviso) {
       aviso.style.display = activos || revisar ? "" : "none";
       aviso.innerHTML = `🛍️ <b>Preventa Sephora:</b> ${activos} apartado${activos === 1 ? "" : "s"}${revisar ? ` · <b>${revisar} comprobante${revisar === 1 ? "" : "s"} por revisar</b>` : ""} <span style="text-decoration:underline;">Ver apartados ›</span>`;
     }
@@ -9090,7 +9092,7 @@ function guardarPdf(){
     papelera: { el: "trash-view", title: "🗑️ Papelera", nav: "mas" },
     revision: { el: "revision-view", title: "🔄 Revisión ABW", nav: "mas" },
     cupones: { el: "coupons-view", title: "🎟️ Cupones", nav: "mas" },
-    preventa: { el: "preventa-view", title: "🛍️ Preventa", nav: "inventario" },
+    preventa: { el: "preventa-view", title: PREVENTA_ACTIVA ? "🛍️ Preventa" : "🗄️ Archivo · Sephora Sale", nav: PREVENTA_ACTIVA ? "inventario" : "mas" },
   };
   let currentView = "inicio";
 
