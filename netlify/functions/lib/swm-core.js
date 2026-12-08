@@ -102,7 +102,8 @@ async function cotizacionSugerida(paquetes, consolidar) {
 const escHTML = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
 /* Cotiza un envío y le avisa a la clienta. Lo vacío usa lo sugerido.
-   opts: { envio (MXN), cruce?, consolidacion?, sinRegistro?, extras?, premioLealtad?, notaClienta? }
+   opts: { envio (MXN), cruce?, consolidacion?, sinRegistro?, extras?, premioLealtad?, notaClienta?, kgCaja? }
+   kgCaja = peso total de la(s) caja(s) que salen: con él se calcula la consolidación.
    Regresa { envio } o { error, status }. La usan "Mandar cotización" y
    "Generar guía" (que cotiza sola con el precio de la paquetería). */
 async function cotizarEnvio(id, b = {}) {
@@ -122,7 +123,11 @@ async function cotizarEnvio(id, b = {}) {
   } else if (b.premioLealtad === false) premioLealtad = false;
   const cruceLleno = val(b.cruce, sug.cruce);
   const cruce = premioLealtad ? round2(cruceLleno * (100 - LEALTAD_PCT) / 100) : cruceLleno;
-  const consolidacion = val(b.consolidacion, sug.consolidacion);
+  // La consolidación se cobra por el peso de la caja que sale (lo que marca la
+  // guía), no por lo que sumaban los paquetes al registrarlos.
+  const kgCaja = Number(b.kgCaja) > 0 ? Number(b.kgCaja) : 0;
+  const consolidacion = b.consolidacion !== "" && b.consolidacion != null ? val(b.consolidacion, sug.consolidacion)
+    : kgCaja && sug.consolidacion > 0 ? consolidacionPorPeso(kgCaja) : sug.consolidacion;
   const sinRegistro = val(b.sinRegistro, sug.sinRegistro || 0);
   const extras = val(b.extras, sug.extras || 0);
   const at = new Date().toISOString();
@@ -130,6 +135,7 @@ async function cotizarEnvio(id, b = {}) {
     e.sugerido = { cruce: sug.cruce, consolidacion: sug.consolidacion, sinRegistro: sug.sinRegistro || 0, extras: sug.extras || 0, kg: sug.kg };
     e.cotizacion = { cruce, consolidacion, sinRegistro, extras, envio: envioMX, total: round2(cruce + consolidacion + sinRegistro + extras + envioMX), at, ...(premioLealtad ? { premioLealtad: true, lealtadPct: LEALTAD_PCT, cruceSinDescuento: cruceLleno } : {}) };
     e.premioLealtad = premioLealtad;
+    if (kgCaja) e.kgCaja = kgCaja;
     if (b.notaClienta != null) e.notaClienta = String(b.notaClienta).slice(0, 1000);
     // Guía hecha por fuera (anotada a mano): sale sola en cuanto pague.
     const guia = String(b.guia ?? "").trim().slice(0, 80);
