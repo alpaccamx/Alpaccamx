@@ -154,7 +154,8 @@ exports.handler = async (event) => {
         const q = rec.cotizacion || {};
         const r = await cotizarEnvio(String(envioId), {
           envio: Math.round(((Number(q.envio) || 0) + cobro) * 100) / 100,
-          cruce: q.premioLealtad ? q.cruceSinDescuento : q.cruce, consolidacion: q.consolidacion, sinRegistro: q.sinRegistro, extras: q.extras,
+          cruce: q.premioLealtad ? q.cruceSinDescuento : q.cruce, sinRegistro: q.sinRegistro, extras: q.extras,
+          kgCaja: (Number(rec.kgCaja) || 0) + weightNum, // la consolidación se recalcula con la caja nueva
           premioLealtad: !!rec.premioLealtad,
         });
         if (r.error) return jsonResponse(200, { cajaExtra: true, error: `La guía ${trackingNumber} quedó lista, pero no se pudo sumar al cobro: ${r.error}` });
@@ -183,7 +184,8 @@ exports.handler = async (event) => {
       // cobrarEnvio: Mae puso a mano cuánto cobrarle de envío; si no, la tabla.
       const aMano = body.cobrarEnvio != null && body.cobrarEnvio !== "" && Number(body.cobrarEnvio) >= 0 ? Math.round(Number(body.cobrarEnvio) * 100) / 100 : null;
       const envio = aMano != null ? aMano : tabla != null ? tabla : (Number(body.total) > 0 ? Math.ceil(Number(body.total)) + FUERA_TABLA_EXTRA : 0);
-      const r = await cotizarEnvio(String(envioId), { envio, premioLealtad: !!body.premioLealtad });
+      const kgCaja = Number(body.kgTotal) > 0 ? Number(body.kgTotal) : weightNum; // todas las cajas que salen
+      const r = await cotizarEnvio(String(envioId), { envio, premioLealtad: !!body.premioLealtad, kgCaja });
       if (r.error) return jsonResponse(200, { guiaAnticipada: true, error: `La guía ${trackingNumber} quedó lista, pero no se pudo cobrar: ${r.error}` });
       return jsonResponse(200, { envio: r.envio, guiaAnticipada: true });
     }
