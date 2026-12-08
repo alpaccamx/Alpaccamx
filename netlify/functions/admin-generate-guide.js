@@ -31,6 +31,7 @@ const { getRecord, mutateRecord } = require("./lib/swm-store.js");
 const { avisar, cotizarEnvio, marcarOrdenesDeCaja } = require("./lib/swm-core.js");
 const { envioEstimado, avisar: avisarApartado, esc: escHtml } = require("./lib/preventa-core.js");
 const { getApartado, mutateApartado } = require("./lib/preventa-store.js");
+const { logGuia } = require("./lib/guias-log.js");
 // CP fuera de la tabla de Mae: se le cobra la paquetería + esto (sin desglose).
 const FUERA_TABLA_EXTRA = 100;
 
@@ -127,6 +128,10 @@ exports.handler = async (event) => {
     } else {
       return jsonResponse(400, { error: "Paquetería no reconocida." });
     }
+
+    // Para "Envíos del día" (todas las etiquetas de hoy en un PDF). Si falla, la guía ya está hecha igual.
+    await logGuia({ guia: trackingNumber, provider, paqueteria: carrierLabel, labelUrl, kg: weightNum, quien: destination.name,
+      ref: orderId ? `pedido ${orderId}` : envioId ? `envío ${envioId}` : `apartado ${apartadoIds[0] || ""}` }).catch((err) => console.error("guias-log:", err.message));
 
     // Otra caja del mismo envío: se guarda su guía junto a la primera. Si
     // todavía no paga, su envío se suma al cobro (se vuelve a cotizar con los

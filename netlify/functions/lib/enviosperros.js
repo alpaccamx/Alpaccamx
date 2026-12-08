@@ -93,8 +93,15 @@ async function createLabel({ weight, courier, service, destination, origin: orig
   });
 }
 
+/* Etiqueta en PDF de una guía ya hecha: { document: "<PDF en base64>" }.
+   documentSize: "letter" (hoja carta) o "thermal" (4x6 para impresora térmica). */
+async function downloadLabel(trackingNumber, documentSize = "letter") {
+  const size = documentSize === "thermal" ? "thermal" : "letter";
+  return apiRequest(`/labels/${encodeURIComponent(trackingNumber)}/download?documentSize=${size}`, { method: "GET" });
+}
+
 function defaultOrigin() {
   return getOrigin();
 }
 
-module.exports = { quoteRates, createLabel, defaultOrigin };
+module.exports = { quoteRates, createLabel, downloadLabel, defaultOrigin };
