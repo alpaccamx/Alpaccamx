@@ -169,6 +169,7 @@
       grande: [get.grandeTxt || "💰 Más grande primero", (a, b) => (get.total(b) - get.total(a)) || ((get.kg ? get.kg(b) - get.kg(a) : 0)) || f(b).localeCompare(f(a))],
       chico: [get.chicoTxt || "🪙 Más chico primero", (a, b) => (get.total(a) - get.total(b)) || ((get.kg ? get.kg(a) - get.kg(b) : 0)) || f(b).localeCompare(f(a))],
       piezas: [get.piezasTxt || "📦 Más piezas primero", (a, b) => (get.piezas(b) - get.piezas(a)) || f(b).localeCompare(f(a))],
+      pocas: [get.pocasTxt || "🤏 Más pequeño → más extenso (piezas)", (a, b) => (get.piezas(a) - get.piezas(b)) || fMin(a).localeCompare(fMin(b))],
       nombre: ["🔤 Clienta (A → Z)", (a, b) => normalizeForSearch(get.nombre(a)).localeCompare(normalizeForSearch(get.nombre(b)), "es") || f(b).localeCompare(f(a))],
     };
   }
@@ -487,6 +488,7 @@
       grande: (a, b) => total(b) - total(a) || fecha(b).localeCompare(fecha(a)),
       chico: (a, b) => total(a) - total(b) || fecha(b).localeCompare(fecha(a)),
       piezas: (a, b) => piezas(b) - piezas(a) || fecha(b).localeCompare(fecha(a)),
+      pocas: (a, b) => piezas(a) - piezas(b) || fecha(a).localeCompare(fecha(b)),
       nombre: (a, b) => nombre(a).localeCompare(nombre(b), "es") || fecha(b).localeCompare(fecha(a)),
     }[ordenPedidos] || ((a, b) => fecha(b).localeCompare(fecha(a)));
     return [...list].sort(cmp);
@@ -6322,9 +6324,10 @@ ${itemLines}
       fecha: (g) => pmFechas(g).slice(-1)[0], fechaMin: (g) => pmFechas(g)[0],
       total: (g) => g.entradas.reduce((t, x) => t + pmMonto(x), 0),
       kg: (g) => g.entradas.reduce((t, x) => t + (Number(x.kg) || 0), 0),
-      piezas: (g) => g.entradas.length,
+      // Piezas reales: productos de pedidos y apartados; cada paquete, envío o compra cuenta como 1.
+      piezas: (g) => g.entradas.reduce((t, x) => t + (pmProductos(x) ? pmProductos(x).reduce((s, it) => s + (Number(it.qty) || 0), 0) : 1), 0),
       nombre: (g) => g.nombre || g.email || "",
-      piezasTxt: "📦 Más cosas primero",
+      piezasTxt: "📦 Más extenso → más pequeño (piezas)",
     }),
   };
   PM_ORDEN.antiguo[0] = "⏳ Lleva más tiempo esperando";
