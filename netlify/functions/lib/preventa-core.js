@@ -210,7 +210,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 /* Marca pagada una etapa (webhook de Mercado Pago o Mae aprobando el
    comprobante). Idempotente. */
-async function aplicarPago(id, etapa, { metodo, paymentId, monto } = {}) {
+async function aplicarPago(id, etapa, { metodo, paymentId, monto, avisar: conAviso = true } = {}) {
   if (!["anticipo", "resto"].includes(etapa)) return null;
   let changed = false;
   const rec = await mutateApartado(id, (a) => {
@@ -235,7 +235,8 @@ async function aplicarPago(id, etapa, { metodo, paymentId, monto } = {}) {
     a.history = [...(a.history || []), { at: now(), status: a.status, pago: etapa }];
     return a;
   });
-  if (changed && rec) {
+  // avisar:false -> Mae lo marca en silencio (ej. cerrar apartados del archivo).
+  if (changed && rec && conAviso) {
     if (etapa === "anticipo") {
       await avisar(rec, `${rec.folio}: ¡quedó apartado! 💗`, `
         <h2 style="margin:0 0 8px;font-size:20px;">¡Tu apartado está confirmado!</h2>
