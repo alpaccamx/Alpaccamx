@@ -734,6 +734,8 @@
   }
   /* En celular la barra de abajo ya está llena: Personal shopper va en "Más". */
   @media (max-width: 699px) { .nav-btn.nav-desk { display: none !important; } }
+  .nav-short { display: none; }
+  @media (max-width: 699px) { .nav-full { display: none; } .nav-short { display: inline; } }
 
   /* ===== Rosa Alpacca: los rosas de la tienda (rose, blush) en tonos suaves ===== */
   @font-face { font-family: "Ready to Party"; src: url(fonts/ReadyToParty-latin.woff2) format("woff2"), url(fonts/ReadyToParty.ttf) format("truetype"); font-display: swap; }
@@ -823,8 +825,8 @@
     <button type="button" class="nav-btn" data-view="pedidos" data-tip="Pedidos de stock" aria-label="Pedidos de stock"><span class="nav-ico" aria-hidden="true">🧾</span><span class="nav-txt">Stock</span></button>
     <button type="button" class="nav-btn nav-desk" data-view="corea" data-tip="Pedidos de Corea" aria-label="Pedidos de Corea"><span class="nav-ico" aria-hidden="true">🇰🇷</span><span class="nav-txt">Corea</span></button>
     <button type="button" class="nav-btn" data-view="swm" data-tip="Dirección americana" aria-label="Dirección americana"><span class="nav-ico" aria-hidden="true">🇺🇸</span><span class="nav-txt">EE.UU.</span><span class="nav-badge" id="swm-nav-badge" style="display:none;"></span></button>
-    <button type="button" class="nav-btn nav-desk" data-view="ps" data-tip="Personal shopper" aria-label="Personal shopper"><span class="nav-ico" aria-hidden="true">🛍️</span><span class="nav-txt">Personal shopper</span><span class="nav-badge" id="ps-nav-badge" style="display:none;"></span></button>
-    <button type="button" class="nav-btn" id="clients-toggle" data-view="clientas" data-tip="Clientas"><span class="nav-ico" aria-hidden="true">👩</span><span class="nav-txt">Clientas</span></button>
+    <button type="button" class="nav-btn" data-view="ps" data-tip="Personal shopper" aria-label="Personal shopper"><span class="nav-ico" aria-hidden="true">🛍️</span><span class="nav-txt"><span class="nav-full">Personal shopper</span><span class="nav-short">Shopper</span></span><span class="nav-badge" id="ps-nav-badge" style="display:none;"></span></button>
+    <button type="button" class="nav-btn nav-desk" id="clients-toggle" data-view="clientas" data-tip="Clientas"><span class="nav-ico" aria-hidden="true">👩</span><span class="nav-txt">Clientas</span></button>
     <button type="button" class="nav-btn" data-view="pm" data-tip="Por enviar" aria-label="Por enviar"><span class="nav-ico" aria-hidden="true">🚚</span><span class="nav-txt">Por enviar</span><span class="nav-badge" id="pm-nav-badge" style="display:none;"></span></button>
     <button type="button" class="nav-btn nav-desk" id="catalog-toggle" data-view="catalogo" data-tip="Catálogo"><span class="nav-ico" aria-hidden="true">🏷️</span><span class="nav-txt">Catálogo</span></button>
     <button type="button" class="nav-btn nav-desk" id="inventory-toggle" data-view="inventario" data-tip="Stock en México" aria-label="Stock en México"><span class="nav-ico" aria-hidden="true">📦</span><span class="nav-txt">Inventario</span></button>
@@ -844,6 +846,7 @@
 
   <!-- Más: las secciones que se usan menos -->
   <div id="more-view" class="more-grid" style="display:none;">
+    <button type="button" class="more-btn" data-goto="clientas"><span class="ico" aria-hidden="true">👩</span><span>Clientas<small>Todas las que te han comprado</small></span></button>
     <button type="button" class="more-btn" data-goto="catalogo"><span class="ico" aria-hidden="true">🏷️</span><span>Catálogo<small>Busca un producto y edita precio, foto o descripción</small></span></button>
     <button type="button" class="more-btn" data-goto="inventario"><span class="ico" aria-hidden="true">📦</span><span>Inventario<small>Stock en México: piezas, precios y fotos</small></span></button>
     <button type="button" class="more-btn" data-goto="restock"><span class="ico" aria-hidden="true">🔔</span><span>Avisos de restock<small>Clientas esperando un producto</small></span><span class="nav-badge" id="restock-requests-badge" style="display:none;"></span></button>
