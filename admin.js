@@ -5389,7 +5389,7 @@ ${itemLines}
       catalogEditing = { sku, fields: data.fields };
       renderCatalogEditor();
     } catch (err) {
-      wrap.innerHTML = `<div class="sheet"><p class="guide-error" style="display:block;">${escapeHtml(err.message)}</p><button type="button" class="btn-secondary" data-cat-close>Cerrar ✕</button></div>`;
+      wrap.innerHTML = `<div class="sheet"><p class="guide-error" style="display:block;">${escapeHtml(err.message)}</p><button type="button" class="btn-secondary" data-cat-close>Cerrar <svg class="ico-x" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>`;
     }
   }
 
@@ -5425,7 +5425,7 @@ ${itemLines}
       ${msg ? `<p style="color:#17803d;font-weight:700;margin:0;">${escapeHtml(msg)}</p>` : ""}
       <div class="filters-row">
         <button type="button" class="btn-primary" id="cat-save">Guardar cambios</button>
-        <button type="button" class="btn-secondary" data-cat-close>Cerrar ✕</button>
+        <button type="button" class="btn-secondary" data-cat-close>Cerrar <svg class="ico-x" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div></div>`;
     addVisibleLabels(wrap);
     updateCatalogEstimate();
@@ -6880,7 +6880,7 @@ ${itemLines}
       section{page-break-after:always;padding-bottom:10px}section:last-child{page-break-after:auto}
       .acc{display:flex;gap:8px;margin-bottom:14px}.acc button{border:1.5px solid #f4b8cc;background:#fde8f0;color:#b33660;border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px}
       @media print{.acc{display:none}body{padding:0}}
-    </style></head><body><div class="acc"><button type="button" data-imp-print>🖨️ Imprimir</button><button type="button" data-imp-close>✕ Cerrar</button></div>${cuerpo || "<p>No hay nada listo.</p>"}</body></html>`;
+    </style></head><body><div class="acc"><button type="button" data-imp-print>🖨️ Imprimir</button><button type="button" data-imp-close><svg class="ico-x" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg> Cerrar</button></div>${cuerpo || "<p>No hay nada listo.</p>"}</body></html>`;
   }
   async function pmDiaCargarGuias() {
     try {
@@ -7302,7 +7302,7 @@ ${itemLines}
   ${pagada ? "" : `<div class="pagar">💳 Págala con tarjeta o transferencia aquí: <b>${escapeHtml(swmCompraLink(c))}</b></div>`}
   <p class="muted" style="margin-top:14px;">${c.cobro === "comision" ? "El cruce a México ya va incluido. " : "El cruce a México se cobra por peso cuando se envíe. "}El envío dentro de México se cobra aparte cuando tu compra cruce, según tu dirección.</p>
 </div>
-<div class="acc" style="flex-wrap:wrap;"><button type="button" data-fac-print>📄 Guardar PDF o imprimir</button><button type="button" data-fac-cerrar>✕ Cerrar y regresar al admin</button></div>
+<div class="acc" style="flex-wrap:wrap;"><button type="button" data-fac-print>📄 Guardar PDF o imprimir</button><button type="button" data-fac-cerrar><svg class="ico-x" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg> Cerrar y regresar al admin</button></div>
 <p class="muted acc" style="justify-content:center;">Para guardarla en PDF: toca “Guardar PDF o imprimir” y elige “Guardar como PDF” (en iPhone: Compartir → Guardar en Archivos).</p>
 </body></html>`;
   }
@@ -8840,7 +8840,7 @@ ${itemLines}
   function pvEditHTML(a) {
     return `<div id="pve" style="margin-top:12px;border:2px solid #c4466e;border-radius:14px;padding:12px;background:#fffafc;">
       <b>✏️ Cambiar los productos de ${escapeHtml(a.folio)}</b>
-      <p class="meta">Busca para agregar, o quita con la ✕. Se conserva el precio de lo que ya tenía; lo nuevo va a precio de hoy.</p>
+      <p class="meta">Busca para agregar, o quita con la cruz. Se conserva el precio de lo que ya tenía; lo nuevo va a precio de hoy.</p>
       <input type="search" data-pvn-buscar placeholder="🔍 Busca un producto para agregar" style="width:100%;">
       <div id="pvn-res" style="margin-top:6px;"></div>
       <div id="pvn-items" style="margin-top:8px;"></div>
@@ -8882,7 +8882,7 @@ ${itemLines}
     if (!pvNuevo) return `<button type="button" class="btn-primary" data-pvn-abrir style="margin-bottom:12px;">➕ Agregar apartado a una clienta</button>`;
     const campo = (k, t, tipo = "text", ph = "") => `<label>${t}<input data-pvn="${k}" type="${tipo}" placeholder="${ph}" ${tipo === "email" ? 'autocapitalize="off" inputmode="email"' : ""}></label>`;
     return `<div class="swm-card" id="pvn" style="border:2px solid #c4466e;">
-      <h4><span>➕ Apartado nuevo para una clienta</span><button type="button" class="btn-ghost" data-pvn-cerrar style="margin-left:0;">✕ Cerrar</button></h4>
+      <h4><span>➕ Apartado nuevo para una clienta</span><button type="button" class="btn-ghost" data-pvn-cerrar style="margin-left:0;"><svg class="ico-x" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg> Cerrar</button></h4>
       <p class="meta">1) Pon su correo (el mismo con el que entra a alpacca.mx). 2) Busca y agrega sus productos. 3) Guardar: le llega el aviso para pagar.</p>
       <div class="grid">
         ${campo("email", "Correo de la clienta *", "email", "ejemplo@gmail.com")}
@@ -8925,7 +8925,7 @@ ${itemLines}
       items.innerHTML = st.items.length
         ? `<div style="border:1px solid #eee;border-radius:12px;padding:8px 10px;">${st.items.map((it, i) => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0;font-size:14px;">
             <span>${it.qty} × ${escapeHtml(it.marca ? `${it.marca} · ` : "")}${escapeHtml(it.nombre)}${it.variante ? ` · <b>${escapeHtml(it.variante)}</b>` : ""} <span style="color:#6b6b6b;">(${formatPrice(it.precio)} c/u)</span></span>
-            <button type="button" class="btn-ghost" data-pvn-quitar="${i}" style="margin-left:0;padding:4px 8px;">✕</button></div>`).join("")}
+            <button type="button" class="btn-ghost" data-pvn-quitar="${i}" style="margin-left:0;padding:4px 8px;" aria-label="Quitar"><svg class="ico-x" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>`).join("")}
           <div style="text-align:right;font-weight:700;margin-top:4px;">Total ${formatPrice(pvNuevoTotal())}</div></div>`
         : `<p class="meta">Todavía no agregas productos.</p>`;
     }
