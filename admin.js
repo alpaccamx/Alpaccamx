@@ -7936,7 +7936,7 @@ ${itemLines}
       ${q && q.items ? `<div style="margin-top:8px;font-size:13px;background:#faf7fb;border-radius:8px;padding:8px;">${q.items.map((x) => `<div style="display:flex;justify-content:space-between;gap:8px;"><span>${x.cantidad} × ${(c.facturaFotos || []).length && /ver tu factura/i.test(x.nombre || "") ? `<a href="#" data-swm-file="foto/${escapeHtml(c.facturaFotos[0])}" style="color:#b33660;font-weight:600;">${escapeHtml(x.nombre)}</a>` : escapeHtml(x.nombre)}${x.tono ? ` · ${escapeHtml(x.tono)}` : ""}</span><span>${formatPrice(x.precio * x.cantidad)}</span></div>`).join("")}${(c.facturaFotos || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${c.facturaFotos.map((f, i) => `<button type="button" data-swm-file="foto/${escapeHtml(f)}" style="padding:0;border:1px solid #f0d6e0;border-radius:10px;overflow:hidden;background:#fff;cursor:zoom-in;" aria-label="Ver factura ${i + 1}"><img data-swm-thumb="foto/${escapeHtml(f)}" alt="Factura ${i + 1}" style="display:block;max-height:220px;max-width:min(100%,320px);min-width:80px;min-height:60px;object-fit:contain;"></button>`).join("")}</div>` : ""}</div>` : ""}
       ${c.notas ? `<div class="meta">📝 ${escapeHtml(c.notas)}</div>` : ""}
       ${q ? `<div class="meta">Cotización: productos ${formatPrice(q.productos)}${q.cruce ? ` + cruce ${formatPrice(q.cruce)}` : ""} = <b>${formatPrice(q.total)}</b></div>` : ""}
-      ${c.ajustePago ? `<div class="meta" style="color:${c.ajustePago.tipo === "falta" ? "#8a5a00" : "#b33660"};font-weight:600;">${c.ajustePago.tipo === "falta" ? `➕ Por el cambio le falta pagar ${formatPrice(c.ajustePago.monto)}${c.ajustePago.folio ? ` (cotización ${escapeHtml(c.ajustePago.folio)}; cuando pague las dos, únelas)` : ""}` : `💸 Reembolso pendiente: ${formatPrice(c.ajustePago.monto)} (bajó el total después de que pagó)`} <button type="button" class="btn-ghost" data-swm-quitar-ajuste="${escapeHtml(c.id)}" style="padding:2px 8px;font-size:12px;">✖ Fue error, quitar</button></div>` : ""}
+      ${c.ajustePago ? `<div class="meta" style="color:${c.ajustePago.tipo === "falta" ? "#8a5a00" : "#b33660"};font-weight:600;">${c.ajustePago.tipo === "falta" ? `➕ Por el cambio le falta pagar ${formatPrice(c.ajustePago.monto)}${c.ajustePago.folio ? ` (cotización ${escapeHtml(c.ajustePago.folio)}; cuando pague las dos, únelas)` : ""}` : `💸 Reembolso pendiente: ${formatPrice(c.ajustePago.monto)} (bajó el total después de que pagó)`}</div>` : ""}
       ${c.diferenciaDe ? `<div class="meta">🔗 Es la diferencia de su pedido <b>${escapeHtml(c.diferenciaDe)}</b>${psPrincipal(c) ? `: no trae paquete propio, va en el de ${escapeHtml(c.diferenciaDe)} y avanza con él` : ""}.</div>` : ""}
       ${swmPagoBox("compra", c)}${action}${c.status === "cotizado" && editConPago && swmEditCompraId !== c.id ? editRow : ""}
     </div>`;
@@ -8313,13 +8313,6 @@ ${itemLines}
         w.document.querySelectorAll("[data-fac-cerrar]").forEach((b) => b.addEventListener("click", () => { w.close(); window.focus(); }));
       }
       else if (c) alert("Tu navegador bloqueó la ventana nueva. Permite ventanas emergentes para alpacca.mx.");
-      return;
-    }
-    const qAj = t.closest("[data-swm-quitar-ajuste]");
-    if (qAj) {
-      if (!confirm("¿Quitar este ajuste? Lo pagado queda igual al total y no se le avisa a la clienta.")) return;
-      const data = await swmAct({ accion: "quitar_ajuste", id: qAj.dataset.swmQuitarAjuste }, qAj);
-      if (data) showToast("✔️ Ajuste quitado.");
       return;
     }
     const psM = t.closest("[data-ps-en-mano]");
