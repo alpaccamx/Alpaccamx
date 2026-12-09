@@ -7894,6 +7894,7 @@ async function loadMyOrders() {
       renderAccountDashboard(orders);
       // Aunque no tenga pedidos de la tienda, puede tener un apartado del Sephora Sale por pagar.
       if (typeof renderPreventaAvisoCuenta === "function") renderPreventaAvisoCuenta();
+      if (typeof renderMisCosas === "function") renderMisCosas(orders);
       emptyEl.classList.remove("hidden");
       return;
     }

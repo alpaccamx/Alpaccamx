@@ -1650,6 +1650,62 @@ initPsSection();
    sale si tiene dos o más cosas pendientes. */
 let misCosasPedida = null;
 
+/* "🚚 Mis envíos": todas sus guías en un solo lugar, sin importar si
+   el pedido fue de la tienda o de Dirección americana. */
+function renderMisEnvios(orders, envios) {
+  const el = document.getElementById("account-envios");
+  if (!el) return;
+  const hace = (iso) => (Date.now() - new Date(iso || 0).getTime()) / 864e5;
+  const rastreo = (car, guia) => `https://www.google.com/search?q=${encodeURIComponent(`rastrear guía ${car || ""} ${guia}`.trim())}`;
+  const vistas = new Set();
+  const items = [];
+  (envios || []).forEach((e) => {
+    if (e.status === "cancelado") return;
+    const fecha = e.enviadoAt || e.guiaAt || e.updatedAt || e.createdAt;
+    if (e.status === "entregado" && hace(fecha) > 45) return;
+    if (e.status === "enviado" && hace(fecha) > 60) return;
+    const guias = e.guia && ["enviado", "entregado"].includes(e.status)
+      ? [{ paqueteria: e.paqueteria, guia: e.guia }, ...(e.guiasExtra || [])] : [];
+    guias.forEach((g) => vistas.add(String(g.guia)));
+    const falta = e.pago && e.pago.status === "pendiente";
+    const estado = e.status === "entregado" ? ["✅", "Entregado", true]
+      : guias.length ? ["🚚", "En camino", true]
+      : falta ? ["💳", "Falta pagar el envío", false]
+      : e.status === "cotizado" ? ["💳", "Falta pagar el envío", false]
+      : ["📦", "Mae lo está preparando", false];
+    items.push({ fecha, titulo: `Envío ${e.folio}`, sub: `${(e.paqueteIds || []).length} paquete${(e.paqueteIds || []).length === 1 ? "" : "s"} · Dirección americana`, estado, guias, swm: !guias.length });
+  });
+  (orders || []).forEach((o) => {
+    if (o.status !== "paid" || !o.trackingNumber || vistas.has(String(o.trackingNumber))) return;
+    const st = typeof myOrderStage === "function" ? myOrderStage(o) : "";
+    const fecha = o.shippedAt || o.stageUpdatedAt || o.createdAt;
+    if (hace(fecha) > (st === "entregado" ? 45 : 60)) return;
+    vistas.add(String(o.trackingNumber));
+    items.push({ fecha, titulo: `Pedido #${orderNumber(o)}`, sub: "Tienda Alpacca", estado: st === "entregado" ? ["✅", "Entregado", true] : ["🚚", "En camino", true], guias: [{ paqueteria: o.carrier, guia: o.trackingNumber }] });
+  });
+  if (!items.length) { el.innerHTML = ""; return; }
+  items.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+  el.innerHTML = `<section class="rounded-3xl border border-rose/25 bg-white p-4 shadow-[0_6px_20px_-12px_rgba(196,70,110,.45)]">
+    <h3 class="font-display text-lg">🚚 Mis envíos y guías</h3>
+    <p class="text-xs text-ink/65 mt-0.5">Aquí ves todas tus guías, de la tienda y de Dirección americana.</p>
+    <ul class="mt-2 divide-y divide-ink/10">${items.map((it) => `<li class="py-3">
+      <div class="flex items-start gap-3">
+        <span class="text-2xl leading-none shrink-0" aria-hidden="true">${it.estado[0]}</span>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-ink">${escapeHtml(it.titulo)}</p>
+          <p class="text-[11px] text-ink/60">${escapeHtml(it.sub)}</p>
+        </div>
+        <span class="shrink-0 text-xs font-bold ${it.estado[2] ? "text-green-700" : "text-ink/65"}">${escapeHtml(it.estado[1])}</span>
+      </div>
+      ${it.guias.map((g, i) => `<a href="${escapeAttr(rastreo(g.paqueteria, g.guia))}" target="_blank" rel="noopener"
+        class="mt-2 flex items-center justify-between gap-2 rounded-xl bg-lilac/10 px-3 py-2 hover:bg-lilac/20 transition">
+        <span class="min-w-0 text-xs text-lilac-ink"><span class="font-semibold">${it.guias.length > 1 ? `Caja ${i + 1} · ` : ""}${escapeHtml(g.paqueteria || "Paquetería")}</span><br><span class="font-mono text-[13px] font-bold break-all">${escapeHtml(g.guia)}</span></span>
+        <span class="text-xs font-bold text-lilac-ink shrink-0">Rastrear ›</span></a>`).join("")}
+      ${it.swm ? `<a href="?ver=direccion-americana" data-acct-close class="mt-1.5 inline-block text-xs underline text-ink/65">Ver detalle</a>` : ""}
+    </li>`).join("")}</ul>
+  </section>`;
+}
+
 async function renderMisCosas(orders) {
   const el = document.getElementById("account-cosas");
   if (!el || !getCustomerToken()) return;
@@ -1662,6 +1718,7 @@ async function renderMisCosas(orders) {
     paquetes = a.paquetes || []; compras = a.compras || []; envios = a.envios || [];
     misCosasPedida = b.pedida || null;
   } catch (err) { /* sin casillero: solo sus pedidos */ }
+  renderMisEnvios(orders, envios);
 
   const filas = [];
   const fila = (emoji, texto, estado, listo = false) => filas.push({ emoji, texto, estado, listo });
