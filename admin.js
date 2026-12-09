@@ -6472,13 +6472,16 @@ ${itemLines}
     const E = (x) => { entradas.push(x); };
     const kgOrden = (o) => { try { return orderPiecesAndWeight(o).weightKg || 0; } catch (err) { return 0; } };
     const folioEnvio = (id) => { const e = D.envios.find((x) => x.id === id); return e ? e.folio : ""; };
+    // Cuándo lo pidió: si el paquete es de una compra de Mae, la fecha de esa compra.
+    const fechaPaq = (p) => (p && p.origen === "compra" && (D.compras.find((c) => c.id === p.compraId || (c.paqueteIds || []).includes(p.id)) || {}).createdAt) || (p && p.createdAt) || "";
+    const fechaEnvio = (e) => (e.paqueteIds || []).map((id) => fechaPaq(D.paquetes.find((p) => p.id === id))).filter(Boolean).sort()[0] || e.createdAt;
 
     allOrders.forEach((o) => {
       if (o.status === "cancelled" || o.status === "failed") return;
       const c = o.customer || {};
       const piezas = (o.items || []).reduce((t, it) => t + (it.qty || 0), 0);
       const base = {
-        tipo: "pedido", id: o.id, o, email: pmEmail(o.customerEmail), tel: pmTel(c.phone), nombre: c.name || "", kg: kgOrden(o),
+        tipo: "pedido", id: o.id, o, email: pmEmail(o.customerEmail), tel: pmTel(c.phone), nombre: c.name || "", kg: kgOrden(o), fecha: o.createdAt,
         titulo: `🧾 Pedido #${orderNumber(o)}`,
         detalle: `${piezas} pieza${piezas === 1 ? "" : "s"} · ${(o.items || []).slice(0, 2).map((it) => it.nombre).join(", ")}${(o.items || []).length > 2 ? "…" : ""}`,
         go: { go: pedidoTipo(o) === "corea" ? "corea" : "pedidos", q: `#${orderNumber(o)}` },
@@ -6499,6 +6502,8 @@ ${itemLines}
       const ps = p.origen === "compra";
       const base = {
         tipo: "paquete", id: p.id, p, email: pmEmail(p.email), tel: pmTel(p.phone), nombre: p.name || "", kg: Number(p.cobrable) || Number(p.kg) || 0,
+        // De una compra de Mae: la fecha en que la clienta hizo esa compra.
+        fecha: fechaPaq(p),
         titulo: `${ps ? "🛍️" : "🇺🇸"} Paquete ${p.folio}`,
         detalle: [p.tienda, ps ? "compra de Mae" : "", !ps && p.rastreo ? `rastreo ${p.rastreo}` : ""].filter(Boolean).join(" · "),
         go: { go: ps ? "ps" : "swm", q: p.folio },
@@ -6513,7 +6518,7 @@ ${itemLines}
     D.compras.forEach((c) => {
       if (!c.email || ["comprado", "cancelado"].includes(c.status)) return;
       const nota = c.status === "solicitud" ? "🆕 hay que cotizarle" : c.status === "cotizado" ? `💳 falta su pago (${formatPrice(c.cotizacion ? c.cotizacion.total : 0)})` : "🛒 ya pagó: hay que comprarlo";
-      E({ tipo: "compra", id: c.id, c, email: pmEmail(c.email), tel: pmTel(c.phone), nombre: c.name || "", titulo: `🛍️ Compra ${c.folio}`, detalle: c.tienda || "compra por ella", estado: "falta", nota, go: { go: "ps", q: c.folio } });
+      E({ tipo: "compra", id: c.id, c, fecha: c.createdAt, email: pmEmail(c.email), tel: pmTel(c.phone), nombre: c.name || "", titulo: `🛍️ Compra ${c.folio}`, detalle: c.tienda || "compra por ella", estado: "falta", nota, go: { go: "ps", q: c.folio } });
     });
 
     D.envios.forEach((e) => {
@@ -6526,11 +6531,11 @@ ${itemLines}
       const pagoEnCurso = e.pago && ["pagado", "revision"].includes(e.pago.status);
       if (["solicitado", "cotizado"].includes(e.status) && !e.guia && !pagoEnCurso && paqs.length && paqs.every((p) => p && p.enMexicoAt)) {
         const kgE = paqs.reduce((t, p) => t + (Number(p.cobrable) || Number(p.kg) || 0), 0);
-        return E({ tipo: "envio", id: e.id, e, email: pmEmail(e.email), tel: pmTel(e.phone), nombre: e.name || "", kg: kgE, titulo: `📦 Envío ${e.folio}`,
+        return E({ tipo: "envio", id: e.id, e, fecha: fechaEnvio(e), email: pmEmail(e.email), tel: pmTel(e.phone), nombre: e.name || "", kg: kgE, titulo: `📦 Envío ${e.folio}`,
           detalle: `su caja de la dirección americana · ${paqs.map((p) => p.folio).join(", ")}`, estado: "listo",
           nota: `🇲🇽 sus paquetes ya están en México (${e.status === "cotizado" ? "ya cotizado; se vuelve a cotizar con lo que agregues" : "falta cotizarle"})`, go: { go: envioEsPs(e, D) ? "ps" : "swm", q: e.folio } });
       }
-      E({ tipo: "envio", id: e.id, e, email: pmEmail(e.email), tel: pmTel(e.phone), nombre: e.name || "", titulo: `📦 Envío ${e.folio}`, detalle: "su caja a México", estado: "proceso", nota, go: { go: envioEsPs(e, D) ? "ps" : "swm", q: e.folio } });
+      E({ tipo: "envio", id: e.id, e, fecha: fechaEnvio(e), email: pmEmail(e.email), tel: pmTel(e.phone), nombre: e.name || "", titulo: `📦 Envío ${e.folio}`, detalle: "su caja a México", estado: "proceso", nota, go: { go: envioEsPs(e, D) ? "ps" : "swm", q: e.folio } });
     });
 
     // Sephora Sale (preventa): sus apartados también cuentan como cosas por mandar.
@@ -6538,7 +6543,7 @@ ${itemLines}
       if (!a.cuenta || ["cancelado", "enviado", "entregado"].includes(a.status)) return;
       const piezas = (a.items || []).reduce((t, it) => t + (it.qty || 0), 0);
       const base = {
-        tipo: "apartado", id: a.id, a, email: pmEmail(a.email), tel: pmTel(a.phone || (a.direccion && a.direccion.telefono)), nombre: a.name || (a.direccion && a.direccion.nombre) || "",
+        tipo: "apartado", id: a.id, a, fecha: a.createdAt, email: pmEmail(a.email), tel: pmTel(a.phone || (a.direccion && a.direccion.telefono)), nombre: a.name || (a.direccion && a.direccion.nombre) || "",
         kg: Number(a.pesoCobrableKg) || Number(a.pesoKg) || 0,
         titulo: `🛍️ Sephora Sale ${a.folio}`,
         detalle: `${piezas} pieza${piezas === 1 ? "" : "s"} · ${(a.items || []).slice(0, 2).map((it) => it.nombre).join(", ")}${(a.items || []).length > 2 ? "…" : ""}`,
@@ -6597,11 +6602,20 @@ ${itemLines}
 
   const pmSeleccion = (g) => g.listo.filter((x) => !pmDesmarcados.has(`${x.tipo}:${x.id}`));
 
+  // "3 dic" (o "3 dic 2025" si no es de este año).
+  function pmFechaCorta(iso) {
+    const d = new Date(iso || "");
+    if (isNaN(d)) return "";
+    const o = { day: "numeric", month: "short", timeZone: "America/Ciudad_Juarez" };
+    if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
+    return d.toLocaleDateString("es-MX", o).replace(/\./g, "");
+  }
+
   function pmFila(x, { check = false, marcada = true } = {}) {
     const color = { listo: "#17803d", guardado: "#6a45b8", falta: "#8a5a00", proceso: "#1b6fb3" }[x.estado];
     return `<div data-pm-fila style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid #f6eef2;">
       ${check ? `<input type="checkbox" data-pm-chk="${x.tipo}:${escapeHtml(x.id)}" ${marcada ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none;accent-color:#c4466e;">` : ""}
-      <div style="flex:1;min-width:0;font-size:14px;"><b>${escapeHtml(x.titulo)}</b> <span class="meta">${escapeHtml(x.detalle || "")}${x.kg ? ` · ${x.kg.toFixed(x.kg < 1 ? 2 : 1)} kg` : ""}</span>
+      <div style="flex:1;min-width:0;font-size:14px;"><b>${escapeHtml(x.titulo)}</b> <span class="meta">${escapeHtml(x.detalle || "")}${x.kg ? ` · ${x.kg.toFixed(x.kg < 1 ? 2 : 1)} kg` : ""}${pmFechaCorta(x.fecha) ? ` · 📅 ${x.tipo === "paquete" && x.p && x.p.origen !== "compra" ? "registrado" : "pidió"} el ${pmFechaCorta(x.fecha)}` : ""}</span>
         ${x.nota ? `<div style="color:${color};font-size:13px;">${escapeHtml(x.nota)}</div>` : ""}</div>
       <div style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end;">
         ${x.estado === "guardado" && x.tipo === "pedido" ? `<button type="button" class="btn-secondary" data-pm-ya="${escapeHtml(x.id)}" style="padding:4px 10px;font-size:12px;">▶️ Ya puede salir</button>` : ""}
