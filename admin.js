@@ -4170,6 +4170,7 @@ ${itemLines}
             <span class="pack-pic">${packImg(r.it)}<span class="pack-qty${r.qty > 1 ? " multi" : ""}">×${r.qty}</span></span>
             <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${(r.it.guias || []).length ? `<span class="pack-guias">${r.it.guias.map((g) => `🔎 ${escapeHtml(g)}`).join("<br>")}</span>` : ""}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em></span>
             ${r.qty > 1 && r.n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-jminus="${k}" aria-label="Quitar una">−</button>` : ""}
+            ${r.qty > 1 && !ok ? `<button type="button" class="pack-todas" data-pack-jtodas="${k}" aria-label="Marcar las ${r.qty} piezas">Todas</button>` : ""}
             <span class="pack-check">${ok ? "✓" : r.qty > 1 ? `${r.n}/${r.qty}` : ""}</span>
           </div>`;
         }).join("")}
@@ -4203,6 +4204,7 @@ ${itemLines}
               <span class="pack-pic">${packImg(it)}<span class="pack-qty${it.qty > 1 ? " multi" : ""}">×${it.qty}</span></span>
               <span class="pack-name"><b>${escapeHtml(itemMarca(it))}</b>${escapeHtml(it.nombre)}<em class="pack-cant">${it.qty > 1 ? `${it.qty} piezas · llevas ${n}` : "1 pieza"}</em></span>
               ${it.qty > 1 && n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-minus="${o.id}:${i}" aria-label="Quitar una">−</button>` : ""}
+              ${it.qty > 1 && !ok ? `<button type="button" class="pack-todas" data-pack-todas="${o.id}:${i}" aria-label="Marcar las ${it.qty} piezas">Todas</button>` : ""}
               <span class="pack-check">${ok ? "✓" : it.qty > 1 ? `${n}/${it.qty}` : ""}</span>
             </div>`;
           }).join("")}`).join("")}
@@ -4560,9 +4562,10 @@ ${itemLines}
       return;
     }
     const jminus = t.closest("[data-pack-jminus]");
+    const jtodas = t.closest("[data-pack-jtodas]");
     const jrow = t.closest("[data-pack-jrow]");
-    if (pack.junto && (jminus || jrow)) {
-      const r = packFilas()[Number((jminus || jrow).dataset[jminus ? "packJminus" : "packJrow"])];
+    if (pack.junto && (jminus || jtodas || jrow)) {
+      const r = packFilas()[Number(jminus ? jminus.dataset.packJminus : jtodas ? jtodas.dataset.packJtodas : jrow.dataset.packJrow)];
       if (!r) return;
       const poner = (p, v) => {
         const tabla = p.t === "o" ? pack.prog : pack.apProg;
@@ -4573,6 +4576,8 @@ ${itemLines}
       if (jminus) {
         const p = [...r.partes].reverse().find((x) => r.nParte(x) > 0);
         if (p) { poner(p, r.nParte(p) - 1); tocados.push(p); }
+      } else if (jtodas) {
+        r.partes.forEach((p) => { poner(p, p.qty); tocados.push(p); }); // todas las piezas de una vez
       } else if (r.n >= r.qty) {
         r.partes.forEach((p) => { poner(p, 0); tocados.push(p); }); // ya estaba completo: se reinicia
       } else {
@@ -4586,14 +4591,15 @@ ${itemLines}
       return;
     }
     const minus = t.closest("[data-pack-minus]");
+    const todas = t.closest("[data-pack-todas]");
     const row = t.closest("[data-pack-row]");
-    if (!minus && !row) return;
-    const [id, i] = (minus ? minus.dataset.packMinus : row.dataset.packRow).split(":");
+    if (!minus && !todas && !row) return;
+    const [id, i] = (minus ? minus.dataset.packMinus : todas ? todas.dataset.packTodas : row.dataset.packRow).split(":");
     const o = allOrders.find((x) => x.id === id);
     const it = o && o.items[Number(i)];
     if (!it) return;
     const cur = Math.min(it.qty, pack.prog[id][i] || 0);
-    const next = minus ? cur - 1 : cur >= it.qty ? 0 : cur + 1;
+    const next = minus ? cur - 1 : todas ? it.qty : cur >= it.qty ? 0 : cur + 1;
     if (next > 0) pack.prog[id][i] = next; else delete pack.prog[id][i];
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) { /* nada */ }
     packRender();
