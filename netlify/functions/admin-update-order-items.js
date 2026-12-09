@@ -8,7 +8,8 @@
 //   {
 //     orderId,
 //     items: [{ sku, nombre, marca, qty, precio, enStock }],
-//     shippingMXN, grandTotal
+//     shippingMXN, grandTotal,
+//     avisar?   // false = guarda sin avisarle a la clienta (Mae le escribe ella)
 //   }
 //
 // "items[].precio" aquí SIEMPRE es el precio de TRANSFERENCIA (el mismo
@@ -73,6 +74,7 @@ exports.handler = async (event) => {
       precioBase: Number(it.precio) || 0,
       enStock: !!it.enStock,
       ...(it.preorden ? { preorden: true } : {}),
+      ...(Number(it.costoUSD) > 0 ? { costoUSD: Number(it.costoUSD) } : {}),
     }))
     .filter((it) => it.nombre && it.qty > 0);
 
@@ -139,7 +141,7 @@ exports.handler = async (event) => {
     // con sus cuentas: lo que pagó, el total nuevo y si se le reembolsa o
     // le falta pagar (ver avisoCambioPedido en lib/order-notify.js).
     const firma = (list, total) => JSON.stringify([(list || []).map((it) => [it.sku || it.nombre, it.qty, it.precio]), Math.round(Number(total) || 0)]);
-    if (firma(order.items, order.grandTotal) !== firma(cleanItems, grandTotalNum)) {
+    if (body.avisar !== false && firma(order.items, order.grandTotal) !== firma(cleanItems, grandTotalNum)) {
       const pagado = order.status === "paid" ? montoPagado(order) : null;
       const [antes, ahora] = await Promise.all([conDetalle(order.items), conDetalle(cleanItems)]);
       await avisarPedido(updated, avisoCambioPedido({ ...order, items: antes }, ahora, grandTotalNum, pagado, shippingMXNNum));
