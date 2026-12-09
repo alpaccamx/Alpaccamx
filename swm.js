@@ -1652,13 +1652,15 @@ let misCosasPedida = null;
 
 /* "🚚 Mis envíos": todas sus guías en un solo lugar, sin importar si
    el pedido fue de la tienda o de Dirección americana. */
-function renderMisEnvios(orders, envios) {
+function renderMisEnvios(orders, envios, paquetes) {
   const el = document.getElementById("account-envios");
   if (!el) return;
   const hace = (iso) => (Date.now() - new Date(iso || 0).getTime()) / 864e5;
   const rastreo = (car, guia) => `https://www.google.com/search?q=${encodeURIComponent(`rastrear guía ${car || ""} ${guia}`.trim())}`;
   const vistas = new Set();
   const items = [];
+  const porId = new Map((paquetes || []).map((p) => [p.id, p]));
+  const piezas = (o) => (o.items || []).map((it) => `${it.qty || 1}× ${it.nombre || it.name || "Producto"}${it.tono ? ` (${it.tono})` : ""}`);
   (envios || []).forEach((e) => {
     if (e.status === "cancelado") return;
     const fecha = e.enviadoAt || e.guiaAt || e.updatedAt || e.createdAt;
@@ -1673,7 +1675,11 @@ function renderMisEnvios(orders, envios) {
       : falta ? ["💳", "Falta pagar el envío", false]
       : e.status === "cotizado" ? ["💳", "Falta pagar el envío", false]
       : ["📦", "Mae lo está preparando", false];
-    items.push({ fecha, titulo: `Envío ${e.folio}`, sub: `${(e.paqueteIds || []).length} paquete${(e.paqueteIds || []).length === 1 ? "" : "s"} · Dirección americana`, estado, guias, swm: !guias.length });
+    const trae = [
+      ...(e.paqueteIds || []).map((x) => porId.get(x)).filter(Boolean).map((p) => ({ titulo: `Paquete ${p.folio}${p.tienda ? ` · ${p.tienda}` : ""}`, lineas: p.contenido ? String(p.contenido).split(/,\s+(?=\d+×|[A-ZÁÉÍÓÚÑ])/) : [] })),
+      ...(orders || []).filter((o) => o.cajaEnvioId && o.cajaEnvioId === e.id).map((o) => ({ titulo: `Pedido #${orderNumber(o)} de la tienda`, lineas: piezas(o) })),
+    ];
+    items.push({ fecha, titulo: `Envío ${e.folio}`, sub: `${trae.length || (e.paqueteIds || []).length} ${trae.length === 1 ? "cosa" : "cosas"} · Dirección americana`, estado, guias, trae, swm: !guias.length });
   });
   (orders || []).forEach((o) => {
     if (o.status !== "paid" || !o.trackingNumber || vistas.has(String(o.trackingNumber))) return;
@@ -1681,7 +1687,8 @@ function renderMisEnvios(orders, envios) {
     const fecha = o.shippedAt || o.stageUpdatedAt || o.createdAt;
     if (hace(fecha) > (st === "entregado" ? 45 : 60)) return;
     vistas.add(String(o.trackingNumber));
-    items.push({ fecha, titulo: `Pedido #${orderNumber(o)}`, sub: "Tienda Alpacca", estado: st === "entregado" ? ["✅", "Entregado", true] : ["🚚", "En camino", true], guias: [{ paqueteria: o.carrier, guia: o.trackingNumber }] });
+    const pcs = (o.items || []).reduce((t, it) => t + (it.qty || 0), 0);
+    items.push({ fecha, titulo: `Pedido #${orderNumber(o)}`, sub: `${pcs} pieza${pcs === 1 ? "" : "s"} · Tienda Alpacca`, estado: st === "entregado" ? ["✅", "Entregado", true] : ["🚚", "En camino", true], guias: [{ paqueteria: o.carrier, guia: o.trackingNumber }], trae: [{ titulo: "", lineas: piezas(o) }] });
   });
   if (!items.length) { el.innerHTML = ""; return; }
   items.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
@@ -1701,6 +1708,10 @@ function renderMisEnvios(orders, envios) {
         class="mt-2 flex items-center justify-between gap-2 rounded-xl bg-lilac/10 px-3 py-2 hover:bg-lilac/20 transition">
         <span class="min-w-0 text-xs text-lilac-ink"><span class="font-semibold">${it.guias.length > 1 ? `Caja ${i + 1} · ` : ""}${escapeHtml(g.paqueteria || "Paquetería")}</span><br><span class="font-mono text-[13px] font-bold break-all">${escapeHtml(g.guia)}</span></span>
         <span class="text-xs font-bold text-lilac-ink shrink-0">Rastrear ›</span></a>`).join("")}
+      ${(it.trae || []).some((t) => t.lineas.length || t.titulo) ? `<details class="mt-2 rounded-xl bg-ink/[0.03] px-3 py-2">
+        <summary class="cursor-pointer text-xs font-semibold text-rose-deep">📋 Ver qué trae</summary>
+        <div class="mt-1.5 space-y-2">${it.trae.map((t) => `<div>${t.titulo ? `<p class="text-[11px] font-bold text-ink/80">${escapeHtml(t.titulo)}</p>` : ""}${t.lineas.length ? `<ul class="text-xs text-ink/75 list-disc pl-4">${t.lineas.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : ""}</div>`).join("")}</div>
+      </details>` : ""}
       ${it.swm ? `<a href="?ver=direccion-americana" data-acct-close class="mt-1.5 inline-block text-xs underline text-ink/65">Ver detalle</a>` : ""}
     </li>`).join("")}</ul>
   </section>`;
@@ -1718,7 +1729,7 @@ async function renderMisCosas(orders) {
     paquetes = a.paquetes || []; compras = a.compras || []; envios = a.envios || [];
     misCosasPedida = b.pedida || null;
   } catch (err) { /* sin casillero: solo sus pedidos */ }
-  renderMisEnvios(orders, envios);
+  renderMisEnvios(orders, envios, paquetes);
 
   const filas = [];
   const fila = (emoji, texto, estado, listo = false) => filas.push({ emoji, texto, estado, listo });

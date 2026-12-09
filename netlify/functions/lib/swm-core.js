@@ -153,6 +153,8 @@ async function cotizarEnvio(id, b = {}) {
     return e;
   });
   const c = rec.cotizacion;
+  // avisar:false → Mae le manda el cobro ella misma (no sale correo ni WhatsApp).
+  if (b.avisar === false && c.total > 0) return { envio: rec };
   if (!(c.total > 0)) {
     if (rec.guia) return { envio: await despacharConGuia(rec) };
     await avisar(rec, `tu envío ${rec.folio} está listo`, `<h2 style="margin:0 0 8px;font-size:20px;">Tu envío está listo</h2><p style="font-size:14px;">No tienes nada que pagar: tu cruce ya estaba pagado.${rec.notaClienta ? ` ${escHTML(rec.notaClienta)}` : ""}</p>`);

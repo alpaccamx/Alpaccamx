@@ -624,6 +624,37 @@ exports.handler = async (event) => {
         return json(200, { paquete: rec, nuevo });
       }
 
+      // Mae parte un paquete en dos cajas (ej. 800 geles: 600 salen ya y 200
+      // después). Sin cargo y sin aviso. La parte nueva queda "recibido",
+      // lista para armarle su propio envío; el original se queda donde está.
+      //   { id, parte: { contenido, kg, alto, ancho, largo }, resto: { contenido, kg } }
+      case "partir_paquete": {
+        const orig = await getRecord("paquete", id);
+        if (!orig || !["recibido", "en_envio"].includes(orig.status)) return json(409, { error: "Solo se parten paquetes que están en el almacén (sin salir)." });
+        const nu = b.parte || {}, re = b.resto || {};
+        if (!(num(nu.kg) > 0) || !(num(re.kg) > 0) || !nu.contenido || !re.contenido) return json(400, { error: "Pon qué lleva y cuánto pesa cada parte." });
+        const kg = num(nu.kg), alto = num(nu.alto), ancho = num(nu.ancho), largo = num(nu.largo);
+        const nuevo = {
+          id: randomUUID(), folio: await nextFolio("paquete"), email: orig.email, name: orig.name, phone: orig.phone,
+          origen: orig.origen, parentId: orig.id, compraId: orig.compraId, tienda: orig.tienda, rastreo: orig.rastreo,
+          contenido: clip(nu.contenido, 300), valorUSD: 0, cobro: orig.cobro, crucePagado: orig.crucePagado, status: "recibido",
+          kg, alto, ancho, largo, cobrable: pesoCobrable(kg, alto, ancho, largo), fotos: [], cargos: [],
+          notaClienta: `Parte de ${orig.folio}.`, notaPrivada: "",
+          receivedAt: orig.receivedAt || now(), enMexicoAt: orig.enMexicoAt, history: [{ at: now(), status: "partido", de: orig.folio }], createdAt: now(), updatedAt: now(),
+        };
+        await saveRecord("paquete", nuevo);
+        const rec = await mutateRecord("paquete", id, (p) => {
+          p.kg = num(re.kg); p.alto = num(re.alto); p.ancho = num(re.ancho); p.largo = num(re.largo);
+          p.cobrable = pesoCobrable(p.kg, p.alto, p.ancho, p.largo);
+          p.contenido = clip(re.contenido, 300);
+          p.partes = [...(p.partes || []), nuevo.folio];
+          push(p, "partido", { nuevo: nuevo.folio });
+          return p;
+        });
+        if (orig.compraId) await mutateRecord("compra", orig.compraId, (c) => { c.paqueteIds = [...new Set([...(c.paqueteIds || []), nuevo.id])]; return c; }).catch(() => {});
+        return json(200, { paquete: rec, nuevo });
+      }
+
       case "separar_paquete": {
         const orig = await getRecord("paquete", id);
         if (!orig || orig.status !== "recibido") return json(409, { error: "Solo se separan paquetes que están en el almacén." });
