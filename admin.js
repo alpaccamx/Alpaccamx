@@ -6311,6 +6311,11 @@ ${itemLines}
     if (!/^\d{5}$/.test(g("cp"))) { errEl.textContent = "Revisa el código postal."; return; }
     if (t.closest("[data-guia-cotizar]")) {
       genBtn.disabled = true; swmGuiaState[id] = null;
+      // Se cotiza con lo que sea mayor: el peso de la báscula o el volumétrico
+      // de las medidas (largo × ancho × alto / 5000), que es lo que cobra la paquetería.
+      const dd = cajaDimsDe(card);
+      const vol = dd ? Math.round((dd.largo * dd.ancho * dd.alto) / 5000 * 10) / 10 : 0;
+      const cotizables = pesos.map((w) => Math.max(w, vol));
       ratesEl.textContent = nCajas > 1 ? `Cotizando ${nCajas} cajas en Envíos Perros y Skydropx...` : "Cotizando en Envíos Perros y Skydropx...";
       try {
         const cotiza = async (w) => {
@@ -6323,7 +6328,7 @@ ${itemLines}
           return d;
         };
         let porCaja;
-        try { porCaja = await Promise.all(pesos.map(cotiza)); } catch (err) { ratesEl.textContent = ""; errEl.textContent = err.message; return; }
+        try { porCaja = await Promise.all(cotizables.map(cotiza)); } catch (err) { ratesEl.textContent = ""; errEl.textContent = err.message; return; }
         // La misma paquetería y servicio en todas las cajas; el precio es la suma.
         const llave = (r) => [r.provider, r.carrier || r.carrierSlug || "", r.service || r.serviceCode || ""].join("|");
         const rates = porCaja[0].rates.map((r) => {
@@ -6334,19 +6339,18 @@ ${itemLines}
         if (!rates.length) { ratesEl.textContent = ""; errEl.textContent = "No hay una paquetería que sirva para todas las cajas."; return; }
         const tablas = porCaja.map((d) => (d.tabla != null ? Number(d.tabla) : null));
         const data = { rates, tabla: tablas.every((x) => x != null) ? tablas.reduce((a, b) => a + b, 0) : null };
-        swmGuiaState[id] = { rates, selected: null, tabla: data.tabla, pesos };
+        swmGuiaState[id] = { rates, selected: null, tabla: data.tabla, pesos, cotizables };
+        const kgTxt = (k) => (cotizables[k] > pesos[k] ? `${cotizables[k]} kg volumétricos, en báscula ${pesos[k]} kg,` : `${pesos[k]} kg`);
         const nota = card.querySelector("[data-guia-tabla]");
         if (kindKey !== "envioId") {
           if (nota) nota.innerHTML = "🧾 Su envío ya lo pagó en sus pedidos: la paquetería que elijas es lo que te cuesta a ti la guía.";
         } else {
           const yaPagado = Number((card.dataset.pmPagado)) || 0;
           const sugerido = data.tabla != null && yaPagado > 0 ? Math.max(0, Math.round(Number(data.tabla) - yaPagado)) : "";
-        if (nota) nota.innerHTML = `${data.tabla != null ? `🧾 Envío según tu tabla (${nCajas > 1 ? `${nCajas} cajas: ${pesos.join(" + ")} kg` : `${weight} kg`} a CP ${escapeHtml(g("cp"))}): <b>${formatPrice(data.tabla)}</b>. La paquetería que elijas es lo que te cuesta a ti la guía.` : "⚠️ Su código postal no está en tu tabla (o pesa más de 30 kg): se le cobra lo que cueste la paquetería que elijas <b>+ $100</b>. Ella solo ve el total del envío, sin desglose."}
+        if (nota) nota.innerHTML = `${data.tabla != null ? `🧾 Envío según tu tabla (${nCajas > 1 ? `${nCajas} cajas: ${pesos.map((w, k) => kgTxt(k)).join(" + ")}` : kgTxt(0)} a CP ${escapeHtml(g("cp"))}): <b>${formatPrice(data.tabla)}</b>. La paquetería que elijas es lo que te cuesta a ti la guía.` : "⚠️ Su código postal no está en tu tabla (o pesa más de 30 kg): se le cobra lo que cueste la paquetería que elijas <b>+ $100</b>. Ella solo ve el total del envío, sin desglose."}
           <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-weight:600;">💲 Cóbrale de envío <input data-g="cobrar" type="number" min="0" step="1" value="${sugerido}" placeholder="${data.tabla != null ? Math.round(data.tabla) : "tabla"}" style="width:110px;padding:6px 8px;"> <span style="font-weight:400;color:#6b6370;">(${yaPagado > 0 && data.tabla != null ? `tabla ${formatPrice(data.tabla)} − ${formatPrice(yaPagado)} que ya pagó en sus pedidos` : `vacío = ${data.tabla != null ? "lo de tu tabla" : "paquetería + $100"}`})</span></label>`;
         }
-        const dd = cajaDimsDe(card);
-        const vol = dd ? Math.round((dd.largo * dd.ancho * dd.alto) / 5000 * 10) / 10 : 0;
-        if (vol && vol > Math.max(...pesos)) errEl.innerHTML = `<span style="color:#8a5a00;">⚠️ Esta caja pesa ${vol} kg volumétricos: la paquetería cobra como si pesara eso.</span>`;
+        if (vol && vol > Math.min(...pesos)) errEl.innerHTML = `<span style="color:#8a5a00;">⚠️ Por sus medidas, esta caja pesa ${vol} kg volumétricos (más que en la báscula): se cotizó con ${vol} kg, que es lo que cobra la paquetería.</span>`;
         const badge = { enviosperros: "📦 Envíos Perros", skydropx: "🛵 Skydropx" };
         ratesEl.innerHTML = zonaExtAviso(data.rates) + data.rates.map((r, i) => `<label class="rate-option" data-guia-rate="${i}"><input type="radio" name="guia-${escapeHtml(id)}"> ${i === 0 ? "🏆 " : ""}${escapeHtml(r.label || "")}${r.days ? " · " + escapeHtml(r.days) : ""}${zonaExtTag(r)} <span style="font-size:13px;color:#6b6370;">(${badge[r.provider] || r.provider})</span> <span class="price">${formatPrice(r.total)}${nCajas > 1 ? ` <span style="font-size:12px;font-weight:400;">(${nCajas} guías)</span>` : ""}</span></label>`).join("");
         // Ya marcada la de siempre: la Estafeta más barata (si no hay, la más barata de todas).
