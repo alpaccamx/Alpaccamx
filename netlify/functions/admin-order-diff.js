@@ -6,6 +6,9 @@
 //   POST { orderId, pagado: true }           -> ya pagó la diferencia (con o sin
 //        comprobante): montoPagado = grandTotal y se le avisa.
 //   POST { orderId, rechazar: true, motivo } -> el comprobante no sirve; se le avisa.
+//   POST { orderId, reembolsado: true, metodo?, nota? } -> Mae ya le devolvió lo que
+//        sobraba (pagó más que el total nuevo): montoPagado = grandTotal y queda
+//        registrado en "reembolsos". Sin aviso.
 
 const { getOrder, updateOrderFields } = require("./lib/blob-store.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
@@ -40,6 +43,18 @@ exports.handler = async (event) => {
         texto: `recibimos tu pago de ${fmtMXN(debe)} de la diferencia de tu pedido ${n}. ¡Ya quedó todo pagado! Te seguimos avisando cómo va`,
       });
       return json(200, { orders: [saved] });
+    }
+
+    // Mae ya le devolvió a la clienta lo que se le quitó al pedido (por
+    // transferencia o Mercado Pago). No le avisa: Mae se lo dijo por WhatsApp.
+    if (b.reembolsado) {
+      const sobra = -debe;
+      if (!(sobra > 0.5)) return json(409, { error: "Este pedido no tiene reembolso pendiente." });
+      const saved = await updateOrderFields(order.id, {
+        montoPagado: Number(order.grandTotal) || 0,
+        reembolsos: [...(order.reembolsos || []), { monto: Math.round(sobra * 100) / 100, at, metodo: String(b.metodo || "transferencia").slice(0, 40), nota: String(b.nota || "").slice(0, 200) }],
+      });
+      return json(200, { orders: [saved], reembolsado: sobra });
     }
 
     if (b.rechazar) {
