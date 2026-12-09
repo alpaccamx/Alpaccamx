@@ -58,7 +58,7 @@ const { REVISION_FOTOS, pesoCobrable, crucePorComision, CARGO_SIN_REGISTRO, DIAS
 const { getCustomerByEmail, searchCustomers } = require("./lib/customer-store.js");
 const { getCoupon, discountFor } = require("./lib/coupons.js");
 const { ponerCruceAnticipado, valorEnPesos } = require("./lib/swm-core.js");
-const { ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, cotizacionSugerida, cotizarEnvio, despacharConGuia, envioAutomatico, aplicarPago, avisar, formatPriceMXN, tiposDeCambio, lealtadDe } = require("./lib/swm-core.js");
+const { soltarNoAsignados, ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, cotizacionSugerida, cotizarEnvio, despacharConGuia, envioAutomatico, aplicarPago, avisar, formatPriceMXN, tiposDeCambio, lealtadDe } = require("./lib/swm-core.js");
 
 const num = (v) => Math.max(0, parseFloat(v) || 0);
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
@@ -722,7 +722,11 @@ exports.handler = async (event) => {
           if (p.status !== "recibido") return null;
           p.status = "en_envio"; p.envioId = rec.id; return p;
         })));
-        return json(200, { envio: rec });
+        const otros = (await listRecords("envio", { email })).filter((e) => e.id !== rec.id && e.status === "solicitado" && !e.guia && !e.cotizacion && (e.paqueteIds || []).some((x) => ids.includes(x)));
+        for (const e of otros) await soltarNoAsignados(e.id).catch((err) => console.error("soltar paquetes:", err));
+        const final = (await soltarNoAsignados(rec.id).catch(() => null)) || rec;
+        if (final.status === "cancelado") return json(409, { error: "Esos paquetes ya están en otro envío. Recarga la página." });
+        return json(200, { envio: final });
       }
 
       // Meter más paquetes de la clienta en una caja que ya existe (todavía
