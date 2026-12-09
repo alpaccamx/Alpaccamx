@@ -13,6 +13,7 @@ const { getStore } = require("@netlify/blobs");
 const { blobsClientOptions } = require("./lib/blob-store.js");
 const enviosPerros = require("./lib/enviosperros.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
+const { logGuia } = require("./lib/guias-log.js");
 
 const t = (x, n) => String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n);
 const dig = (x) => String(x || "").replace(/\D/g, "");
@@ -71,6 +72,9 @@ exports.handler = async (event) => {
       });
       console.log("guia-libre", JSON.stringify({ caja: i + 1, keys: Object.keys(label || {}) }));
       guias.push({ caja: i + 1, ok: true, guia: label && label.trackingNumber, ...dims, kg: Number(c.peso), extra: pick(label) });
+      // Para que salga en "Envíos del día" con las demás guías.
+      await logGuia({ guia: label && label.trackingNumber, provider: "enviosperros", paqueteria: `${courier} ${service}`, kg: Number(c.peso), quien: destination.name, ref: "guía libre" })
+        .catch((err) => console.error("guias-log:", err.message));
     } catch (err) {
       guias.push({ caja: i + 1, ok: false, error: err.message, detalle: err.body });
       break; // no seguir comprando guías si una falla

@@ -9,7 +9,9 @@
 //         registro). Las de Envíos Perros se bajan con su API; las de
 //         Skydropx, con la liga de etiqueta que se guardó al hacerlas.
 
-const { PDFDocument } = require("pdf-lib");
+// @cantoo/pdf-lib (misma API que pdf-lib) sí descifra: las etiquetas
+// térmicas de Envíos Perros vienen cifradas y con pdf-lib salían en blanco.
+const { PDFDocument } = require("@cantoo/pdf-lib");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const enviosPerros = require("./lib/enviosperros.js");
 const { guiasDelDia, fechaJuarez, limpiaGuia } = require("./lib/guias-log.js");
@@ -66,7 +68,7 @@ exports.handler = async (event) => {
   for (const r of resultados) {
     if (!r.pdf) { fallas.push({ guia: r.g.guia, error: r.error }); continue; }
     try {
-      const src = await PDFDocument.load(r.pdf, { ignoreEncryption: true });
+      const src = await PDFDocument.load(r.pdf, { ignoreEncryption: true, password: "" });
       const pages = await doc.copyPages(src, src.getPageIndices());
       pages.forEach((p) => doc.addPage(p));
     } catch (err) {
