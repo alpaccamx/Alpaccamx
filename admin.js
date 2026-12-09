@@ -6711,7 +6711,7 @@ ${itemLines}
         <b style="font-size:14px;">💬 Pidió que le juntes todo en una sola caja <span class="meta" style="font-weight:400;">(${new Date(g.pidio.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })})</span></b>
         <button type="button" class="btn-secondary" data-pm-atendida="${escapeHtml(g.email)}" style="padding:4px 10px;font-size:12px;">✅ Ya lo atendí</button></div>` : ""}
       ${g.listo.length ? `<div style="margin-top:8px;font-weight:700;color:#17803d;font-size:14px;">✅ Listo para mandar <span class="meta" style="font-weight:400;">(quita la palomita a lo que no vaya en esta caja)</span></div>${g.listo.map((x) => pmFila(x, { check: true, marcada: !pmDesmarcados.has(`${x.tipo}:${x.id}`) })).join("")}
-        ${abierta ? "" : `<div style="margin-top:10px;"><button type="button" class="btn-primary" data-pm-armar="${escapeHtml(g.id)}" ${sel.length ? "" : "disabled"}>📦 Armar caja con lo marcado (${sel.length})</button></div>`}` : ""}
+        ${abierta ? "" : `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-armar="${escapeHtml(g.id)}" ${sel.length ? "" : "disabled"}>📦 Armar caja con lo marcado (${sel.length})</button>${g.listo.some((x) => x.tipo === "paquete") && g.email ? `<button type="button" class="btn-secondary" data-pm-personal="${escapeHtml(g.id)}">📍 Se lo entregué en persona</button>` : ""}</div>`}` : ""}
       ${pmCajaHTML(g)}
       ${g.guardado.length ? `<div style="margin-top:10px;font-weight:700;color:#6a45b8;font-size:14px;">🧺 No mandar todavía</div>${g.guardado.map((x) => pmFila(x)).join("")}` : ""}
       ${(g.falta.length || g.proceso.length) ? `<div style="margin-top:10px;font-weight:700;color:#8a5a00;font-size:14px;">⏳ Todavía falta / en proceso</div>${[...g.proceso, ...g.falta].map((x) => pmFila(x)).join("")}` : ""}
@@ -7022,6 +7022,21 @@ ${itemLines}
     if (ya) { e.stopPropagation();
       ya.disabled = true;
       try { pmActualizaOrdenes(await pmApi("admin-link-orders", { orderId: ya.dataset.pmYa, espera: false })); showToast("▶️ Listo: ya puede salir."); applyFilters(); } catch (err) { alert(err.message); ya.disabled = false; }
+      renderSwmAdmin();
+      return;
+    }
+    // Juárez: sus paquetes marcados se entregan en persona (sin guía) y pasan a entregados.
+    const pers = t.closest("[data-pm-personal]");
+    if (pers) { e.stopPropagation();
+      const g = pmGrupos().find((x) => x.id === pers.dataset.pmPersonal);
+      if (!g) return;
+      const paqs = pmSeleccion(g).filter((x) => x.tipo === "paquete");
+      if (!paqs.length) { alert("Marca con la palomita los paquetes que le entregaste."); return; }
+      const otros = pmSeleccion(g).length - paqs.length;
+      if (!confirm(`¿Marcar como entregado en persona ${paqs.map((x) => x.p.folio).join(", ")}? Le llega un correo avisándole.${otros ? `\n(Los pedidos de la tienda marcados no se tocan.)` : ""}`)) return;
+      pers.disabled = true;
+      try { await pmApi("admin-swm", { accion: "enviar_directo", personal: true, email: g.email, paqueteIds: paqs.map((x) => x.id), avisar: true }); showToast("📍 Listo: marcado como entregado en persona."); await loadSwm({ quiet: true }); }
+      catch (err) { alert(err.message); pers.disabled = false; }
       renderSwmAdmin();
       return;
     }
