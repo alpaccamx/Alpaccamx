@@ -444,9 +444,23 @@ async function avisar(to, subject, html, attachments, texto) {
 }
 
 /* Quita lo que es solo para Mae. */
-function publico(r) {
+/* Revisión con fotos "hasta que pague": las fotos se le muestran cuando ya
+   pagó el envío donde va ese paquete. */
+function revisionDesbloqueada(p, envios) {
+  const rv = p && p.revision;
+  if (!rv || !rv.bloqueada) return true;
+  const e = (envios || []).find((x) => x.id === p.envioId || (x.paqueteIds || []).includes(p.id));
+  return !!e && (["pagado", "en_mexico", "enviado", "entregado"].includes(e.status) || (e.pago && e.pago.status === "pagado"));
+}
+
+/* ctx.envios: los envíos de la clienta (para saber si ya pagó y mostrarle
+   las fotos de una revisión bloqueada). Sin ctx, esas fotos no se mandan. */
+function publico(r, ctx) {
   if (!r) return r;
   const out = { ...r };
+  if (out.revision && out.revision.bloqueada && !(ctx && ctx.envios && revisionDesbloqueada(r, ctx.envios))) {
+    out.revision = { ...out.revision, fotos: [], fotosN: (r.revision.fotos || []).length };
+  }
   delete out.notaPrivada;
   delete out.ordenTienda;
   // Lo que Mae compró por ella: el rastreo es de Mae, no se le muestra.

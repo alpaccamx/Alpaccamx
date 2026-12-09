@@ -33,7 +33,9 @@
 //                     (factura de Personal shopper: Mae sube la foto de su factura, que sí ve la clienta,
 //                      y el total a cobrar en pesos, que ya trae su comisión y el cruce)
 //   cotizar_envio     { id, envio, cruce?, consolidacion?, sinRegistro?, extras?, notaClienta? }
-//   revision_hecha    { id, fotos: [{ dataBase64, contentType }], nota? }  (fotos del contenido)
+//   revision_hecha    { id, fotos: [{ dataBase64, contentType }], nota?, cobrar?, hastaPagar?, avisar? }  (fotos del contenido;
+//                     cobrar: agrega el cargo de la revisión al paquete (se cobra con su envío);
+//                     hastaPagar: la clienta ve las fotos hasta que pague ese envío; avisar:false no le escribe)
 //   llego_una_parte   { id, items?: [{ i, cantidad }], contenido?, rastreo? }  (paquete de una compra de Mae:
 //                     la tienda lo mandó en varias cajas y solo llegó una parte; lo que llegó pasa a un
 //                     paquete nuevo de la misma compra para mandarlo ya, y el resto se queda "por llegar")
@@ -52,7 +54,7 @@ const { randomUUID } = require("crypto");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const { detectFileType } = require("./lib/file-signature.js");
 const { nextFolio, saveRecord, getRecord, listRecords, mutateRecord, saveFile, getFile, emailDeCasillero, todosLosCasilleros } = require("./lib/swm-store.js");
-const { pesoCobrable, crucePorComision, CARGO_SIN_REGISTRO, DIAS_SIN_DUENA, SEPARAR, COMISION_PCT, LEALTAD_PCT } = require("./lib/swm-pricing.js");
+const { REVISION_FOTOS, pesoCobrable, crucePorComision, CARGO_SIN_REGISTRO, DIAS_SIN_DUENA, SEPARAR, COMISION_PCT, LEALTAD_PCT } = require("./lib/swm-pricing.js");
 const { getCustomerByEmail, searchCustomers } = require("./lib/customer-store.js");
 const { getCoupon, discountFor } = require("./lib/coupons.js");
 const { ponerCruceAnticipado, valorEnPesos } = require("./lib/swm-core.js");
@@ -547,10 +549,19 @@ exports.handler = async (event) => {
         const rec = await mutateRecord("paquete", id, (p) => {
           if (!p.revision) p.revision = { estado: "pedida", at: now(), fotos: [], nota: "" };
           p.revision = { ...p.revision, estado: "hecha", hechaAt: now(), fotos: [...(p.revision.fotos || []), ...fotos], nota: clip(b.nota, 1000) };
+          if (b.hastaPagar) p.revision.bloqueada = true;
+          if (b.cobrar && !(p.cargos || []).some((c) => /revisi/i.test(c.concepto || ""))) p.cargos = [...(p.cargos || []), { concepto: "Revisión con fotos", monto: REVISION_FOTOS }];
           push(p, "revision_hecha");
           return p;
         });
         if (!rec) return json(404, { error: "No existe ese paquete." });
+        if (b.avisar === false) return json(200, { paquete: rec });
+        if (rec.revision.bloqueada) {
+          await avisar(rec, `revisamos tu paquete ${rec.folio} 📸`, `
+          <h2 style="margin:0 0 8px;font-size:20px;">Ya revisamos tu paquete</h2>
+          <p style="font-size:14px;">Abrimos ${esc(rec.folio)} y le tomamos ${rec.revision.fotos.length} foto${rec.revision.fotos.length === 1 ? "" : "s"} al contenido. Las ves en tu casillero en cuanto pagues tu envío.</p>`);
+          return json(200, { paquete: rec });
+        }
         await avisar(rec, `revisamos tu paquete ${rec.folio} 📸`, `
           <h2 style="margin:0 0 8px;font-size:20px;">Ya revisamos tu paquete</h2>
           <p style="font-size:14px;">Abrimos ${esc(rec.folio)} y le tomamos ${rec.revision.fotos.length} foto${rec.revision.fotos.length === 1 ? "" : "s"} al contenido. Te las adjuntamos (también las ves en tu casillero).</p>
