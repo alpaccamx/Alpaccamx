@@ -209,7 +209,31 @@ async function envioAutomatico(paqueteId) {
     if (x.status !== "recibido") return null;
     x.status = "en_envio"; x.envioId = envio.id; return x;
   });
-  return envio;
+  return (await soltarNoAsignados(envio.id)) || envio;
+}
+
+/* Dos envíos creados casi al mismo tiempo (ej. la clienta pide su envío
+   justo cuando se le crea uno automático) pueden quedarse con el mismo
+   paquete. El paquete es del envío al que apunta su envioId: el otro lo
+   suelta, y si se queda vacío se cancela sin avisarle a nadie. Solo toca
+   envíos todavía sin cobrar ni guía. Regresa el envío actualizado. */
+async function soltarNoAsignados(envioId) {
+  const e0 = await getRecord("envio", envioId);
+  if (!e0 || e0.status !== "solicitado" || e0.guia || e0.cotizacion) return e0;
+  const paquetes = await Promise.all((e0.paqueteIds || []).map((x) => getRecord("paquete", x)));
+  const quedan = (e0.paqueteIds || []).filter((x, i) => paquetes[i] && paquetes[i].envioId === envioId);
+  if (quedan.length === (e0.paqueteIds || []).length) return e0;
+  const sug = quedan.length ? await cotizacionSugerida(paquetes.filter((p) => p && quedan.includes(p.id)), quedan.length > 1) : null;
+  return mutateRecord("envio", envioId, (e) => {
+    if (e.status !== "solicitado" || e.guia || e.cotizacion) return null;
+    const at = new Date().toISOString();
+    e.paqueteIds = quedan; e.consolidar = quedan.length > 1;
+    if (!quedan.length) { e.status = "cancelado"; e.notaPrivada = [e.notaPrivada, "Cancelado solo: sus paquetes quedaron en otro envío."].filter(Boolean).join(" "); }
+    else e.sugerido = { cruce: sug.cruce, consolidacion: sug.consolidacion, sinRegistro: sug.sinRegistro, extras: sug.extras, kg: sug.kg };
+    e.history = [...(e.history || []), { at, status: quedan.length ? "paquete_quitado" : "cancelado", automatico: true }];
+    e.updatedAt = at;
+    return e;
+  });
 }
 
 /* Envío pagado que ya tiene guía: sale solo y se le manda la guía. */
@@ -489,6 +513,7 @@ async function todoDe(email) {
 }
 
 module.exports = {
+  soltarNoAsignados,
   lealtadDe, codigoReferido, premiosDe,
   ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, tipoDeCambio, tiposDeCambio, valorEnPesos, crucePaquete, cotizacionSugerida, cotizarEnvio, despacharConGuia, ponerCruceAnticipado, porPagar, envioAutomatico, crearPreferenciaMP, aplicarPago, avisar, publico, todoDe, getRecord,
   formatPriceMXN,

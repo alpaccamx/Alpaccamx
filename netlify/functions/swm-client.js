@@ -35,7 +35,7 @@ const { verifyCustomerToken } = require("./lib/customer-auth.js");
 const { checkRateLimit } = require("./lib/rate-limit.js");
 const { detectFileType } = require("./lib/file-signature.js");
 const { nextFolio, saveRecord, getRecord, listRecords, mutateRecord, saveFile, casilleroDe } = require("./lib/swm-store.js");
-const { ALMACENAJE_DIAS, ALMACENAJE_ANTES, cotizacionSugerida, crearPreferenciaMP, publico, todoDe, tiposDeCambio, lealtadDe, codigoReferido, premiosDe, ponerCruceAnticipado, porPagar, envioAutomatico } = require("./lib/swm-core.js");
+const { soltarNoAsignados, ALMACENAJE_DIAS, ALMACENAJE_ANTES, cotizacionSugerida, crearPreferenciaMP, publico, todoDe, tiposDeCambio, lealtadDe, codigoReferido, premiosDe, ponerCruceAnticipado, porPagar, envioAutomatico } = require("./lib/swm-core.js");
 const { REVISION_FOTOS, SEPARAR, COMISION_PCT, REFERIDO_MXN } = require("./lib/swm-pricing.js");
 const { avisarMae } = require("./lib/order-notify.js");
 const { getCoupon, checkCoupon, discountFor, redeemCoupon } = require("./lib/coupons.js");
@@ -399,7 +399,12 @@ exports.handler = async (event) => {
           if (p.status !== "recibido") return null;
           p.status = "en_envio"; p.envioId = rec.id; return p;
         })));
-        return json(200, { envio: publico(rec) });
+        // Si a la vez se le creó un envío automático con el mismo paquete, cada uno se queda solo con lo suyo.
+        const otros = (await listRecords("envio", { email: me })).filter((e) => e.id !== rec.id && e.status === "solicitado" && !e.guia && !e.cotizacion && (e.paqueteIds || []).some((x) => ids.includes(x)));
+        for (const e of otros) await soltarNoAsignados(e.id).catch((err) => console.error("soltar paquetes:", err));
+        const final = (await soltarNoAsignados(rec.id).catch(() => null)) || rec;
+        if (final.status === "cancelado") return json(409, { error: "Esos paquetes ya están en otro envío. Recarga la página." });
+        return json(200, { envio: publico(final) });
       }
 
       case "pagar": {
