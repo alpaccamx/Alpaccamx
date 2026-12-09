@@ -532,6 +532,21 @@ exports.handler = async (event) => {
         return rec ? json(200, { juntar: rec }) : json(404, { error: "No existe esa solicitud." });
       }
 
+      // El "reembolso pendiente" / "le falta" salió por un error al teclear lo
+      // pagado: se deja lo pagado igual al total y se quita el ajuste. Sin aviso.
+      case "quitar_ajuste": {
+        let error = "";
+        const rec = await mutateRecord("compra", id, (c) => {
+          if (!c.ajustePago) { error = "Esa compra no tiene ajuste."; return null; }
+          if (c.pago && c.cotizacion) c.pago.monto = c.cotizacion.total;
+          const quitado = c.ajustePago;
+          delete c.ajustePago;
+          push(c, "ajuste_quitado", { tipo: quitado.tipo, monto: quitado.monto });
+          return c;
+        });
+        return rec && !error ? json(200, { compra: rec }) : json(409, { error: error || "No se pudo." });
+      }
+
       case "compra_en_mano": {
         // (Ya casi no se usa: al pagarse una factura de Personal shopper esto pasa solo.)
         const r = await compraEnMano(id);
