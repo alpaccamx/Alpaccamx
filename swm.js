@@ -557,9 +557,11 @@ function swmPaqueteCardHTML(p) {
 function swmExtrasHTML(p) {
   const out = [];
   const rv = p.revision;
-  if (rv && rv.estado === "hecha") {
+  if (rv && rv.estado === "hecha" && !(rv.bloqueada && !(rv.fotos || []).length)) {
     const fotos = (rv.fotos || []).map((f) => `<button type="button" data-swm-ver-foto="/.netlify/functions/swm-foto?id=${escapeHtml(f)}"><img src="/.netlify/functions/swm-foto?id=${escapeHtml(f)}" alt="Foto del contenido" loading="lazy" class="w-28 h-28 rounded-xl object-cover bg-pill"></button>`).join("");
     out.push(`<div class="mt-3 rounded-xl bg-[#eef8f2] p-3 text-sm"><b>📸 Revisamos el contenido</b>${rv.nota ? `<p class="mt-1">${escapeHtml(rv.nota)}</p>` : ""}${fotos ? `<div class="mt-2 flex flex-wrap gap-2">${fotos}</div>` : ""}</div>`);
+  } else if (rv && rv.estado === "hecha" && rv.bloqueada) {
+    out.push(`<div class="mt-3 rounded-xl bg-[#fff6e5] p-3 text-sm"><b>📸 Ya revisamos tu paquete</b><p class="mt-1">Le tomamos ${rv.fotosN || "las"} foto${rv.fotosN === 1 ? "" : "s"} al contenido. Se desbloquean aquí en cuanto pagues tu envío (la revisión de ${swmMXN(swm.precios.revision)} va incluida en tu cobro).</p></div>`);
   } else if (rv) {
     out.push(`<p class="mt-2 rounded-xl bg-[#fff6e5] px-3 py-2 text-xs">📸 Pediste revisión con fotos (${swmMXN(swm.precios.revision)}). ${p.status === "registrado" ? "La hacemos cuando llegue." : "Te avisamos cuando esté."}</p>`);
   }

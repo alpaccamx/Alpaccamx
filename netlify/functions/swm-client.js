@@ -185,7 +185,7 @@ exports.handler = async (event) => {
       return json(200, {
         lealtad: lealtadDe(all.envios), referido: referido ? { code: referido, monto: REFERIDO_MXN } : null, premios,
         casillero,
-        paquetes: all.paquetes.map(publico), compras: all.compras.map(publico), envios: all.envios.map(publico),
+        paquetes: all.paquetes.map((p) => publico(p, { envios: all.envios })), compras: all.compras.map(publico), envios: all.envios.map(publico),
         name: customer.name || "", phone: customer.phone || "", almacenajeDias: ALMACENAJE_DIAS, almacenajeAntes: ALMACENAJE_ANTES,
         tiposCambio: await tiposDeCambio(), comisionPct: COMISION_PCT,
         precios: { revision: REVISION_FOTOS, separar: SEPARAR },
