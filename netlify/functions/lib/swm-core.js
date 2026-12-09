@@ -295,9 +295,9 @@ async function despacharConGuia(rec) {
   })));
   await marcarOrdenesDeCaja(out);
   const extra = out.guiasExtra || [];
-  await avisar(out, `tu envío ${out.folio} va en camino 🚚`, extra.length
+  await avisar(out, `tu envío ${out.folio} va en camino 🚚`, (extra.length
     ? `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Va en ${1 + extra.length} cajas:<br>Caja 1 · ${escHTML(out.paqueteria)}: <b>${escHTML(out.guia)}</b>${extra.map((x, i) => `<br>Caja ${i + 2} · ${escHTML(x.paqueteria)}: <b>${escHTML(x.guia)}</b>`).join("")}</p>`
-    : `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Paquetería: <b>${escHTML(out.paqueteria)}</b><br>Guía: <b>${escHTML(out.guia)}</b></p>`);
+    : `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Paquetería: <b>${escHTML(out.paqueteria)}</b><br>Guía: <b>${escHTML(out.guia)}</b></p>`) + `<p style="font-size:14px;">También la ves cuando quieras en <a href="https://alpacca.mx/?ver=mis-pedidos">alpacca.mx &gt; Mi cuenta &gt; Mis envíos</a>.</p>`);
   return out;
 }
 
