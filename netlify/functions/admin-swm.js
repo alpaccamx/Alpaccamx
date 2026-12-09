@@ -33,6 +33,7 @@
 //                     (factura de Personal shopper: Mae sube la foto de su factura, que sí ve la clienta,
 //                      y el total a cobrar en pesos, que ya trae su comisión y el cruce)
 //   cotizar_envio     { id, envio, cruce?, consolidacion?, sinRegistro?, extras?, notaClienta? }
+//   quitar_guia_pendiente { id, direccion?, motivo? }  (quita una guía hecha por adelantado que salió mal; sin aviso)
 //   revision_hecha    { id, fotos: [{ dataBase64, contentType }], nota?, cobrar?, hastaPagar?, avisar? }  (fotos del contenido;
 //                     cobrar: agrega el cargo de la revisión al paquete (se cobra con su envío);
 //                     hastaPagar: la clienta ve las fotos hasta que pague ese envío; avisar:false no le escribe)
@@ -861,6 +862,26 @@ exports.handler = async (event) => {
       }
 
       // Corregir la paquetería o el número de guía de un envío que ya salió.
+      // Guía hecha por adelantado que salió mal (ej. dirección incompleta) y el
+      // envío todavía no se paga: se quita la guía (Mae la cancela en la
+      // paquetería) y, si viene, se corrige la dirección. Sin aviso a la clienta;
+      // cuando pague, Mae hace la guía nueva desde "Por enviar".
+      case "quitar_guia_pendiente": {
+        const dir = b.direccion && typeof b.direccion === "object" ? b.direccion : null;
+        let error = "";
+        const rec = await mutateRecord("envio", id, (e) => {
+          if (!["solicitado", "cotizado", "pagado", "en_mexico"].includes(e.status)) { error = "Ese envío ya salió: usa corregir guía."; return null; }
+          const vieja = e.guia;
+          if (vieja) e.notaPrivada = [e.notaPrivada, `Guía ${vieja} (${e.paqueteria || ""}) quitada ${now().slice(0, 10)}: ${clip(b.motivo, 120) || "salió mal"}. Cancelarla en la paquetería.`].filter(Boolean).join(" ");
+          e.guia = ""; e.paqueteria = ""; delete e.guiaAt; delete e.guiasExtra; delete e.labelUrl;
+          if (dir) e.direccion = { ...(e.direccion || {}), ...Object.fromEntries(["nombre", "telefono", "calle", "colonia", "ciudad", "estado", "cp", "referencias"].filter((k) => dir[k] != null).map((k) => [k, clip(dir[k], 120)])) };
+          push(e, "guia_quitada", { por: "mae", guia: vieja || "" });
+          return e;
+        });
+        if (!rec) return json(error ? 409 : 404, { error: error || "No existe ese envío." });
+        return json(200, { envio: rec });
+      }
+
       case "corregir_guia": {
         if (!clip(b.guia, 80)) return json(400, { error: "Pon el número de guía." });
         const rec = await mutateRecord("envio", id, (e) => {
