@@ -6781,9 +6781,11 @@ ${itemLines}
      sacar, sumado por producto), hojas por caja para imprimir y las
      etiquetas de las guías de hoy en un solo PDF. ---------- */
   let pmDia = false;
-  let pmDiaGuias = null; // registro del servidor (guías hechas hoy)
+  let pmDiaGuias = null; // registro del servidor (guías del día elegido)
+  let pmDiaFecha = ""; // AAAA-MM-DD elegido en "Guías del día" ("" = hoy)
   const hoyJuarez = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Ciudad_Juarez" });
-  const esHoy = (iso) => !!iso && new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Ciudad_Juarez" }) === hoyJuarez();
+  const pmDiaDe = () => pmDiaFecha || hoyJuarez();
+  const esHoy = (iso) => !!iso && new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Ciudad_Juarez" }) === pmDiaDe();
 
   // Clientas con algo listo y lo que va en su caja (respeta las palomitas).
   function pmDiaCajas(todos) {
@@ -6841,7 +6843,9 @@ ${itemLines}
         <ul style="margin:4px 0 0;padding-left:18px;font-size:14px;">${lista.map((p) => `<li style="padding:2px 0;"><b>${p.qty} ×</b> ${prodTxt(p)} <span class="meta">— ${[...p.quien].map(([n, q]) => `${escapeHtml(String(n).split(/\s+/).slice(0, 2).join(" "))}${q > 1 ? ` ×${q}` : ""}`).join(", ")}</span></li>`).join("")}</ul>` : ""}
       ${paqs.length ? `<div style="margin-top:10px;font-weight:700;">📦 Paquetes que sacar del almacén</div>
         <ul style="margin:4px 0 0;padding-left:18px;font-size:14px;">${paqs.map((x) => `<li>${escapeHtml(x.folio)}${x.tienda ? ` · ${escapeHtml(x.tienda)}` : ""} <span class="meta">— ${escapeHtml(x.quien)}</span></li>`).join("")}</ul>` : ""}
-      <div style="margin-top:12px;font-weight:700;">🏷️ Guías de hoy (${guias.length})</div>
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><b>🏷️ Guías ${pmDiaDe() === hoyJuarez() ? "de hoy" : `del ${escapeHtml(new Date(`${pmDiaDe()}T12:00:00`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" }))}`} (${guias.length})</b>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#6b6370;">Ver otro día <input type="date" data-pm-dia-fecha value="${pmDiaDe()}" max="${hoyJuarez()}" style="padding:6px 8px;border-radius:8px;border:1px solid #ddd;font-size:14px;"></label>
+        ${pmDiaDe() !== hoyJuarez() ? `<button type="button" class="btn-secondary" data-pm-dia-hoy style="padding:4px 10px;font-size:12px;">Hoy</button>` : ""}</div>
       ${guias.length ? `<ul style="margin:4px 0 0;padding-left:18px;font-size:14px;">${guias.map((x) => `<li>${escapeHtml(x.guia)} <span class="meta">${escapeHtml([x.paqueteria, x.quien].filter(Boolean).join(" · "))}</span></li>`).join("")}</ul>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><button type="button" class="btn-primary" data-pm-dia-pdf="letter">🖨️ Todas las guías en un PDF (hoja carta)</button><button type="button" class="btn-secondary" data-pm-dia-pdf="thermal">🖨️ PDF para impresora térmica (4×6)</button></div>
         <div class="meta" data-pm-dia-pdf-msg style="margin-top:6px;"></div>`
@@ -6882,9 +6886,15 @@ ${itemLines}
       @media print{.acc{display:none}body{padding:0}}
     </style></head><body><div class="acc"><button type="button" data-imp-print>🖨️ Imprimir</button><button type="button" data-imp-close><svg class="ico-x" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg> Cerrar</button></div>${cuerpo || "<p>No hay nada listo.</p>"}</body></html>`;
   }
+  document.getElementById("swm-panel").addEventListener("change", (e) => {
+    const f = e.target.closest && e.target.closest("[data-pm-dia-fecha]");
+    if (!f || !/^\d{4}-\d{2}-\d{2}$/.test(f.value)) return;
+    pmDiaFecha = f.value === hoyJuarez() ? "" : f.value; pmDiaGuias = null;
+    renderSwmAdmin(); pmDiaCargarGuias();
+  });
   async function pmDiaCargarGuias() {
     try {
-      const res = await fetch(`/.netlify/functions/admin-guias-dia?fecha=${hoyJuarez()}`, { headers: { "x-admin-key": adminKey } });
+      const res = await fetch(`/.netlify/functions/admin-guias-dia?fecha=${pmDiaDe()}`, { headers: { "x-admin-key": adminKey } });
       const d = await res.json().catch(() => ({}));
       if (res.ok) pmDiaGuias = d.guias || [];
     } catch (err) { /* se queda con las que traen los pedidos */ }
@@ -6896,13 +6906,13 @@ ${itemLines}
     try {
       const res = await fetch("/.netlify/functions/admin-guias-dia", {
         method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-        body: JSON.stringify({ fecha: hoyJuarez(), tamano, guias: pmDiaGuiasHoy().map((x) => x.guia) }),
+        body: JSON.stringify({ fecha: pmDiaDe(), tamano, guias: pmDiaGuiasHoy().map((x) => x.guia) }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.pdf) throw new Error(d.error || "No se pudo armar el PDF.");
       const bin = atob(d.pdf); const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const nombre = `Guias-${hoyJuarez()}${tamano === "thermal" ? "-termica" : ""}.pdf`;
+      const nombre = `Guias-${pmDiaDe()}${tamano === "thermal" ? "-termica" : ""}.pdf`;
       const file = new File([bytes], nombre, { type: "application/pdf" });
       if (msg) msg.innerHTML = `✅ ${d.incluidas} guía${d.incluidas === 1 ? "" : "s"} en el PDF.${(d.fallas || []).length ? ` <span style="color:#b33660;">No pude bajar: ${d.fallas.map((f) => escapeHtml(f.guia)).join(", ")} (bájalas desde tu panel de la paquetería).</span>` : ""}`;
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nombre }).catch(() => {}); }
@@ -6955,6 +6965,7 @@ ${itemLines}
       if (cb) cb.addEventListener("click", () => { w.close(); window.focus(); });
       return;
     }
+    if (t.closest("[data-pm-dia-hoy]")) { e.stopPropagation(); pmDiaFecha = ""; pmDiaGuias = null; renderSwmAdmin(); pmDiaCargarGuias(); return; }
     const pdfB = t.closest("[data-pm-dia-pdf]");
     if (pdfB) { e.stopPropagation(); pmDiaPdf(pdfB, pdfB.dataset.pmDiaPdf); return; }
     if (t.closest("[data-pm-aviso-cerrar]")) { e.stopPropagation(); pmAviso = null; renderSwmAdmin(); return; }
