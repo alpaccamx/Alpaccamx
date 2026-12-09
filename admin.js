@@ -6440,6 +6440,16 @@ ${itemLines}
     }
   }
 
+  /* Lo sugerido de un envío, con los servicios extra (revisión con fotos,
+     separar) leídos de sus paquetes ahora mismo: el servidor los vuelve a
+     sumar al cotizar, aunque se hayan agregado después de crear el envío. */
+  function swmSugerido(e) {
+    const s = { ...((e && e.sugerido) || {}) };
+    const paqs = ((e && e.paqueteIds) || []).map((id) => swmData.paquetes.find((p) => p.id === id)).filter(Boolean);
+    if (paqs.length) s.extras = paqs.reduce((t, p) => t + (p.cargos || []).reduce((u, c) => u + (Number(c.monto) || 0), 0), 0);
+    return s;
+  }
+
   function swmMatches(r, q) {
     if (typeof q !== "string") q = swmSearch.trim();
     if (!q) return true;
@@ -8017,7 +8027,7 @@ ${itemLines}
     }
     if (cobrar) {
       // Cobro en un solo paso: la guía + cruce + envío con el precio de la paquetería.
-      const s = e.sugerido || {};
+      const s = swmSugerido(e);
       const base = (s.cruce || 0) + (s.consolidacion || 0) + (s.sinRegistro || 0) + (s.extras || 0);
       const libres = swmLealtadLibres(e.email);
       const extraCaja = cobrar === true && !!e.guia; // "Guía de otra caja": siempre de una en una
@@ -8061,7 +8071,7 @@ ${itemLines}
     const st = { solicitado: "🆕 Por cotizar", cotizado: "💳 Cotizado", pagado: "✅ Pagado · hay que mandar", en_mexico: "🇲🇽 En México · hay que mandar", enviado: "🚚 Enviado", entregado: "🎁 Entregado", cancelado: "❌ Cancelado" }[e.status] || e.status;
     const pk = (e.paqueteIds || []).map((id) => swmData.paquetes.find((p) => p.id === id)).filter(Boolean);
     const d = e.direccion || {};
-    const q = e.cotizacion; const sug = e.sugerido || {};
+    const q = e.cotizacion; const sug = swmSugerido(e);
     let action = "";
     if (e.status === "solicitado" || (e.status === "cotizado" && (!e.pago || e.pago.status === "pendiente"))) {
       const personal = e.entrega === "personal";
@@ -8159,7 +8169,7 @@ ${itemLines}
     const des = card.querySelector("[data-cobro-desglose]");
     if (des) {
       const env = swmData.envios.find((x) => x.id === id) || {};
-      const sg = env.sugerido || {};
+      const sg = swmSugerido(env);
       const partes = [["cruce", (Number(sg.cruce) || 0) - (lealtad && lealtad.checked ? cruce / 2 : 0)], [`consolidación (caja de ${kgCajas} kg)`, consol], ["paquete sin registrar", sg.sinRegistro], ["servicios extra", sg.extras], ["envío", envioCobro]]
         .filter(([, v]) => Number(v) > 0).map(([l, v]) => `${l} <b>${formatPrice(v)}</b>`);
       des.innerHTML = `Le cobro ${partes.join(" + ")} = <b>${formatPrice(total)}</b>. Cuando pague, le llega su guía sola.`;
