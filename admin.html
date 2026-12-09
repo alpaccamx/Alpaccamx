@@ -453,6 +453,12 @@
   .profit-table th { font-size: 12px; color: #5f5866; font-weight: 700; }
   .profit-table tr.now td { font-weight: 800; }
   .profit-table td.g { color: #1f7a4d; font-weight: 800; }
+  @media (max-width: 699px) {
+    /* Que la tabla de meses quepa en el celular (antes ensanchaba toda la página y se cortaba el menú de abajo) */
+    .profit-table { font-size: 12.5px; table-layout: fixed; }
+    .profit-table th, .profit-table td { padding: 7px 3px; overflow-wrap: anywhere; }
+    .profit-table th { font-size: 11px; }
+  }
   .profit-note { font-size: 13px; color: #5f5866; margin: 10px 0 0; }
   .profit-box { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #eef8f2; font-size: 14px; color: #1f5f3d; }
   .profit-box b { font-size: 16px; }
@@ -713,6 +719,11 @@
     .nav-btn { color: var(--nav-ink) !important; font-size: 11px !important; gap: 4px !important; }
     .nav-btn .nav-ico { width: 22px; height: 22px; }
     .adm-head h1 { font-size: 24px; }
+    /* 6 botones parejos; el número va chiquito en la esquina del ícono, sin taparlo ni encimarse con el nombre */
+    .toolbar { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; padding-left: 4px !important; padding-right: 4px !important; }
+    .nav-btn { padding: 8px 0 6px !important; min-width: 0; }
+    .nav-btn .nav-txt { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; letter-spacing: -.01em; }
+    .nav-btn .nav-badge { top: 3px !important; right: auto !important; left: calc(50% + 5px); min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; box-shadow: 0 0 0 2px var(--nav-bg); }
   }
 
   /* Computadora: barra lateral con nombres */
@@ -1279,7 +1290,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261209h"></script>
+<script src="./admin.js?v=20261209i"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>
