@@ -4060,10 +4060,30 @@ ${itemLines}
 
   const packOrders = () => pack.ids.map((id) => allOrders.find((x) => x.id === id)).filter(Boolean);
   const packAps = () => (pack.aps || []).map((id) => ((pvData && pvData.apartados) || pvApartadosLigeros || []).find((a) => a.id === id)).filter(Boolean);
+  const packEsEnvio = (it) => !!it && (it.envio === true || /^(env[ií]o\b|diferencia de env[ií]o)/i.test(String(it.nombre || "").trim()));
+  // Texto con el que se busca cada renglón en el buscador del checklist.
+  const packQ = (it) => escapeHtml(normalizeForSearch([itemMarca(it), it.nombre, it.variante, it.tamano, it.sku].filter(Boolean).join(" ")));
+  const packBuscadorHTML = () => `<div class="pack-search"><input type="search" data-pack-buscar placeholder="🔎 Busca un producto (marca, nombre, aroma…)" value="${escapeHtml(pack.q || "")}" autocomplete="off" enterkeyhint="search"><p class="pack-nada meta" hidden>No hay productos con esa búsqueda.</p></div>`;
+  // Esconde los renglones que no coinciden con lo que se escribió (sin redibujar, para no perder el teclado).
+  function packFiltrar() {
+    const el = document.getElementById("pack-modal");
+    if (!el || !pack) return;
+    const palabras = normalizeForSearch(pack.q || "").split(/\s+/).filter(Boolean);
+    let vis = 0;
+    el.querySelectorAll(".pack-list .pack-row").forEach((r) => {
+      const ok = !palabras.length || palabras.every((w) => (r.dataset.q || "").includes(w));
+      r.hidden = !ok; if (ok) vis++;
+    });
+    el.querySelectorAll(".pack-list .pack-sec").forEach((sec) => { sec.hidden = palabras.length > 0; });
+    const nada = el.querySelector(".pack-nada");
+    if (nada) nada.hidden = !(palabras.length && !vis);
+  }
+
   // Renglones juntos: el mismo producto de varios pedidos va en uno solo.
   function packFilas() {
     const m = new Map();
     const add = (t, id, i, it) => {
+      if (packEsEnvio(it)) return; // "Envío nacional…" de una compra no es algo que se eche a la caja
       const k = [it.sku || "", (itemMarca(it) || "").toLowerCase(), it.nombre || "", it.variante || "", it.tamano || ""].join("|");
       const r = m.get(k) || { it, partes: [] };
       r.partes.push({ t, id, i: String(i), qty: Number(it.qty) || 0 });
@@ -4106,7 +4126,7 @@ ${itemLines}
       return { total: f.reduce((t, r) => t + r.qty, 0), listos: f.reduce((t, r) => t + r.n, 0) };
     }
     let total = 0, listos = 0;
-    packOrders().forEach((o) => (o.items || []).forEach((it, i) => { total += it.qty; listos += Math.min(it.qty, pack.prog[o.id][i] || 0); }));
+    packOrders().forEach((o) => (o.items || []).forEach((it, i) => { if (packEsEnvio(it)) return; total += it.qty; listos += Math.min(it.qty, pack.prog[o.id][i] || 0); }));
     return { total, listos };
   }
 
@@ -4119,6 +4139,7 @@ ${itemLines}
     const scroll = prev && pack.vistaPaso === pack.paso ? prev.scrollTop : 0;
     pack.vistaPaso = pack.paso;
     packDibujar(el);
+    packFiltrar();
     const list = el.querySelector(".pack-list");
     if (list) list.scrollTop = scroll;
   }
@@ -4141,10 +4162,11 @@ ${itemLines}
       </div>
       <div class="pack-progress"><i style="width:${pct}%"></i></div>
       <div class="pack-count">${completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
+      ${packBuscadorHTML()}
       <div class="pack-list">
         ${filas.map((r, k) => {
           const ok = r.n >= r.qty;
-          return `<div class="pack-row${ok ? " ok" : r.n ? " half" : ""}" data-pack-jrow="${k}" role="button" tabindex="0">
+          return `<div class="pack-row${ok ? " ok" : r.n ? " half" : ""}" data-pack-jrow="${k}" data-q="${packQ(r.it)}" role="button" tabindex="0">
             <span class="pack-pic">${packImg(r.it)}<span class="pack-qty${r.qty > 1 ? " multi" : ""}">×${r.qty}</span></span>
             <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${(r.it.guias || []).length ? `<span class="pack-guias">${r.it.guias.map((g) => `🔎 ${escapeHtml(g)}`).join("<br>")}</span>` : ""}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em></span>
             ${r.qty > 1 && r.n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-jminus="${k}" aria-label="Quitar una">−</button>` : ""}
@@ -4170,12 +4192,14 @@ ${itemLines}
       </div>
       <div class="pack-progress"><i style="width:${pct}%"></i></div>
       <div class="pack-count">${completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
+      ${packBuscadorHTML()}
       <div class="pack-list">
         ${orders.map((o) => `${orders.length > 1 ? `<div class="pack-sec">Pedido #${orderNumber(o)}</div>` : ""}
           ${(o.items || []).map((it, i) => {
+            if (packEsEnvio(it)) return "";
             const n = Math.min(it.qty, pack.prog[o.id][i] || 0);
             const ok = n >= it.qty;
-            return `<div class="pack-row${ok ? " ok" : n ? " half" : ""}" data-pack-row="${o.id}:${i}" role="button" tabindex="0">
+            return `<div class="pack-row${ok ? " ok" : n ? " half" : ""}" data-pack-row="${o.id}:${i}" data-q="${packQ(it)}" role="button" tabindex="0">
               <span class="pack-pic">${packImg(it)}<span class="pack-qty${it.qty > 1 ? " multi" : ""}">×${it.qty}</span></span>
               <span class="pack-name"><b>${escapeHtml(itemMarca(it))}</b>${escapeHtml(it.nombre)}<em class="pack-cant">${it.qty > 1 ? `${it.qty} piezas · llevas ${n}` : "1 pieza"}</em></span>
               ${it.qty > 1 && n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-minus="${o.id}:${i}" aria-label="Quitar una">−</button>` : ""}
@@ -4575,8 +4599,14 @@ ${itemLines}
     packRender();
     packSave(id);
   });
+  document.addEventListener("input", (e) => {
+    if (!pack || !e.target.matches || !e.target.matches("[data-pack-buscar]")) return;
+    pack.q = e.target.value;
+    packFiltrar();
+  });
   document.addEventListener("keydown", (e) => {
     if (!pack) return;
+    if (e.key === "Escape" && e.target.matches && e.target.matches("[data-pack-buscar]") && e.target.value) { e.target.value = ""; pack.q = ""; packFiltrar(); return; }
     if (e.key === "Escape") packClose();
     if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("[data-pack-row], [data-pack-jrow]")) { e.preventDefault(); e.target.click(); }
   });
