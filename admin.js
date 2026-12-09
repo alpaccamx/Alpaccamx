@@ -6345,10 +6345,12 @@ ${itemLines}
         if (kindKey !== "envioId") {
           if (nota) nota.innerHTML = "🧾 Su envío ya lo pagó en sus pedidos: la paquetería que elijas es lo que te cuesta a ti la guía.";
         } else {
-          const yaPagado = Number((card.dataset.pmPagado)) || 0;
+          const envPs = swmData.envios.find((x) => x.id === id);
+          const enCompras = psEnvioPagado(envPs ? envPs.paqueteIds : []);
+          const yaPagado = (Number((card.dataset.pmPagado)) || 0) + enCompras;
           const sugerido = data.tabla != null && yaPagado > 0 ? Math.max(0, Math.round(Number(data.tabla) - yaPagado)) : "";
         if (nota) nota.innerHTML = `${data.tabla != null ? `🧾 Envío según tu tabla (${nCajas > 1 ? `${nCajas} cajas: ${pesos.map((w, k) => kgTxt(k)).join(" + ")}` : kgTxt(0)} a CP ${escapeHtml(g("cp"))}): <b>${formatPrice(data.tabla)}</b>. La paquetería que elijas es lo que te cuesta a ti la guía.` : "⚠️ Su código postal no está en tu tabla (o pesa más de 30 kg): se le cobra lo que cueste la paquetería que elijas <b>+ $100</b>. Ella solo ve el total del envío, sin desglose."}
-          <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-weight:600;">💲 Cóbrale de envío <input data-g="cobrar" type="number" min="0" step="1" value="${sugerido}" placeholder="${data.tabla != null ? Math.round(data.tabla) : "tabla"}" style="width:110px;padding:6px 8px;"> <span style="font-weight:400;color:#6b6370;">(${yaPagado > 0 && data.tabla != null ? `tabla ${formatPrice(data.tabla)} − ${formatPrice(yaPagado)} que ya pagó en sus pedidos` : `vacío = ${data.tabla != null ? "lo de tu tabla" : "paquetería + $100"}`})</span></label>`;
+          <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-weight:600;">💲 Cóbrale de envío <input data-g="cobrar" type="number" min="0" step="1" value="${sugerido}" placeholder="${data.tabla != null ? Math.round(data.tabla) : "tabla"}" style="width:110px;padding:6px 8px;"> <span style="font-weight:400;color:#6b6370;">(${yaPagado > 0 && data.tabla != null ? `tabla ${formatPrice(data.tabla)} − ${formatPrice(yaPagado)} que ya pagó${enCompras ? (yaPagado > enCompras ? " en sus pedidos y compras" : " en sus compras") : " en sus pedidos"}` : `vacío = ${data.tabla != null ? "lo de tu tabla" : "paquetería + $100"}`})</span></label>`;
         }
         if (vol && vol > Math.min(...pesos)) errEl.innerHTML = `<span style="color:#8a5a00;">⚠️ Por sus medidas, esta caja pesa ${vol} kg volumétricos (más que en la báscula): se cotizó con ${vol} kg, que es lo que cobra la paquetería.</span>`;
         const badge = { enviosperros: "📦 Envíos Perros", skydropx: "🛵 Skydropx" };
@@ -6447,6 +6449,19 @@ ${itemLines}
   /* Lo sugerido de un envío, con los servicios extra (revisión con fotos,
      separar) leídos de sus paquetes ahora mismo: el servidor los vuelve a
      sumar al cotizar, aunque se hayan agregado después de crear el envío. */
+  /* Envío nacional que ya pagó dentro de sus compras de Personal shopper
+     (renglones "Envío nacional…" o "Diferencia de envío…" de la cotización)
+     de los paquetes que van en esta caja. No cuenta el envío de la tienda en
+     EE.UU. (renglón marcado envio:true). Cada compra se cuenta una vez. */
+  function psEnvioPagado(paqueteIds) {
+    const ids = paqueteIds || [];
+    const compras = swmData.compras.filter((c) => c.status !== "cancelado" && c.pago && c.pago.status === "pagado"
+      && ids.some((pid) => (c.paqueteIds || []).includes(pid) || (swmData.paquetes.find((p) => p.id === pid) || {}).compraId === c.id));
+    return compras.reduce((t, c) => t + ((c.cotizacion && c.cotizacion.items) || [])
+      .filter((it) => !it.envio && /env[ií]o/i.test(it.nombre || "") && !/env[ií]o de la tienda/i.test(it.nombre || ""))
+      .reduce((u, it) => u + (Number(it.precio) || 0) * (Number(it.cantidad) || 1), 0), 0);
+  }
+
   function swmSugerido(e) {
     const s = { ...((e && e.sugerido) || {}) };
     const paqs = ((e && e.paqueteIds) || []).map((id) => swmData.paquetes.find((p) => p.id === id)).filter(Boolean);
@@ -6673,7 +6688,8 @@ ${itemLines}
       </div>`;
     }
     // paso "guia": mismo formulario de guía de Dirección americana.
-    const nota = c.pagado > 0 ? `<div class="meta" style="margin-top:6px;">💡 En sus pedidos ya pagó ${formatPrice(c.pagado)} de envío; abajo se le descuenta del envío de esta caja (puedes cambiarlo).</div>` : "";
+    const pagadoCompras = psEnvioPagado(c.paqueteIds);
+    const nota = c.pagado + pagadoCompras > 0 ? `<div class="meta" style="margin-top:6px;">💡 Ya pagó ${formatPrice(c.pagado + pagadoCompras)} de envío${pagadoCompras ? (c.pagado ? " en sus pedidos y compras" : " en sus compras") : " en sus pedidos"}; abajo se le descuenta del envío de esta caja (puedes cambiarlo).</div>` : "";
     if (c.envioId) {
       const e = swmData.envios.find((x) => x.id === c.envioId);
       if (!e) return `<div class="meta">Cargando el envío…</div>`;
