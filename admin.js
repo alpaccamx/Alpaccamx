@@ -6592,7 +6592,9 @@ ${itemLines}
   function pmDireccion(g) {
     const envs = swmLoaded ? swmData.envios.filter((e) => e.email === g.email && e.direccion && /^\d{5}$/.test(String(e.direccion.cp || ""))).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) : [];
     if (envs[0]) return { ...envs[0].direccion };
-    const o = g.entradas.filter((x) => x.tipo === "pedido").map((x) => x.o).filter((o) => o.customer && o.customer.cp).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+    // Su último pedido de la tienda con dirección, aunque ya se haya enviado.
+    const suyo = (o) => (g.email && pmEmail(o.customerEmail) === g.email) || (g.tel && pmTel((o.customer || {}).phone) === g.tel);
+    const o = (allOrders || []).filter((o) => o.customer && /^\d{5}$/.test(String(o.customer.cp || "").trim()) && String(o.customer.street || "").trim() && suyo(o)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
     const c = (o && o.customer) || {};
     return { nombre: c.name || g.nombre || "", telefono: c.phone || g.tel || "", calle: c.street || "", colonia: c.colonia || "", ciudad: c.municipio || "", estado: c.estado || "", cp: c.cp || "", referencias: c.referencias || "" };
   }
