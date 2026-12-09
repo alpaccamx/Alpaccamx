@@ -270,6 +270,18 @@ function renderSwmWelcome() {
   </div>`;
 }
 
+/* Dirección completa a la que va (o fue) un envío, para que la clienta la revise. */
+function swmDireccionEnvioHTML(e, d) {
+  const linea = [d.calle, d.colonia, d.ciudad, d.estado, d.cp && `CP ${d.cp}`].filter(Boolean).join(", ");
+  if (!linea && !d.nombre) return "";
+  const salio = ["enviado", "entregado"].includes(e.status);
+  return `<div class="text-xs text-ink/75 rounded-xl bg-ink/[0.03] px-3 py-2 mt-1">
+    <p class="font-semibold text-ink/85">📍 ${salio ? "Se envió a" : "Se envía a"}:</p>
+    <p>${d.nombre ? `${escapeHtml(d.nombre)}${d.telefono ? ` · Tel. ${escapeHtml(d.telefono)}` : ""}<br>` : ""}${escapeHtml(linea)}${d.referencias ? `<br><span class="text-ink/60">Referencias: ${escapeHtml(d.referencias)}</span>` : ""}</p>
+    ${salio || e.status === "cancelado" ? "" : `<p class="mt-1 text-ink/60">¿Algo está mal? Escríbeme por WhatsApp antes de que salga tu caja.</p>`}
+  </div>`;
+}
+
 /* Dirección de envío en México (se guarda en "Mis direcciones" de su cuenta
    y luego se usa sola al pedir el envío). */
 function swmDirMxFormHTML() {
@@ -661,7 +673,7 @@ function swmEnvioCardHTML(e) {
     sub: `${swmDate(e.createdAt)} · ${pk.length} paquete${pk.length === 1 ? "" : "s"}`, siguiente: escapeHtml(siguiente), accion, body: `
     ${swmStepsHTML(pk.length && pk.every((p) => p.enMexicoAt) ? "envioMx" : "envio", e.status)}
     <p class="text-xs text-ink/65 mt-2">${swmDate(e.createdAt)} · ${pk.length} paquete${pk.length === 1 ? "" : "s"}: ${escapeHtml(pk.map((p) => p.folio).join(", "))}${e.consolidar ? " · en una sola caja" : ""}</p>
-    <p class="text-xs text-ink/65">${e.entrega === "personal" ? `📍 Entrega personal en Ciudad Juárez · ${escapeHtml(d.nombre || "")}` : `A: ${escapeHtml([d.nombre, d.ciudad, d.cp].filter(Boolean).join(" · "))}`}</p>
+    ${e.entrega === "personal" ? `<p class="text-xs text-ink/65">📍 Entrega personal en Ciudad Juárez · ${escapeHtml(d.nombre || "")}</p>` : swmDireccionEnvioHTML(e, d)}
     ${e.notaClienta ? `<p class="mt-2 rounded-xl bg-blush/25 px-3 py-2 text-sm">💬 ${escapeHtml(e.notaClienta)}</p>` : ""}
     ${q ? `<div class="mt-2 text-sm space-y-0.5">${line(q.premioLealtad ? `Cruce a México <span class="text-[#2f8f5b] font-semibold">(${q.lealtadPct || 50}% por lealtad 🎁)</span>` : "Cruce a México", q.cruce)}${line("Consolidación", q.consolidacion)}${line("Paquete(s) sin registrar", q.sinRegistro)}${line("Servicios extra", q.extras)}${q.descuento ? `<div class="flex justify-between text-rose-ink"><span>Cupón ${escapeHtml(q.cupon)}</span><span class="tabular-nums">−${swmMXN(q.descuento)}</span></div>` : ""}${line("Envío nacional", q.envio)}
       <div class="flex justify-between font-semibold border-t border-ink/10 pt-1"><span>Total</span><span class="tabular-nums">${swmMXN(q.total)}</span></div></div>` : `<p class="mt-2 text-xs text-ink/70">Te mando la cotización del envío por correo y aquí mismo.</p>`}
