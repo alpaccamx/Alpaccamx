@@ -7212,9 +7212,16 @@ function orderItemsDetailHTML(o) {
 
 function orderAddressHTML(o) {
   const c = o.customer || {};
-  const parts = [c.street, c.colonia, c.municipio, c.estado, c.cp].filter(Boolean).join(", ");
+  if (c.entregaPersonal) return `<p class="text-xs text-ink/75">📍 Entrega personal en Ciudad Juárez${c.name ? ` · ${escapeHtml(c.name)}` : ""}</p>`;
+  const parts = [c.street, c.colonia, c.municipio, c.estado, c.cp && `CP ${c.cp}`].filter(Boolean).join(", ");
   if (!parts) return "";
-  return `<p class="text-xs text-ink/75">📍 Enviado a: ${escapeHtml(parts)}</p>`;
+  // Dirección completa para que la clienta revise a dónde va (o fue) su pedido.
+  const salio = !!o.trackingNumber;
+  return `<div class="text-xs text-ink/75 rounded-xl bg-ink/[0.03] px-3 py-2 mt-1">
+    <p class="font-semibold text-ink/85">📍 ${salio ? "Se envió a" : "Se envía a"}:</p>
+    <p>${c.name ? `${escapeHtml(c.name)}${c.phone ? ` · Tel. ${escapeHtml(c.phone)}` : ""}<br>` : ""}${escapeHtml(parts)}${c.referencias ? `<br><span class="text-ink/60">Referencias: ${escapeHtml(c.referencias)}</span>` : ""}</p>
+    ${salio ? "" : `<p class="mt-1 text-ink/60">¿Algo está mal? Escríbeme por WhatsApp antes de que salga tu pedido.</p>`}
+  </div>`;
 }
 
 /* No todas las paqueterías tienen una URL de rastreo simple y
