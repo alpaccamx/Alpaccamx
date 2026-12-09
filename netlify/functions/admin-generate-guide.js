@@ -185,7 +185,7 @@ exports.handler = async (event) => {
       const aMano = body.cobrarEnvio != null && body.cobrarEnvio !== "" && Number(body.cobrarEnvio) >= 0 ? Math.round(Number(body.cobrarEnvio) * 100) / 100 : null;
       const envio = aMano != null ? aMano : tabla != null ? tabla : (Number(body.total) > 0 ? Math.ceil(Number(body.total)) + FUERA_TABLA_EXTRA : 0);
       const kgCaja = Number(body.kgTotal) > 0 ? Number(body.kgTotal) : weightNum; // todas las cajas que salen
-      const r = await cotizarEnvio(String(envioId), { envio, premioLealtad: !!body.premioLealtad, kgCaja });
+      const r = await cotizarEnvio(String(envioId), { envio, premioLealtad: !!body.premioLealtad, kgCaja, ...(body.avisar === false ? { avisar: false } : {}) });
       if (r.error) return jsonResponse(200, { guiaAnticipada: true, error: `La guía ${trackingNumber} quedó lista, pero no se pudo cobrar: ${r.error}` });
       return jsonResponse(200, { envio: r.envio, guiaAnticipada: true });
     }
