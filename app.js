@@ -5832,6 +5832,15 @@ function renderGrandTotal() {
   actualizarReventa();
 }
 
+/* Una línea del carrito que ya no se puede pedir: agotada en el catálogo,
+   o de stock con menos piezas de las que tiene en el carrito. */
+function cartLineAgotada(it) {
+  const p = it && it.product;
+  if (!p) return false;
+  if (!p.disponible) return true;
+  return !!p.enStock && typeof p.stockPiezas === "number" && it.qty > p.stockPiezas;
+}
+
 function renderCart() {
   cargarPendientesEnvio();
   clearCartError("cart-error");
@@ -5874,10 +5883,17 @@ function renderCart() {
   }
   updateNacionalShippingUI();
 
+  // Lo que ya se agotó (o ya no alcanza) se dice por nombre y no deja pagar hasta quitarlo.
+  const agotados = items.filter(([, it]) => cartLineAgotada(it));
+  if (agotados.length) {
+    const noms = agotados.map(([, it]) => `“${it.product.nombre}${it.product.presentacion ? ` (${it.product.presentacion})` : ""}”`).join(", ");
+    minMsg.textContent = `${noms} ${agotados.length === 1 ? "ya no está disponible" : "ya no están disponibles"} en la cantidad que tienes. Quítalo o baja la cantidad (abajo, en rojo) para poder hacer tu pedido.`;
+    minMsg.classList.remove("hidden");
+  }
   const sendBtn = document.getElementById("send-quote");
   const payBtn = document.getElementById("pay-mercadopago");
-  sendBtn.disabled = items.length === 0 || belowMin;
-  if (payBtn) payBtn.disabled = items.length === 0 || belowMin;
+  sendBtn.disabled = items.length === 0 || belowMin || agotados.length > 0;
+  if (payBtn) payBtn.disabled = items.length === 0 || belowMin || agotados.length > 0;
 
   const focusBefore = captureCartFocus(wrap);
 
@@ -5907,6 +5923,7 @@ function renderCart() {
           ${it.product.presentacion ? `<p class="text-xs text-ink/75">${escapeHtml(it.product.presentacion)}</p>` : ""}
           <p class="text-xs text-ink/75">${formatPrice(it.product.precio)} c/u</p>
           <p class="text-xs text-green-800 leading-snug" data-reventa="${escapeAttr(id)}"></p>
+          ${cartLineAgotada(it) ? `<p class="text-xs font-semibold text-red-700">❌ ${!it.product.disponible || !it.product.stockPiezas ? "Se agotó: quítalo de tu carrito" : `Solo queda${it.product.stockPiezas === 1 ? "" : "n"} ${it.product.stockPiezas}: baja la cantidad`}</p>` : ""}
           ${it.product.preorden && !it.product.enStock ? `<p class="text-xs font-semibold text-[#8a5a00]">⏳ Preorden: ~${preordenDiasTxt(it.product)} días en llegar a la bodega de Corea</p>` : ""}
           <div class="mt-1 flex items-center gap-2" role="group" aria-label="Cantidad de ${name}">
             <button type="button" data-dec="${escapeAttr(id)}" aria-label="Quitar una pieza de ${name}" class="tap w-7 h-7 coarse:w-9 coarse:h-9 rounded-full border border-ink/20 text-ink text-base leading-none hover:bg-ink/5">−</button>
