@@ -80,11 +80,22 @@ function orderPaidMessage(order) {
   return lines.join("\n");
 }
 
+/* Respaldo: si el número de avisos de Mae (WHATSAPP_PHONE_NUMBER_ID) no
+   funciona -- Meta lo dio de baja o el token ya no tiene permiso --, el
+   aviso le llega por el número de producción con la plantilla aprobada
+   "aviso_pedido" (la misma de los avisos a clientas). */
+async function avisoMaeRespaldo(text) {
+  const to = process.env.NOTIFY_WHATSAPP_NUMBER || "5216571920559";
+  const r = await notifyCustomerTemplate("aviso_pedido", { phone: to, name: "Mae", texto: text });
+  if (!r.ok) console.error("Tampoco salió el aviso a Mae por el número de producción:", r.error);
+  return r.ok;
+}
+
 async function notifySellerWhatsApp(text) {
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   const to = process.env.NOTIFY_WHATSAPP_NUMBER;
-  if (!accessToken || !phoneNumberId || !to) return;
+  if (!accessToken || !phoneNumberId || !to) return avisoMaeRespaldo(text);
 
   try {
     const res = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${phoneNumberId}/messages`, {
@@ -103,11 +114,13 @@ async function notifySellerWhatsApp(text) {
     const resBody = await res.text();
     if (!res.ok) {
       console.error("Error enviando aviso de WhatsApp:", res.status, resBody);
-    } else {
-      console.log("Aviso de WhatsApp aceptado por Meta:", resBody);
+      return avisoMaeRespaldo(text);
     }
+    console.log("Aviso de WhatsApp aceptado por Meta:", resBody);
+    return true;
   } catch (err) {
     console.error("Error de red enviando aviso de WhatsApp:", err);
+    return avisoMaeRespaldo(text);
   }
 }
 
