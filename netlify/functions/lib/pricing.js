@@ -469,6 +469,8 @@ async function priceOrder({ source, items, customer, soldMap, sinMinimo = false,
   for (const it of items) {
     const sku = String(it.sku || "");
     const qty = Number(it.qty);
+    // Nombre que ve la clienta en su carrito, para decirle CUÁL producto ya no está.
+    const nombreCarrito = String(it.nombre || "").replace(/[<>]/g, "").trim().slice(0, 120);
     if (!sku || !Number.isInteger(qty) || qty < 1 || qty > 999) {
       return { ok: false, status: 400, error: "Hay una cantidad inválida en tu carrito." };
     }
@@ -477,11 +479,11 @@ async function priceOrder({ source, items, customer, soldMap, sinMinimo = false,
     if (it.enStock) {
       const entry = stock.get(sku);
       if (!entry) {
-        return { ok: false, status: 409, error: "Uno de los productos en stock ya no está disponible. Recarga la página." };
+        return { ok: false, status: 409, error: nombreCarrito ? `“${nombreCarrito}” ya se agotó. Quítalo de tu carrito para poder hacer tu pedido.` : "Uno de los productos en stock ya no está disponible. Recarga la página." };
       }
       const disponibles = Math.max(0, entry.piezas - ((soldMap && soldMap.get(sku)) || 0));
       if (qty > disponibles) {
-        return { ok: false, status: 409, error: `Ya no hay ${qty} pieza(s) de ${entry.nombre || (main && main.nombre) || sku} en stock. Recarga la página.` };
+        return { ok: false, status: 409, error: disponibles ? `De “${entry.nombre || (main && main.nombre) || nombreCarrito || sku}” solo queda${disponibles === 1 ? "" : "n"} ${disponibles} pieza${disponibles === 1 ? "" : "s"}. Baja la cantidad en tu carrito para poder hacer tu pedido.` : `“${entry.nombre || (main && main.nombre) || nombreCarrito || sku}” ya se agotó. Quítalo de tu carrito para poder hacer tu pedido.` };
       }
       // Misma regla que applyStockData() en app.js: el precio de stock
       // sustituye al del catálogo, y el peso también si la hoja lo trae.
@@ -504,7 +506,8 @@ async function priceOrder({ source, items, customer, soldMap, sinMinimo = false,
     }
 
     if (!main || !main.disponible) {
-      return { ok: false, status: 409, error: "Uno de los productos de tu carrito ya no está disponible. Recarga la página." };
+      const nom = (main && main.nombre) || nombreCarrito;
+      return { ok: false, status: 409, error: nom ? `“${nom}” ya no está disponible. Quítalo de tu carrito para poder hacer tu pedido.` : "Uno de los productos de tu carrito ya no está disponible. Recarga la página." };
     }
     const base = main.precio;
     const tarjeta = main.precioTarjeta ?? main.precio;
