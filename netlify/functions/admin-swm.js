@@ -718,6 +718,24 @@ exports.handler = async (event) => {
       }
 
       // Prueba de las plantillas de WhatsApp: solo al número de Mae.
+      // Prueba del aviso "pedido nuevo" que le llega a Mae (plantilla y, si
+      // falla, texto libre). Regresa lo que contestó Meta para ver por qué
+      // no llegó (token vencido, plantilla sin aprobar, fuera de 24 h...).
+      case "probar_aviso_mae": {
+        const tok = process.env.WHATSAPP_ACCESS_TOKEN, pid = process.env.WHATSAPP_PHONE_NUMBER_ID, to = process.env.NOTIFY_WHATSAPP_NUMBER;
+        const falta = [!tok && "WHATSAPP_ACCESS_TOKEN", !pid && "WHATSAPP_PHONE_NUMBER_ID", !to && "NOTIFY_WHATSAPP_NUMBER"].filter(Boolean);
+        if (falta.length) return json(200, { falta });
+        const manda = async (payload) => {
+          try {
+            const r = await fetch(`https://graph.facebook.com/v21.0/${pid}/messages`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` }, body: JSON.stringify({ messaging_product: "whatsapp", to, ...payload }) });
+            return { status: r.status, body: (await r.text()).slice(0, 600) };
+          } catch (err) { return { error: err.message }; }
+        };
+        const plantilla = await manda({ type: "template", template: { name: "aviso_pedido_nuevo", language: { code: "es_MX" }, components: [{ type: "body", parameters: ["PRUEBA", "Mae", "$0.00"].map((text) => ({ type: "text", text })) }] } });
+        const texto = await manda({ type: "text", text: { body: "PRUEBA: aviso de pedido nuevo de Alpacca." } });
+        return json(200, { destino: String(to).replace(/\d(?=\d{4})/g, "•"), plantilla, texto });
+      }
+
       case "probar_avisos": {
         const { notifyCustomerTemplate } = require("./lib/whatsapp.js");
         const { WHATSAPP_MAE } = require("./lib/order-notify.js");
