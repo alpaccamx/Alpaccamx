@@ -6761,12 +6761,36 @@ ${itemLines}
     return d.toLocaleDateString("es-MX", o).replace(/\./g, "");
   }
 
-  function pmFila(x, { check = false, marcada = true } = {}) {
+  /* Dirección de cada cosa (pedido, envío, apartado), para avisar cuando una
+     misma clienta pidió a direcciones diferentes y no juntarlas por error. */
+  const pmNorm = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  // Misma dirección = mismo código postal y mismo número de casa (el último número de la calle),
+  // aunque la calle esté escrita distinto ("Calle Revolución #402" = "Revolucion 402").
+  const pmDirKey = (calle, cp) => { const nums = String(calle || "").match(/\d+/g); return `${String(cp || "").trim()}|${nums ? nums[nums.length - 1] : pmNorm(calle)}`; };
+  function pmDirDe(x) {
+    if (x.tipo === "pedido" && x.o && x.o.customer) {
+      const c = x.o.customer;
+      if (c.entregaPersonal) return { txt: "Entrega en persona en Cd. Juárez", key: "personal" };
+      if (!String(c.street || "").trim() && !c.cp) return null;
+      return { txt: [c.street, c.colonia, c.municipio, c.estado, c.cp && `CP ${c.cp}`].filter(Boolean).join(", "), key: pmDirKey(c.street, c.cp) };
+    }
+    const d = (x.tipo === "envio" && x.e && x.e.direccion) || (x.tipo === "apartado" && x.a && x.a.direccion) || null;
+    if (!d || (!String(d.calle || "").trim() && !d.cp)) return null;
+    return { txt: [d.calle, d.colonia, d.ciudad, d.estado, d.cp && `CP ${d.cp}`].filter(Boolean).join(", "), key: pmDirKey(d.calle, d.cp) };
+  }
+  function pmVariasDirs(g) {
+    const keys = new Set([...g.listo, ...g.guardado, ...g.proceso, ...g.falta].map(pmDirDe).filter(Boolean).map((d) => d.key));
+    return keys.size > 1;
+  }
+
+  function pmFila(x, { check = false, marcada = true, dir = false } = {}) {
+    const dd = dir ? pmDirDe(x) : null;
     const color = { listo: "#17803d", guardado: "#6a45b8", falta: "#8a5a00", proceso: "#1b6fb3" }[x.estado];
     return `<div data-pm-fila style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid #f6eef2;">
       ${check ? `<input type="checkbox" data-pm-chk="${x.tipo}:${escapeHtml(x.id)}" ${marcada ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none;accent-color:#c4466e;">` : ""}
       <div style="flex:1;min-width:0;font-size:14px;"><b>${escapeHtml(x.titulo)}</b> <span class="meta">${escapeHtml(x.detalle || "")}${x.kg ? ` · ${x.kg.toFixed(x.kg < 1 ? 2 : 1)} kg` : ""}${pmFechaCorta(x.fecha) ? ` · 📅 ${x.tipo === "paquete" && x.p && x.p.origen !== "compra" ? "registrado" : "pidió"} el ${pmFechaCorta(x.fecha)}` : ""}</span>
-        ${x.nota ? `<div style="color:${color};font-size:13px;">${escapeHtml(x.nota)}</div>` : ""}</div>
+        ${x.nota ? `<div style="color:${color};font-size:13px;">${escapeHtml(x.nota)}</div>` : ""}
+        ${dir ? `<div style="font-size:13px;color:#9a3412;margin-top:2px;">📍 ${dd ? escapeHtml(dd.txt) : "sin dirección en este pedido"}</div>` : ""}</div>
       <div style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end;">
         ${x.estado === "guardado" && x.tipo === "pedido" ? `<button type="button" class="btn-secondary" data-pm-ya="${escapeHtml(x.id)}" style="padding:4px 10px;font-size:12px;">▶️ Ya puede salir</button>` : ""}
         ${pmProductos(x) ? `<button type="button" class="btn-secondary" data-pm-ver="${x.tipo}:${escapeHtml(x.id)}" aria-expanded="${pmAbiertos.has(`${x.tipo}:${x.id}`)}" style="padding:4px 10px;font-size:12px;">${pmAbiertos.has(`${x.tipo}:${x.id}`) ? "Ocultar ▴" : "Ver productos ▾"}</button>`
@@ -6852,6 +6876,7 @@ ${itemLines}
     const chips = [g.listo.length ? `✅ ${g.listo.length} lista${g.listo.length === 1 ? "" : "s"}` : "", g.guardado.length ? `🧺 ${g.guardado.length} guardada${g.guardado.length === 1 ? "" : "s"}` : "", (g.falta.length + g.proceso.length) ? `⏳ ${g.falta.length + g.proceso.length} en proceso` : ""].filter(Boolean).join(" · ");
     const wa = waLinkFromPhone(g.tel);
     const abierta = pmCaja && pmCaja.key === g.id;
+    const varias = pmVariasDirs(g);
     return `<div class="swm-card" data-pm-card="${escapeHtml(g.id)}" style="margin:12px 0;border:2px solid #f6dfe7;">
       <h4><span>👤 ${perfilLink(g.nombre || g.email || g.tel || "Clienta", { email: g.email, tel: g.tel, nombre: g.nombre })}${g.casillero ? ` · ${escapeHtml(g.casillero)}` : ""}</span><span class="meta" style="font-weight:600;">${chips}</span></h4>
       <div class="meta">${[g.email, g.tel].filter(Boolean).map(escapeHtml).join(" · ")}${wa ? ` · <a href="${escapeHtml(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
@@ -6859,11 +6884,12 @@ ${itemLines}
       ${g.pidio ? `<div style="background:#fff1f6;border:2px solid #f4b8cc;border-radius:12px;padding:8px 12px;margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
         <b style="font-size:14px;">💬 Pidió que le juntes todo en una sola caja <span class="meta" style="font-weight:400;">(${new Date(g.pidio.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })})</span></b>
         <button type="button" class="btn-secondary" data-pm-atendida="${escapeHtml(g.email)}" style="padding:4px 10px;font-size:12px;">✅ Ya lo atendí</button></div>` : ""}
-      ${g.listo.length ? `<div style="margin-top:8px;font-weight:700;color:#17803d;font-size:14px;">✅ Listo para mandar <span class="meta" style="font-weight:400;">(quita la palomita a lo que no vaya en esta caja)</span></div>${g.listo.map((x) => pmFila(x, { check: true, marcada: !pmDesmarcados.has(`${x.tipo}:${x.id}`) })).join("")}
+      ${varias ? `<div style="background:#fff1e6;border:2px solid #f5b98a;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;"><b>⚠️ Tiene pedidos a direcciones diferentes.</b> Revisa el 📍 de cada uno y deja palomeado solo lo que va a la misma dirección antes de armar la caja.</div>` : ""}
+      ${g.listo.length ? `<div style="margin-top:8px;font-weight:700;color:#17803d;font-size:14px;">✅ Listo para mandar <span class="meta" style="font-weight:400;">(quita la palomita a lo que no vaya en esta caja)</span></div>${g.listo.map((x) => pmFila(x, { check: true, marcada: !pmDesmarcados.has(`${x.tipo}:${x.id}`), dir: varias })).join("")}
         ${abierta ? "" : `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-armar="${escapeHtml(g.id)}" ${sel.length ? "" : "disabled"}>📦 Armar caja con lo marcado (${sel.length})</button>${g.listo.some((x) => x.tipo === "paquete") && g.email ? `<button type="button" class="btn-secondary" data-pm-personal="${escapeHtml(g.id)}">📍 Se lo entregué en persona</button>` : ""}</div>`}` : ""}
       ${pmCajaHTML(g)}
-      ${g.guardado.length ? `<div style="margin-top:10px;font-weight:700;color:#6a45b8;font-size:14px;">🧺 No mandar todavía</div>${g.guardado.map((x) => pmFila(x)).join("")}` : ""}
-      ${(g.falta.length || g.proceso.length) ? `<div style="margin-top:10px;font-weight:700;color:#8a5a00;font-size:14px;">⏳ Todavía falta / en proceso</div>${[...g.proceso, ...g.falta].map((x) => pmFila(x)).join("")}` : ""}
+      ${g.guardado.length ? `<div style="margin-top:10px;font-weight:700;color:#6a45b8;font-size:14px;">🧺 No mandar todavía</div>${g.guardado.map((x) => pmFila(x, { dir: varias })).join("")}` : ""}
+      ${(g.falta.length || g.proceso.length) ? `<div style="margin-top:10px;font-weight:700;color:#8a5a00;font-size:14px;">⏳ Todavía falta / en proceso</div>${[...g.proceso, ...g.falta].map((x) => pmFila(x, { dir: varias })).join("")}` : ""}
     </div>`;
   }
 
@@ -7227,7 +7253,12 @@ ${itemLines}
         return;
       }
       const kgOrdenes = [...ords, ...aps].reduce((s, x) => s + (x.kg || 0), 0);
-      const dirBase = pmDireccion(g);
+      // Pedidos marcados con direcciones distintas: no se juntan en una sola guía.
+      const dirsSel = new Map([...ords, ...aps].map((x) => [x, pmDirDe(x)]).filter(([, d]) => d).map(([x, d]) => [d.key, d.txt]));
+      if (dirsSel.size > 1 && !confirm(`⚠️ Marcaste pedidos que van a direcciones diferentes:\n\n${[...dirsSel.values()].map((t) => "📍 " + t).join("\n")}\n\nLo normal es armar una caja por dirección. ¿Juntarlos de todos modos en una sola caja?`)) return;
+      // La dirección de la caja es la del pedido marcado (no la del último pedido de la clienta).
+      const o1 = ords.map((x) => x.o).find((o) => o.customer && /^\d{5}$/.test(String(o.customer.cp || "").trim()) && String(o.customer.street || "").trim());
+      const dirBase = o1 ? { nombre: o1.customer.name || g.nombre || "", telefono: o1.customer.phone || g.tel || "", calle: o1.customer.street || "", colonia: o1.customer.colonia || "", ciudad: o1.customer.municipio || "", estado: o1.customer.estado || "", cp: o1.customer.cp || "", referencias: o1.customer.referencias || "" } : pmDireccion(g);
       const dirAp = aps[0] && aps[0].a.direccion && aps[0].a.direccion.cp ? { ...dirBase, ...aps[0].a.direccion } : dirBase;
       pmCaja = { key: g.id, nombre: g.nombre, tel: g.tel, email: g.email, orderIds: ords.map((x) => x.id), apartadoIds: aps.map((x) => x.id), paqueteIds: paqs.map((x) => x.id), kgOrdenes,
         pagado: paqs.length ? ords.reduce((s, x) => s + (Number(x.o.shippingNacionalMXN) || 0), 0) + aps.reduce((s, x) => s + (Number(x.a.envio) || 0), 0) : 0, dir: ords.length ? dirBase : dirAp, paso: "dir", envioId: "", orderId: "", apartadoId: "" };
