@@ -83,6 +83,11 @@ exports.handler = async (event) => {
     const existing = await getOrder(orderId);
     if (!existing) return jsonResponse(404, { error: "Pedido no encontrado." });
     correoClienta = existing.customerEmail || (existing.customer && existing.customer.email) || "";
+    // Pedidos viejos (sep-oct) no guardaban el correo: se busca su cuenta por teléfono.
+    if (!correoClienta && existing.customer && existing.customer.phone) {
+      const cuenta = await getCustomerByPhone(existing.customer.phone).catch(() => null);
+      correoClienta = (cuenta && cuenta.email) || "";
+    }
     // Otra caja de un pedido que ya salió (ej. se quedó algo sin mandar):
     // necesita la guía original, que no se toca.
     if (body.cajaExtra && !existing.trackingNumber) return jsonResponse(409, { error: "Ese pedido todavía no tiene su primera guía." });
