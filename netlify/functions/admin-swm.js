@@ -733,7 +733,10 @@ exports.handler = async (event) => {
         };
         const plantilla = await manda({ type: "template", template: { name: "aviso_pedido_nuevo", language: { code: "es_MX" }, components: [{ type: "body", parameters: ["PRUEBA", "Mae", "$0.00"].map((text) => ({ type: "text", text })) }] } });
         const texto = await manda({ type: "text", text: { body: "PRUEBA: aviso de pedido nuevo de Alpacca." } });
-        return json(200, { destino: String(to).replace(/\d(?=\d{4})/g, "•"), plantilla, texto });
+        // El respaldo que se usa cuando lo de arriba falla (número de producción).
+        const { notifyCustomerTemplate } = require("./lib/whatsapp.js");
+        const respaldo = await notifyCustomerTemplate("aviso_pedido", { phone: to, name: "Mae", texto: "PRUEBA del aviso de pedido nuevo: así te van a llegar los pedidos nuevos y pagados." });
+        return json(200, { destino: String(to).replace(/\d(?=\d{4})/g, "•"), plantilla, texto, respaldo });
       }
 
       case "probar_avisos": {
