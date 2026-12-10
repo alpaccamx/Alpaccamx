@@ -751,7 +751,19 @@ exports.handler = async (event) => {
           return json(400, { error: "Completa la dirección: nombre, teléfono, calle y número, ciudad y código postal de 5 dígitos." });
         }
         const paquetes = await Promise.all(ids.map((x) => getRecord("paquete", x)));
-        if (paquetes.some((p) => !p || p.email !== email || p.status !== "recibido")) return json(409, { error: "Solo se pueden juntar paquetes de la misma clienta que estén en el almacén o en México (sin envío)." });
+        // mover:true → también paquetes que ya están en otra caja todavía sin
+        // guía ni pago (ej. una caja que se dividió en varias). Se sacan de esa caja.
+        const viejos = new Set();
+        if (b.mover) {
+          for (const p of paquetes) {
+            if (!p || p.status !== "en_envio" || !p.envioId) continue;
+            const ev = await getRecord("envio", p.envioId);
+            if (!ev || ev.status !== "solicitado" || ev.guia || ev.cotizacion) return json(409, { error: `${p.folio} ya va en una caja cotizada o con guía.` });
+            viejos.add(p.envioId);
+          }
+        }
+        const libre = (p) => p.status === "recibido" || (b.mover && p.status === "en_envio" && viejos.has(p.envioId));
+        if (paquetes.some((p) => !p || p.email !== email || !libre(p))) return json(409, { error: "Solo se pueden juntar paquetes de la misma clienta que estén en el almacén o en México (sin envío)." });
         const pendiente = paquetes.find((p) => p.datosPendientes || (p.separar && p.separar.estado === "pedida"));
         if (pendiente) return json(409, { error: `${pendiente.folio} tiene datos o una separación pendiente.` });
         const consolidar = paquetes.length > 1;
@@ -766,9 +778,10 @@ exports.handler = async (event) => {
         };
         await saveRecord("envio", rec);
         await Promise.all(ids.map((x) => mutateRecord("paquete", x, (p) => {
-          if (p.status !== "recibido") return null;
+          if (!libre(p)) return null;
           p.status = "en_envio"; p.envioId = rec.id; return p;
         })));
+        for (const v of viejos) await soltarNoAsignados(v).catch((err) => console.error("soltar paquetes:", err));
         const otros = (await listRecords("envio", { email })).filter((e) => e.id !== rec.id && e.status === "solicitado" && !e.guia && !e.cotizacion && (e.paqueteIds || []).some((x) => ids.includes(x)));
         for (const e of otros) await soltarNoAsignados(e.id).catch((err) => console.error("soltar paquetes:", err));
         const final = (await soltarNoAsignados(rec.id).catch(() => null)) || rec;
