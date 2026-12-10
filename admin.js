@@ -74,7 +74,7 @@
         if (key.startsWith("arancel")) pricingConfig.arancelPct = num;
         if (key === "dolarquepagasaabw") pricingConfig.costRate = num;
       }
-      if (currentView === "inicio") renderHome();
+      refrescarInicio();
       // Para que las tarjetas de pedido ya muestren la ganancia.
       if (allOrders.length && currentView !== "pedidos" && currentView !== "corea") applyFilters();
     } catch (err) {
@@ -389,7 +389,7 @@
     if (allOrders.length) {
       applyFilters();
     }
-    if (currentView === "inicio") renderHome();
+    refrescarInicio();
     if (currentView === "catalogo") renderCatalogList();
   }
 
@@ -452,7 +452,7 @@
       rememberOrders(allOrders);
       filtersEl.style.display = "flex";
       applyFilters();
-      if (currentView === "inicio") renderHome();
+      refrescarInicio();
       if (currentView === "clientas") renderClients();
     } catch (err) {
       setStatus("No se pudo conectar con el servidor.");
@@ -649,7 +649,7 @@
     filterCountEl.textContent = filteredOrders.length === total
       ? `${total} pedido${total === 1 ? "" : "s"}`
       : `${filteredOrders.length} de ${total} pedidos`;
-    if (currentView === "inicio") renderHome();
+    refrescarInicio();
     if (currentView === "compras") renderAbw();
   }
 
@@ -1600,6 +1600,7 @@
       (data.orders || []).forEach((u) => { const i = allOrders.findIndex((x) => x.id === u.id); if (i >= 0) allOrders[i] = u; });
       showToast(ok ? "✅ Diferencia marcada como pagada." : "Comprobante rechazado; ya le avisé.");
       applyFilters();
+      refrescarInicio();
     } catch (err) { alert(err.message); btn.disabled = false; }
   });
 
@@ -3002,7 +3003,7 @@ ${itemLines}
     const badgeEl = document.getElementById("restock-requests-badge");
 
     restockCount = requests.length;
-    if (currentView === "inicio") renderHome();
+    refrescarInicio();
     badgeEl.textContent = requests.length ? String(requests.length) : "";
     badgeEl.style.display = requests.length ? "inline-flex" : "none";
     updateMoreBadge();
@@ -4755,6 +4756,88 @@ ${itemLines}
     return { total: tienda.length + sw.length + pv, partes, go, ids: [...tienda.map((o) => `o:${o.id}:${(o.proofsExtra || []).length}`), ...sw.map((r) => `s:${r.id}:${r.pago.comprobanteAt || ""}`)] };
   }
 
+  function refrescarInicio() {
+    if (currentView === "inicio") renderHome();
+    else if (currentView === "comprobantes") renderComprob();
+  }
+
+  /* 🔎 Comprobantes por revisar: todos en una sola lista, con filtro por
+     sección. Se aprueban o rechazan aquí mismo; "Abrir" lleva a su sección. */
+  let comprobFiltro = "todos";
+  const COMPROB_SEC = [["todos", "Todos"], ["tienda", "🛍️ Tienda"], ["ps", "🛒 Personal shopper"], ["da", "🇺🇸 Dirección americana"], ["pv", "💄 Sephora Sale"]];
+  function comprobItems() {
+    const items = [];
+    const fecha = (iso) => iso ? new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+    (allOrders || []).forEach((o) => {
+      const c = o.customer || {};
+      const vista = typeof pedidoTipo === "function" && pedidoTipo(o) === "corea" ? "corea" : "pedidos";
+      const abrir = `<button type="button" class="btn-ghost" data-global-go="${vista}" data-global-q="${escapeHtml(orderNumber(o))}" style="padding:6px 10px;font-size:13px;">Abrir ›</button>`;
+      if (o.status === "pending" && o.hasPaymentProof) {
+        items.push({ sec: "tienda", at: o.proofUploadedAt || o.createdAt, quien: c.name || "", titulo: `Pedido #${orderNumber(o)} · pago del pedido`, monto: o.grandTotal, fecha: fecha(o.proofUploadedAt || o.createdAt),
+          ver: `<button type="button" class="btn-secondary" data-view-proof="${escapeHtml(o.id)}" style="padding:6px 10px;font-size:13px;">📎 Ver comprobante</button>${(o.proofsMore || []).map((m) => ` <button type="button" class="btn-secondary" data-view-proof="${escapeHtml(o.id)}" data-view-proof-n="${m.n}" style="padding:6px 10px;font-size:13px;">📎 ${m.n + 1}</button>`).join("")}`,
+          acc: `<button type="button" class="btn-primary" data-comprob-confirmar="${escapeHtml(o.id)}" style="padding:6px 12px;font-size:13px;">✅ Confirmar pago</button>${abrir}` });
+      }
+      (o.proofsExtra || []).filter((x) => x.status === "revision").forEach((x) => {
+        items.push({ sec: "tienda", at: x.at, quien: c.name || "", titulo: `Pedido #${orderNumber(o)} · ${o.cargoEnvio ? "envío de la caja" : "diferencia"}`, monto: x.monto, fecha: fecha(x.at),
+          ver: `<button type="button" class="btn-secondary" data-view-proof="${escapeHtml(o.id)}" data-view-proof-extra="${x.n}" style="padding:6px 10px;font-size:13px;">📎 Ver comprobante</button>`,
+          acc: `<button type="button" class="btn-primary" data-diff-pagado="${escapeHtml(o.id)}" style="padding:6px 12px;font-size:13px;">✅ Ya me pagó</button><button type="button" class="btn-secondary" data-diff-rechazar="${escapeHtml(o.id)}" style="padding:6px 12px;font-size:13px;">❌ Rechazar</button>${abrir}` });
+      });
+    });
+    if (swmLoaded) {
+      const enRev = (r) => r.pago && r.pago.status === "revision";
+      const add = (kind, r) => {
+        const ps = kind === "compra" || (kind === "envio" && envioEsPs(r, swmData));
+        const go = ps ? "ps" : "swm";
+        items.push({ sec: ps ? "ps" : "da", at: r.pago.comprobanteAt || r.updatedAt, quien: r.name || r.email || "", titulo: `${r.folio} · ${{ compra: "compra", envio: "envío", paquete: "paquete" }[kind]}`, monto: r.pago.monto, fecha: fecha(r.pago.comprobanteAt),
+          ver: r.pago.comprobanteAt ? `<button type="button" class="btn-secondary" data-swm-file="comprobante/${kind}/${escapeHtml(r.id)}" style="padding:6px 10px;font-size:13px;">📎 Ver comprobante</button>` : "",
+          acc: `<button type="button" class="btn-primary" data-comprob-swm-ok="${kind}:${escapeHtml(r.id)}" style="padding:6px 12px;font-size:13px;">✅ Aprobar pago</button><button type="button" class="btn-secondary" data-comprob-swm-no="${kind}:${escapeHtml(r.id)}" style="padding:6px 12px;font-size:13px;">❌ Rechazar</button><button type="button" class="btn-ghost" data-global-go="${go}" data-global-q="${escapeHtml(r.folio)}" style="padding:6px 10px;font-size:13px;">Abrir ›</button>` });
+      };
+      swmData.compras.filter(enRev).forEach((r) => add("compra", r));
+      swmData.envios.filter(enRev).forEach((r) => add("envio", r));
+      swmData.paquetes.filter(enRev).forEach((r) => add("paquete", r));
+    }
+    if (PREVENTA_ACTIVA && pvApartadosLigeros) {
+      pvApartadosLigeros.filter(pvPorRevisar).forEach((a) => {
+        items.push({ sec: "pv", at: a.updatedAt || a.createdAt, quien: a.nombre || a.name || a.email || "", titulo: `${a.folio || "Apartado"} · Sephora Sale`, monto: null, fecha: fecha(a.updatedAt),
+          ver: "", acc: `<button type="button" class="btn-ghost" data-global-go="preventa" data-global-first="${escapeHtml(a.id)}" data-global-q="${escapeHtml(a.folio || "")}" style="padding:6px 10px;font-size:13px;">Abrir para revisar ›</button>` });
+      });
+    }
+    return items.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  }
+  function renderComprob() {
+    const list = document.getElementById("comprob-list"), fil = document.getElementById("comprob-filtros");
+    if (!list) return;
+    const items = comprobItems();
+    const cuenta = (k) => k === "todos" ? items.length : items.filter((x) => x.sec === k).length;
+    fil.innerHTML = COMPROB_SEC.filter(([k]) => k === "todos" || cuenta(k) || comprobFiltro === k).map(([k, l]) => `<button type="button" class="tab${comprobFiltro === k ? " active" : ""}" data-comprob-filtro="${k}">${l} (${cuenta(k)})</button>`).join("");
+    const ver = comprobFiltro === "todos" ? items : items.filter((x) => x.sec === comprobFiltro);
+    const etiqueta = Object.fromEntries(COMPROB_SEC);
+    list.innerHTML = ver.length ? ver.map((x) => `<div class="card" style="padding:12px 14px;">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;"><b>${escapeHtml(x.quien || "(sin nombre)")}</b>${x.monto != null ? `<b>${formatPrice(x.monto)}</b>` : ""}</div>
+        <div class="meta">${escapeHtml(x.titulo)} · ${etiqueta[x.sec]}${x.fecha ? ` · subido ${escapeHtml(x.fecha)}` : ""}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center;">${x.ver}${x.acc}</div></div>`).join("")
+      : `<p class="meta" style="text-align:center;padding:24px 0;">🎉 No hay comprobantes por revisar${comprobFiltro === "todos" ? "" : " en esta sección"}.</p>`;
+  }
+  function abrirComprobantes() {
+    showView("comprobantes");
+    renderComprob();
+    if (!swmLoaded) loadSwm({ quiet: true }).then(renderComprob).catch(() => {});
+  }
+  document.addEventListener("click", async (e) => {
+    const view = document.getElementById("comprob-view");
+    if (!view || !view.contains(e.target)) return;
+    const f = e.target.closest("[data-comprob-filtro]");
+    if (f) { comprobFiltro = f.dataset.comprobFiltro; renderComprob(); return; }
+    const pr = e.target.closest("[data-view-proof], [data-swm-file]");
+    if (pr) { e.preventDefault(); e.stopPropagation(); galeriaAbrir(pr); return; }
+    const cf = e.target.closest("[data-comprob-confirmar]");
+    if (cf) { if (!confirm("¿Ya verificaste que el dinero llegó a tu cuenta? Se confirma el pedido y le llega el aviso a la clienta.")) return; cf.disabled = true; await confirmOrCancel(cf.dataset.comprobConfirmar, "confirm"); renderComprob(); return; }
+    const ok = e.target.closest("[data-comprob-swm-ok]");
+    if (ok) { const [kind, id] = ok.dataset.comprobSwmOk.split(":"); if (confirm("¿Ya verificaste que el dinero llegó a tu cuenta?")) { await swmAct({ accion: "aprobar_pago", kind, id }, ok); renderComprob(); } return; }
+    const no = e.target.closest("[data-comprob-swm-no]");
+    if (no) { const [kind, id] = no.dataset.comprobSwmNo.split(":"); const motivo = prompt("¿Por qué lo rechazas? (se lo mandamos a la clienta)", "No encontramos tu transferencia, revisa el comprobante."); if (motivo != null) { await swmAct({ accion: "rechazar_pago", kind, id, motivo }, no); renderComprob(); } return; }
+  });
+
   function renderHome() {
     const todoEl = document.getElementById("home-todo");
     if (!todoEl) return;
@@ -4765,7 +4848,7 @@ ${itemLines}
     const pending = allOrders.filter((o) => o.status === "pending").length;
     const rev = comprobantesPorRevisar();
     const cards = [
-      ...(rev.total ? [{ n: rev.total, label: "🔎 Comprobantes por revisar", hint: rev.partes.join(" · "), go: rev.go === "ps" ? "ps-revisar" : rev.go, cls: "hot" }] : []),
+      ...(rev.total ? [{ n: rev.total, label: "🔎 Comprobantes por revisar", hint: rev.partes.join(" · "), go: "comprobantes", cls: "hot" }] : []),
       { n: pending, label: "Por confirmar pago", hint: "Revisa comprobantes", go: "pending", cls: "hot" },
       { n: count("por_abw"), label: "Por pedir a ABW", hint: "Ver lista de compra", go: "abw", cls: "pink" },
       { n: count("esperando_abw"), label: "Esperando ABW", hint: "Ya pedidos, en camino", go: "esperando_abw" },
@@ -6065,7 +6148,7 @@ ${itemLines}
     if (!changed) return;
     allOrders = list;
     // Solo se repinta solo lo que no tiene campos a medio escribir.
-    if (currentView === "inicio") renderHome();
+    refrescarInicio();
     if (currentView === "compras") renderAbw();
     if (currentView === "clientas") renderClients();
     if (!nuevos.length && !pagados.length) return;
@@ -6116,7 +6199,7 @@ ${itemLines}
       knownRev = new Set(ahora.keys());
       if (!nuevos.length) return;
       if (!["swm", "ps", "pm", "preventa"].includes(currentView)) { swmData = d; swmLoaded = true; }
-      if (currentView === "inicio") renderHome();
+      refrescarInicio();
       const msgs = nuevos.map((k) => ahora.get(k));
       const text = msgs.length === 1 ? msgs[0] : `${msgs[0]} (+${msgs.length - 1} más)`;
       const dest = nuevos.some((k) => k.startsWith("s:")) ? (sw.some((r) => (d.compras || []).includes(r)) ? "ps" : "swm") : "preventa";
@@ -6292,7 +6375,7 @@ ${itemLines}
       navBadge.style.display = badge.style.display;
       updateMoreBadge();
       if (currentView === "swm" || currentView === "ps" || currentView === "pm") renderSwmAdmin();
-      if (currentView === "inicio") renderHome();
+      refrescarInicio();
     } catch (err) {
       if (!quiet) setStatus("No se pudo conectar con el servidor.");
     } finally {
@@ -8767,7 +8850,7 @@ ${itemLines}
       aviso.style.display = activos || revisar ? "" : "none";
       aviso.innerHTML = `🛍️ <b>Preventa Sephora:</b> ${activos} apartado${activos === 1 ? "" : "s"}${revisar ? ` · <b>${revisar} comprobante${revisar === 1 ? "" : "s"} por revisar</b>` : ""} <span style="text-decoration:underline;">Ver apartados ›</span>`;
     }
-    if (currentView === "inicio") renderHome();
+    refrescarInicio();
   }
 
   async function pvAct(body, btn) {
@@ -9489,6 +9572,7 @@ ${itemLines}
     ajustes: { el: "settings-view", title: "⚙️ Ajustes", nav: "mas" },
     papelera: { el: "trash-view", title: "🗑️ Papelera", nav: "mas" },
     revision: { el: "revision-view", title: "🔄 Revisión ABW", nav: "mas" },
+    comprobantes: { el: "comprob-view", title: "🔎 Comprobantes por revisar", nav: "inicio", display: "block" },
     cupones: { el: "coupons-view", title: "🎟️ Cupones", nav: "mas" },
     preventa: { el: "preventa-view", title: PREVENTA_ACTIVA ? "🛍️ Preventa" : "🗄️ Archivo · Sephora Sale", nav: PREVENTA_ACTIVA ? "inventario" : "mas" },
   };
@@ -9781,6 +9865,7 @@ ${itemLines}
     const go = c.dataset.homeGo;
     if (go === "abw") showView("compras");
     else if (go === "ps-revisar") { psTab = "revisar"; swmSearch = ""; showView("ps"); }
+    else if (go === "comprobantes") abrirComprobantes();
     else if (go === "restock" || go === "swm" || go === "ps" || go === "pm" || go === "preventa") showView(go);
     else goToOrders(go);
   });
