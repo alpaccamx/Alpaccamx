@@ -65,6 +65,27 @@ exports.handler = async (event) => {
   const ids = [...new Set((Array.isArray(body.orderIds) ? body.orderIds : [body.orderId]).filter(Boolean).map(String))];
   const stage = String(body.stage || "");
   if (!ids.length) return jsonResponse(400, { error: "Falta orderId." });
+  // Corregir la dirección de pedidos sin avisar a la clienta: { orderIds, direccion: { street, cp, colonia, ... } }
+  if (body.direccion && typeof body.direccion === "object" && !stage) {
+    const permitidos = ["street", "cp", "colonia", "municipio", "estado", "referencias"];
+    const cambios = {};
+    for (const k of permitidos) {
+      if (typeof body.direccion[k] === "string" && body.direccion[k].trim()) cambios[k] = body.direccion[k].trim().slice(0, 200);
+    }
+    if (!Object.keys(cambios).length) return jsonResponse(400, { error: "Falta la dirección." });
+    try {
+      const out = [];
+      for (const id of ids.slice(0, MAX_ORDERS)) {
+        const existing = await getOrder(id);
+        if (!existing) continue;
+        out.push(await updateOrderFields(id, { customer: { ...(existing.customer || {}), ...cambios } }));
+      }
+      return jsonResponse(200, { orders: out });
+    } catch (err) {
+      console.error("Error corrigiendo dirección:", err);
+      return jsonResponse(500, { error: "No se pudo guardar." });
+    }
+  }
   if (typeof body.entregaPersonal === "boolean" && !stage) {
     try {
       const existing = await getOrder(ids[0]);
