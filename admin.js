@@ -5374,7 +5374,7 @@ ${itemLines}
     pagados.forEach((o) => (o.items || []).forEach((it) => { const k = `${it.marca || ""} ${it.nombre || it.sku || ""}`.trim(); prods.set(k, (prods.get(k) || 0) + (Number(it.qty) || 0)); }));
     const top = [...prods].sort((a, b) => b[1] - a[1]).slice(0, 5);
     // Lo que tiene pendiente ahorita.
-    const g = swmLoaded ? pmGrupos().find((x) => (x.email && P.emails.includes(x.email)) || (x.tel && P.tels.includes(x.tel))) : null;
+    const g = swmLoaded ? pmGrupos({ porDireccion: false }).find((x) => (x.email && P.emails.includes(x.email)) || (x.tel && P.tels.includes(x.tel))) : null;
     const tel = P.tels[0] || "";
     const wa = waLinkFromPhone(tel);
     const stat = (n, l) => `<div class="pf-stat"><b>${n}</b><span>${l}</span></div>`;
@@ -6614,7 +6614,7 @@ ${itemLines}
   const pmEmail = (x) => String(x || "").trim().toLowerCase();
   const pmTel = (x) => String(x || "").replace(/\D/g, "").slice(-10);
 
-  function pmGrupos() {
+  function pmGrupos({ porDireccion = true } = {}) {
     const D = swmLoaded ? swmData : { paquetes: [], compras: [], envios: [], casilleros: {} };
     const entradas = [];
     const E = (x) => { entradas.push(x); };
@@ -6725,11 +6725,29 @@ ${itemLines}
       if (!g.email && x.email) g.email = x.email;
       if (!g.tel && x.tel) g.tel = x.tel;
     });
-    return [...grupos.values()].map((g) => {
-      g.id = g.email || g.tel || g.raiz;
+    // Si la misma clienta pidió a direcciones diferentes, cada dirección va en
+    // su propio apartado (no se juntan por error). Lo que no trae dirección
+    // (paquetes del casillero, compras) se queda con su dirección de siempre.
+    let lista = [...grupos.values()];
+    if (porDireccion) {
+      lista = lista.flatMap((g) => {
+        const dirs = new Map();
+        g.entradas.forEach((x) => { const d = pmDirDe(x); if (d && !dirs.has(d.key)) dirs.set(d.key, { ...d, x }); });
+        if (dirs.size < 2) return [g];
+        const base = pmDireccion({ email: g.email, tel: g.tel, nombre: g.nombre });
+        const kBase = dirs.has(pmDirKey(base.calle, base.cp)) ? pmDirKey(base.calle, base.cp) : [...dirs.keys()][0];
+        return [...dirs.entries()].map(([k, d], i) => {
+          const ents = g.entradas.filter((x) => { const dd = pmDirDe(x); return dd ? dd.key === k : k === kBase; });
+          const nom = (ents.find((x) => x.nombre) || {}).nombre || g.nombre;
+          return { ...g, raiz: `${g.raiz}@${k}`, nombre: nom, entradas: ents, dirKey: k, dirTxt: d.txt, dirN: i + 1, dirTotal: dirs.size, dirBase: k === kBase, dir: pmDirCompleta(d.x, g) };
+        });
+      });
+    }
+    return lista.map((g) => {
+      g.id = (g.email || g.tel || g.raiz) + (g.dirKey ? `@${g.dirKey}` : "");
       g.casillero = g.email && D.casilleros ? D.casilleros[g.email] || "" : "";
       // Pidió "mándame todo junto" desde su cuenta.
-      g.pidio = (D.juntar || []).find((j) => j.email === g.email && j.status === "pendiente") || null;
+      g.pidio = g.dirKey && !g.dirBase ? null : (D.juntar || []).find((j) => j.email === g.email && j.status === "pendiente") || null;
       ["listo", "guardado", "falta", "proceso"].forEach((s) => { g[s] = g.entradas.filter((x) => x.estado === s); });
       return g;
     });
@@ -6738,6 +6756,7 @@ ${itemLines}
   // La dirección con la que se arma la caja: la del último envío de su
   // casillero; si no hay, la de su último pedido.
   function pmDireccion(g) {
+    if (g.dir) return { ...g.dir };
     const envs = swmLoaded ? swmData.envios.filter((e) => e.email === g.email && e.direccion && /^\d{5}$/.test(String(e.direccion.cp || ""))).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) : [];
     if (envs[0]) return { ...envs[0].direccion };
     // Su último pedido de la tienda con dirección, aunque ya se haya enviado.
@@ -6777,6 +6796,15 @@ ${itemLines}
     const d = (x.tipo === "envio" && x.e && x.e.direccion) || (x.tipo === "apartado" && x.a && x.a.direccion) || null;
     if (!d || (!String(d.calle || "").trim() && !d.cp)) return null;
     return { txt: [d.calle, d.colonia, d.ciudad, d.estado, d.cp && `CP ${d.cp}`].filter(Boolean).join(", "), key: pmDirKey(d.calle, d.cp) };
+  }
+  // La dirección completa (para la guía) de un pedido, envío o apartado.
+  function pmDirCompleta(x, g) {
+    if (x.tipo === "pedido") {
+      const c = x.o.customer || {};
+      return { nombre: c.name || g.nombre || "", telefono: c.phone || g.tel || "", calle: c.street || "", colonia: c.colonia || "", ciudad: c.municipio || "", estado: c.estado || "", cp: c.cp || "", referencias: c.referencias || "" };
+    }
+    const d = (x.e && x.e.direccion) || (x.a && x.a.direccion) || {};
+    return { nombre: d.nombre || g.nombre || "", telefono: d.telefono || g.tel || "", calle: d.calle || "", colonia: d.colonia || "", ciudad: d.ciudad || "", estado: d.estado || "", cp: d.cp || "", referencias: d.referencias || "" };
   }
   function pmVariasDirs(g) {
     const keys = new Set([...g.listo, ...g.guardado, ...g.proceso, ...g.falta].map(pmDirDe).filter(Boolean).map((d) => d.key));
@@ -6880,6 +6908,7 @@ ${itemLines}
     return `<div class="swm-card" data-pm-card="${escapeHtml(g.id)}" style="margin:12px 0;border:2px solid #f6dfe7;">
       <h4><span>👤 ${perfilLink(g.nombre || g.email || g.tel || "Clienta", { email: g.email, tel: g.tel, nombre: g.nombre })}${g.casillero ? ` · ${escapeHtml(g.casillero)}` : ""}</span><span class="meta" style="font-weight:600;">${chips}</span></h4>
       <div class="meta">${[g.email, g.tel].filter(Boolean).map(escapeHtml).join(" · ")}${wa ? ` · <a href="${escapeHtml(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
+      ${g.dirKey ? `<div style="background:#eef6ff;border:2px solid #9cc3ee;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;"><b>📍 Dirección ${g.dirN} de ${g.dirTotal}:</b> ${escapeHtml(g.dirTxt)}<div class="meta">Esta clienta tiene pedidos a ${g.dirTotal} direcciones diferentes; cada una va en su propio apartado y su propia caja.</div></div>` : ""}
       ${pasos.length && !abierta ? `<div style="background:#fff7e8;border:1px solid #f3dca8;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;"><div style="font-weight:800;margin-bottom:4px;">Qué hacer</div>${pasos.map((x) => `<div style="padding:3px 0;">${x.txt}</div>`).join("")}</div>` : ""}
       ${g.pidio ? `<div style="background:#fff1f6;border:2px solid #f4b8cc;border-radius:12px;padding:8px 12px;margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
         <b style="font-size:14px;">💬 Pidió que le juntes todo en una sola caja <span class="meta" style="font-weight:400;">(${new Date(g.pidio.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })})</span></b>
@@ -8086,7 +8115,7 @@ ${itemLines}
     });
     // Lo que tiene listo en la tienda o en el Sephora Sale: se junta desde Por enviar.
     if (!sinPm && c.email && typeof pmGrupos === "function") {
-      const g = pmGrupos().find((x) => x.email === c.email);
+      const g = pmGrupos({ porDireccion: false }).find((x) => x.email === c.email);
       const otros = g ? g.listo.filter((x) => x.tipo === "pedido" || x.tipo === "apartado") : [];
       if (otros.length) out.push({ txt: `🧾 También tiene listo ${otros.map((x) => escapeHtml(x.titulo.replace(/^\S+\s/, ""))).join(", ")}. Júntalo en la misma caja desde <b>Por enviar</b>.`,
         btn: `<button type="button" class="btn-secondary" data-global-go="pm" data-global-q="${escapeHtml(c.email)}" style="padding:8px 14px;font-size:13px;">Ir a Por enviar ›</button>` });
