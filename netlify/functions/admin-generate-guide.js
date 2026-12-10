@@ -64,8 +64,12 @@ exports.handler = async (event) => {
   }
 
   let envioPagado = false;
+  // Correo de la clienta para la guía: la paquetería (FedEx, Estafeta...) le
+  // manda sus avisos de rastreo a ella. Sin esto Envíos Perros pone el de Mae.
+  let correoClienta = "";
   if (envioId) {
     const envio = await getRecord("envio", String(envioId));
+    if (envio) correoClienta = envio.email || "";
     if (!envio) return jsonResponse(404, { error: "Envío no encontrado." });
     if (!["solicitado", "cotizado", "pagado", "en_mexico", ...(body.cajaExtra ? ["enviado"] : [])].includes(envio.status)) return jsonResponse(409, { error: "Ese envío ya se mandó o está cancelado." });
     if (body.cajaExtra) {
@@ -78,6 +82,7 @@ exports.handler = async (event) => {
   } else if (orderId) {
     const existing = await getOrder(orderId);
     if (!existing) return jsonResponse(404, { error: "Pedido no encontrado." });
+    correoClienta = existing.customerEmail || (existing.customer && existing.customer.email) || "";
     // Otra caja de un pedido que ya salió (ej. se quedó algo sin mandar):
     // necesita la guía original, que no se toca.
     if (body.cajaExtra && !existing.trackingNumber) return jsonResponse(409, { error: "Ese pedido todavía no tiene su primera guía." });
@@ -85,9 +90,11 @@ exports.handler = async (event) => {
   for (const aid of apartadoIds) {
     const ap = await getApartado(aid);
     if (!ap) return jsonResponse(404, { error: "Apartado no encontrado." });
+    if (!correoClienta) correoClienta = ap.email || "";
     if (!["liquidado", "enviado"].includes(ap.status)) return jsonResponse(409, { error: `El apartado ${ap.folio} todavía no está liquidado.` });
   }
 
+  const correoValido = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(correoClienta).trim()) ? String(correoClienta).trim() : "";
   try {
     let trackingNumber;
     let carrierLabel;
@@ -107,6 +114,7 @@ exports.handler = async (event) => {
         service,
         destination: {
           company: destination.name || "Cliente",
+          ...(correoValido ? { email: correoValido } : {}),
           name: destination.name || "Cliente",
           phone: destination.phone,
           street: destination.street,
@@ -123,7 +131,7 @@ exports.handler = async (event) => {
       const { quotationId, rateId, carrierSlug, serviceCode } = body;
       if (!quotationId || !rateId) return jsonResponse(400, { error: "Falta la paquetería elegida." });
 
-      const shipment = await skydropx.createShipment({ rateId, destination, declaredValue: body.declaredValue });
+      const shipment = await skydropx.createShipment({ rateId, destination: correoValido ? { ...destination, email: correoValido } : destination, declaredValue: body.declaredValue });
       console.log("Skydropx guía:", JSON.stringify(shipment));
       if (shipment.failed) return jsonResponse(502, { error: `Skydropx no pudo generar la guía (estado: ${shipment.status}). Revisa tu panel de Skydropx.` });
       trackingNumber = shipment.trackingNumber || `Revisa el número de guía en tu panel de Skydropx (envío ${shipment.id || ""})`.trim();
