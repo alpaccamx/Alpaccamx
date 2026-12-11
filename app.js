@@ -585,6 +585,21 @@ function wishlistButtonHTML(id) {
    Los servidores ya guardan solo los dígitos, así que los espacios no
    afectan búsquedas ni avisos. Si el autocompletado pone la lada de país
    (+52, +1) se quita sola. */
+/* País del teléfono del pedido (🇲🇽 / 🇺🇸): se recuerda en este navegador
+   para no tener que elegirlo cada vez. Si el autocompletado pega un +1,
+   se cambia solo a Estados Unidos. */
+const PHONE_COUNTRY_KEY = "alpacca_phone_country";
+document.addEventListener("DOMContentLoaded", () => {
+  const sel = document.getElementById("customer-phone-country");
+  const inp = document.getElementById("customer-phone");
+  if (!sel) return;
+  try { if (localStorage.getItem(PHONE_COUNTRY_KEY) === "US") sel.value = "US"; } catch (err) { /* sin storage */ }
+  sel.addEventListener("change", () => { try { localStorage.setItem(PHONE_COUNTRY_KEY, sel.value); } catch (err) { /* sin storage */ } });
+  if (inp) inp.addEventListener("input", () => {
+    const d = String(inp.value || "").replace(/\D/g, "");
+    if (/^\s*\+1/.test(inp.value) || (d.length === 11 && d.startsWith("1"))) { sel.value = "US"; try { localStorage.setItem(PHONE_COUNTRY_KEY, "US"); } catch (err) { /* sin storage */ } }
+  });
+});
 const PHONE_INPUTS = ["customer-phone", "signup-phone", "settings-phone", "restock-phone", "americano-customer-phone"];
 function phone10(v) {
   const d = String(v || "").replace(/\D/g, "");
@@ -6297,6 +6312,7 @@ function getCustomerFields() {
   return {
     name: document.getElementById("customer-name").value.trim(),
     phone: document.getElementById("customer-phone").value.trim(),
+    ...((document.getElementById("customer-phone-country") || {}).value === "US" ? { phoneCountry: "US" } : {}),
     cp: document.getElementById("customer-cp").value.trim(),
     street: document.getElementById("customer-street").value.trim(),
     colonia: document.getElementById("customer-colonia").value.trim(),

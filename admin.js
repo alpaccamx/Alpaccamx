@@ -1545,7 +1545,7 @@
     return `
       <div class="customer">
         👤 ${perfilLink(c.name || "(sin nombre)", { email: o.customerEmail || c.email, tel: c.phone, nombre: c.name })}<br/>
-        ${c.phone ? `📞 <a href="tel:${escapeAttr(c.phone)}">${escapeHtml(c.phone)}</a><br/>` : ""}
+        ${c.phone ? `📞 ${c.phoneCountry === "US" ? "🇺🇸 +1 " : ""}<a href="tel:${escapeAttr(c.phoneCountry === "US" ? "+1" + c.phone : c.phone)}">${escapeHtml(c.phone)}</a><br/>` : ""}
         ${hasAddress
           ? `📍 ${escapeHtml([c.street, c.colonia].filter(Boolean).join(", "))}<br/>
              &nbsp;&nbsp;&nbsp;${escapeHtml([c.municipio, c.estado].filter(Boolean).join(", "))}${c.cp ? ", CP " + escapeHtml(c.cp) : ""}<br/>`
@@ -1560,7 +1560,7 @@
     let html = o.hasPaymentProof ? `<div style="margin-top:8px;"><button type="button" data-view-proof="${escapeHtml(o.id)}" style="font-size: 14px;font-weight:700;color:#0b6bc2;text-decoration:none;background:none;border:none;padding:0;cursor:pointer;">📎 Ver comprobante de pago${(o.proofsMore || []).length ? " 1" : ""}</button>${(o.proofsMore || []).map((m) => ` <button type="button" data-view-proof="${escapeHtml(o.id)}" data-view-proof-n="${m.n}" style="font-size: 14px;font-weight:700;color:#0b6bc2;text-decoration:none;background:none;border:none;padding:0 0 0 10px;cursor:pointer;">📎 Comprobante ${m.n + 1}</button>`).join("")}</div>` : "";
     // Transferencia por confirmar y todavía sin comprobante: se nota y se le puede recordar.
     if (o.status === "pending" && o.source !== "mercadopago" && !o.hasPaymentProof) {
-      const wa = waLinkFromPhone(o.customer && o.customer.phone);
+      const wa = waLinkFromPhone(o.customer && o.customer.phone, o.customer && o.customer.phoneCountry);
       const nombre = ((o.customer && o.customer.name) || "").trim().split(/\s+/)[0];
       const txt = `Hola${nombre ? ` ${nombre}` : ""} 💕 vi tu pedido #${orderNumber(o)} por ${formatPrice(o.grandTotal)}. Cuando hagas tu transferencia, sube tu comprobante en alpacca.mx > Mi cuenta > Mis pedidos (o mándamelo por aquí) para confirmarlo 🌸`;
       html += `<div style="margin-top:8px;background:#fff8ea;border:1px solid #f6dcbd;border-radius:12px;padding:8px 12px;font-size:14px;">⏳ <b>Todavía no sube su comprobante.</b> En cuanto lo suba, aquí te sale el botón "Ver comprobante de pago".${wa ? ` <a class="btn-secondary" style="text-decoration:none;margin-left:6px;padding:4px 10px;font-size:13px;" target="_blank" rel="noopener" href="${escapeHtml(`${wa}?text=${encodeURIComponent(txt)}`)}">💬 Recordárselo por WhatsApp</a>` : ""}</div>`;
@@ -3172,9 +3172,9 @@ ${itemLines}
     entregado: "#2fa968",
   };
 
-  function waLinkFromPhone(phone) {
+  function waLinkFromPhone(phone, pais) {
     const phoneDigits = (phone || "").replace(/[^0-9]/g, "");
-    const waNumber = phoneDigits.length === 10 ? "521" + phoneDigits : phoneDigits;
+    const waNumber = phoneDigits.length === 10 ? (pais === "US" ? "1" : "521") + phoneDigits : phoneDigits;
     return waNumber ? `https://wa.me/${waNumber}` : "";
   }
 
@@ -3956,7 +3956,7 @@ ${itemLines}
     const r = o.reembolso;
     if (!r || r.status !== "pendiente") return "";
     const falt = (o.faltantes || []).map((f) => `${f.marca ? `${f.marca} ` : ""}${f.nombre}${f.qty > 1 ? ` ×${f.qty}` : ""}`);
-    const base = waLinkFromPhone(o.customer && o.customer.phone);
+    const base = waLinkFromPhone(o.customer && o.customer.phone, o.customer && o.customer.phoneCountry);
     return `<div style="background:#fff3f3;border:1px solid #f3c9c9;border-radius:12px;padding:10px 12px;margin:10px 0;">
       <div style="font-weight:700;font-size:14px;">💸 Reembolso pendiente: ${formatPrice(r.monto)}</div>
       <div class="meta">Faltó al armar: ${escapeHtml(falt.join(", "))}. ${o.source === "mercadopago" ? `Pagó con tarjeta: en Mercado Pago entra a Actividad, abre el pago${o.paymentId ? ` #${escapeHtml(String(o.paymentId))}` : ""}, toca "Devolver dinero" y haz una devolución parcial de ${formatPrice(r.monto)}.` : "Pagó por transferencia: pídele su CLABE y transfiérele."}</div>
@@ -4504,7 +4504,7 @@ ${itemLines}
           ${baseAp ? `<a class="btn-primary" style="text-decoration:none;display:inline-block;margin-top:8px;" target="_blank" rel="noopener" href="${escapeHtml(`${baseAp}?text=${encodeURIComponent(txt)}`)}">💬 Escribirle también por WhatsApp</a>` : ""}
         </div>`;
         }
-        const base = waLinkFromPhone(o.customer && o.customer.phone);
+        const base = waLinkFromPhone(o.customer && o.customer.phone, o.customer && o.customer.phoneCountry);
         return `<div class="pack-done">
           <div><b>#${orderNumber(o)}</b> · Reembolso: <b>${formatPrice(monto)}</b></div>
           <div class="meta">${escapeHtml(lista.join(", "))}</div>

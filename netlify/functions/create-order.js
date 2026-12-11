@@ -256,6 +256,7 @@ exports.handler = async (event) => {
     customer: {
       name: String((customer && customer.name) || ""),
       phone: phoneDigits,
+      ...(customer && customer.phoneCountry === "US" ? { phoneCountry: "US" } : {}),
       cp: String((customer && customer.cp) || ""),
       street: String((customer && customer.street) || ""),
       colonia: String((customer && customer.colonia) || ""),
