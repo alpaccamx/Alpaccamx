@@ -32,7 +32,7 @@ exports.handler = async (event) => {
       ? allOrders.filter((o) => String(o.customer?.phone || "").replace(/[^0-9]/g, "") === phone)
       : [];
     const imgs = await fotosPorSku();
-    return jsonResponse(200, { orders: orders.map((o) => publicOrder(o, imgs)), name: customer.name, phone: customer.phone, email: customer.email });
+    return jsonResponse(200, { orders: orders.map((o) => publicOrder(o, imgs)), name: customer.name, phone: customer.phone, phoneCountry: customer.phoneCountry || "", email: customer.email });
   } catch (err) {
     console.error("Error listando los pedidos de la clienta:", err);
     return jsonResponse(500, { error: "No se pudieron cargar tus pedidos." });

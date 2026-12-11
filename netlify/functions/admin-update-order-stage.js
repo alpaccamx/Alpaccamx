@@ -16,6 +16,7 @@
 // anotada en todos los pedidos que surte.
 
 const { getOrder, updateOrderFields } = require("./lib/blob-store.js");
+const { getCustomerByEmail, updateCustomerFields } = require("./lib/customer-store.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const { avisarPedido, numeroPedido } = require("./lib/order-notify.js");
 const { propagarEnvioJunto } = require("./lib/envio-junto.js");
@@ -81,6 +82,11 @@ exports.handler = async (event) => {
         const existing = await getOrder(id);
         if (!existing) continue;
         out.push(await updateOrderFields(id, { customer: { ...(existing.customer || {}), ...cambios } }));
+        // El país del teléfono también se guarda en su cuenta (avisos del casillero y del Sephora Sale).
+        if ("phoneCountry" in cambios && existing.customerEmail) {
+          const cuenta = await getCustomerByEmail(existing.customerEmail).catch(() => null);
+          if (cuenta) await updateCustomerFields(existing.customerEmail, { phoneCountry: cambios.phoneCountry });
+        }
       }
       return jsonResponse(200, { orders: out });
     } catch (err) {

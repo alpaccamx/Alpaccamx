@@ -589,15 +589,20 @@ function wishlistButtonHTML(id) {
    para no tener que elegirlo cada vez. Si el autocompletado pega un +1,
    se cambia solo a Estados Unidos. */
 const PHONE_COUNTRY_KEY = "alpacca_phone_country";
+const guardaPais = (v) => { try { localStorage.setItem(PHONE_COUNTRY_KEY, v); } catch (err) { /* sin storage */ } };
 document.addEventListener("DOMContentLoaded", () => {
-  const sel = document.getElementById("customer-phone-country");
-  const inp = document.getElementById("customer-phone");
-  if (!sel) return;
-  try { if (localStorage.getItem(PHONE_COUNTRY_KEY) === "US") sel.value = "US"; } catch (err) { /* sin storage */ }
-  sel.addEventListener("change", () => { try { localStorage.setItem(PHONE_COUNTRY_KEY, sel.value); } catch (err) { /* sin storage */ } });
-  if (inp) inp.addEventListener("input", () => {
-    const d = String(inp.value || "").replace(/\D/g, "");
-    if (/^\s*\+1/.test(inp.value) || (d.length === 11 && d.startsWith("1"))) { sel.value = "US"; try { localStorage.setItem(PHONE_COUNTRY_KEY, "US"); } catch (err) { /* sin storage */ } }
+  let recordado = "";
+  try { recordado = localStorage.getItem(PHONE_COUNTRY_KEY) || ""; } catch (err) { /* sin storage */ }
+  ["customer-phone", "signup-phone", "settings-phone"].forEach((id) => {
+    const sel = document.getElementById(`${id}-country`);
+    const inp = document.getElementById(id);
+    if (!sel) return;
+    if (recordado === "US" && id !== "settings-phone") sel.value = "US";
+    sel.addEventListener("change", () => guardaPais(sel.value));
+    if (inp) inp.addEventListener("input", () => {
+      const d = String(inp.value || "").replace(/\D/g, "");
+      if (/^\s*\+1/.test(inp.value) || (d.length === 11 && d.startsWith("1"))) { sel.value = "US"; guardaPais("US"); }
+    });
   });
 });
 const PHONE_INPUTS = ["customer-phone", "signup-phone", "settings-phone", "restock-phone", "americano-customer-phone"];
@@ -7118,7 +7123,7 @@ async function handleSignupSubmit(e) {
     const res = await fetch("/.netlify/functions/customer-signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, phone, password }),
+      body: JSON.stringify({ name, email, phone, password, phoneCountry: (document.getElementById("signup-phone-country") || {}).value === "US" ? "US" : "" }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "No se pudo crear tu cuenta.");
@@ -7920,7 +7925,9 @@ async function loadMyOrders() {
     if (!res.ok) throw new Error(data.error || "No se pudieron cargar tus pedidos.");
 
     document.getElementById("account-name").textContent = data.name || "";
-    myAccountCache = { name: data.name || "", phone: data.phone || "", email: data.email || "" };
+    myAccountCache = { name: data.name || "", phone: data.phone || "", phoneCountry: data.phoneCountry || "", email: data.email || "" };
+    // Su cuenta dice que su teléfono es de Estados Unidos: el carrito lo pone igual.
+    if (data.phoneCountry === "US") { const sp = document.getElementById("customer-phone-country"); if (sp) sp.value = "US"; guardaPais("US"); }
     const orders = data.orders || [];
     myOrdersCache = orders;
     if (!orders.length) {
@@ -7952,6 +7959,8 @@ function openAccountSettings() {
   document.getElementById("settings-email").value = myAccountCache.email;
   document.getElementById("settings-name").value = myAccountCache.name;
   document.getElementById("settings-phone").value = myAccountCache.phone;
+  const selPais = document.getElementById("settings-phone-country");
+  if (selPais) selPais.value = myAccountCache.phoneCountry === "US" ? "US" : "MX";
   document.getElementById("settings-current-password").value = "";
   document.getElementById("settings-new-password").value = "";
   document.getElementById("settings-error").classList.add("hidden");
@@ -7976,7 +7985,7 @@ async function handleSettingsSubmit(e) {
     const res = await fetch("/.netlify/functions/customer-update-profile", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ name, phone, currentPassword, newPassword }),
+      body: JSON.stringify({ name, phone, currentPassword, newPassword, phoneCountry: (document.getElementById("settings-phone-country") || {}).value === "US" ? "US" : "" }),
     });
     const data = await res.json();
     if (res.status === 401 && !currentPassword) {
@@ -7985,7 +7994,8 @@ async function handleSettingsSubmit(e) {
       return;
     }
     if (!res.ok) throw new Error(data.error || "No se pudieron guardar tus datos.");
-    myAccountCache = { ...myAccountCache, name: data.name, phone: data.phone };
+    myAccountCache = { ...myAccountCache, name: data.name, phone: data.phone, phoneCountry: data.phoneCountry || "" };
+    { const sp = document.getElementById("customer-phone-country"); if (sp) sp.value = data.phoneCountry === "US" ? "US" : "MX"; guardaPais(data.phoneCountry === "US" ? "US" : "MX"); }
     document.getElementById("settings-current-password").value = "";
     document.getElementById("settings-new-password").value = "";
     document.getElementById("account-name").textContent = data.name || "";

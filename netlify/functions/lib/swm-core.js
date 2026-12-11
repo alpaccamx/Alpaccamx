@@ -458,7 +458,9 @@ async function avisar(to, subject, html, attachments, texto) {
   if (!email) return;
   if (to && typeof to === "object" && to.phone) {
     const t = texto || subject;
-    await notifyCustomerSwm({ phone: to.phone, name: to.name, texto: t.charAt(0).toUpperCase() + t.slice(1) });
+    // Teléfono de Estados Unidos: lo dice el registro o su cuenta.
+    const pais = to.phoneCountry || ((await getCustomerByEmail(email).catch(() => null)) || {}).phoneCountry || "";
+    await notifyCustomerSwm({ phone: to.phone, name: to.name, texto: t.charAt(0).toUpperCase() + t.slice(1), pais });
   }
   await sendEmail({
     to: email,
