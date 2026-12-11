@@ -399,7 +399,7 @@ exports.handler = async (event) => {
       // pago (ej. en la tienda ya no había un aroma y la clienta escogió otro).
       //   { id, cambios: [{ i, nombre?, tono? }], avisar? }
       case "cambiar_aromas": {
-        const cambios = (Array.isArray(b.cambios) ? b.cambios : []).map((x) => ({ i: Math.floor(num(x.i)), nombre: x.nombre != null ? clip(x.nombre, 200) : null, tono: x.tono != null ? clip(x.tono, 120) : null })).filter((x) => x.i >= 0);
+        const cambios = (Array.isArray(b.cambios) ? b.cambios : []).map((x) => ({ i: Math.floor(num(x.i)), nombre: x.nombre != null ? clip(x.nombre, 200) : null, tono: x.tono != null ? clip(x.tono, 600) : null })).filter((x) => x.i >= 0);
         if (!cambios.length) return json(400, { error: "No dijiste qué cambiar." });
         let error = "";
         const lista = [];
@@ -1070,7 +1070,7 @@ function leerItems(lista, tc = 0, taxPct = 0) {
   return (Array.isArray(lista) ? lista : []).slice(0, 60)
     .filter((x) => !x.envio)
     .map((x) => {
-      const it = { nombre: clip(x.nombre, 200), tono: clip(x.tono, 100), cantidad: Math.max(1, Math.floor(num(x.cantidad)) || 1) };
+      const it = { nombre: clip(x.nombre, 200), tono: clip(x.tono, 600), cantidad: Math.max(1, Math.floor(num(x.cantidad)) || 1) };
       const usd = round2(num(x.precioUSD));
       if (usd > 0 && tc > 0) return { ...it, precioUSD: usd, precio: round2(usd * (1 + taxPct / 100) * tc) };
       return { ...it, precio: round2(num(x.precio)) };
