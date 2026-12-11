@@ -299,7 +299,7 @@ async function despacharConGuia(rec) {
   const extra = out.guiasExtra || [];
   await avisar(out, `tu envío ${out.folio} va en camino 🚚`, (extra.length
     ? `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Va en ${1 + extra.length} cajas:<br>Caja 1 · ${escHTML(out.paqueteria)}: <b>${escHTML(out.guia)}</b>${extra.map((x, i) => `<br>Caja ${i + 2} · ${escHTML(x.paqueteria)}: <b>${escHTML(x.guia)}</b>`).join("")}</p>`
-    : `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Paquetería: <b>${escHTML(out.paqueteria)}</b><br>Guía: <b>${escHTML(out.guia)}</b></p>`) + `<p style="font-size:14px;">También la ves cuando quieras en <a href="https://alpacca.mx/?ver=mis-pedidos">alpacca.mx &gt; Mi cuenta &gt; Mis envíos</a>.</p>`);
+    : `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Paquetería: <b>${escHTML(out.paqueteria)}</b><br>Guía: <b>${escHTML(out.guia)}</b></p>`) + `<p style="font-size:14px;">También la ves cuando quieras en <a href="https://alpacca.mx/?ver=mis-pedidos">alpacca.mx &gt; Mi cuenta &gt; Mis envíos</a>.</p>`, null, textoEnCamino(out));
   return out;
 }
 
@@ -450,6 +450,17 @@ async function premiarReferido(kind, rec) {
     null, `¡Gracias por invitar a una amiga! 💗 Ya hizo su primer pago con tu código y ganaste ${formatPriceMXN(REFERIDO_MXN)} para tu próximo envío o compra. Tu cupón es ${premio}: ponlo en "¿Tienes un cupón?" cuando pagues tu siguiente cotización. También lo ves en tu casillero.`);
 }
 
+/* Texto de WhatsApp de "tu envío va en camino", con la paquetería y la
+   guía (o las guías, si va en varias cajas) para que la pueda rastrear. */
+function textoEnCamino(rec) {
+  const extra = (rec && rec.guiasExtra) || [];
+  const guias = rec && rec.guia
+    ? (extra.length ? [`caja 1: ${rec.paqueteria || ""} ${rec.guia}`, ...extra.map((x, i) => `caja ${i + 2}: ${x.paqueteria || ""} ${x.guia}`)].join(", ")
+      : `${rec.paqueteria || "paquetería"}, guía ${rec.guia}`)
+    : (rec && rec.paqueteria) || "";
+  return `tu envío ${rec.folio} va en camino 🚚${guias ? `. ${guias.replace(/\s+/g, " ").trim()}` : ""}. También la ves en alpacca.mx > Mi cuenta > Mis envíos`;
+}
+
 /* Avisa a la clienta por correo y por WhatsApp. "to" es el registro
    (paquete, compra o envío, con email/phone/name) o solo un correo.
    "texto" es el aviso corto de WhatsApp; si no se da, se usa el asunto. */
@@ -517,6 +528,7 @@ async function todoDe(email) {
 }
 
 module.exports = {
+  textoEnCamino,
   soltarNoAsignados,
   lealtadDe, codigoReferido, premiosDe,
   ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, tipoDeCambio, tiposDeCambio, valorEnPesos, crucePaquete, cotizacionSugerida, cotizarEnvio, despacharConGuia, ponerCruceAnticipado, porPagar, envioAutomatico, crearPreferenciaMP, aplicarPago, avisar, publico, todoDe, getRecord,
