@@ -6851,6 +6851,21 @@ ${itemLines}
     </div>`;
   }
 
+  /* Recuadro "📦 Para:" con el destinatario y la dirección del envío, para
+     escribirlo en la caja (a veces quien recibe no es la dueña de la cuenta). */
+  function pmParaHTML(d, g) {
+    if (!d) return "";
+    const nombre = d.nombre || "";
+    const dir = [d.calle, d.colonia, d.ciudad, d.estado, d.cp && `CP ${d.cp}`].filter(Boolean).join(", ");
+    if (!nombre && !dir) return "";
+    const dueña = (g && (((g.entradas || []).find((x) => x.o && x.o.cuentaNombre) || {}).o || {}).cuentaNombre) || (g && g.nombre) || "";
+    const otra = nombre && dueña && pmNombreDistinto(nombre, dueña);
+    return `<div data-pm-para style="background:#eef6ff;border:2px solid #9cc3ee;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px;">
+      <div>📦 <b>Para:</b> <span style="font-size:16px;font-weight:800;">${escapeHtml(nombre || "(sin nombre)")}</span>${d.telefono ? ` · 📞 ${escapeHtml(d.telefono)}` : ""}${otra ? ` <span class="meta">(no es la dueña de la cuenta: ${escapeHtml(dueña)})</span>` : ""}</div>
+      ${dir ? `<div>📍 ${escapeHtml(dir)}</div>` : ""}${d.referencias ? `<div class="meta">📝 ${escapeHtml(d.referencias)}</div>` : ""}
+    </div>`;
+  }
+
   function pmCajaHTML(g) {
     const c = pmCaja;
     if (!c || c.key !== g.id) return "";
@@ -6875,6 +6890,7 @@ ${itemLines}
       return `<div class="swm-card" data-swm-id="${escapeHtml(e.id)}" data-kind="envio" data-pm-key="${escapeHtml(g.id)}" data-pm-pagado="${c.pagado || 0}" style="margin-top:10px;border:2px solid #f0d5e0;">
         <h4><span>📦 Caja ${escapeHtml(e.folio)}</span><button type="button" class="btn-secondary" data-pm-cancelar style="padding:4px 10px;font-size:12px;">Cerrar</button></h4>
         <div class="meta">${c.paqueteIds.length} paquete${c.paqueteIds.length === 1 ? "" : "s"}${c.orderIds.length ? ` + ${c.orderIds.length} pedido${c.orderIds.length === 1 ? "" : "s"}` : ""}${(c.apartadoIds || []).length ? ` + ${c.apartadoIds.length} del Sephora Sale` : ""}. A ella le llega el cobro del envío; cuando pague, sale su guía${c.orderIds.length || (c.apartadoIds || []).length ? " y lo demás se marca enviado" : ""}.</div>${nota}
+        ${pmParaHTML(e.direccion || c.dir, g)}
         <button type="button" class="btn-primary" data-pm-checklist style="padding:6px 12px;font-size:13px;margin:6px 0;">✅ Checklist para armar la caja</button>
         ${swmGuiaForm({ ...e, kgExtra: c.kgOrdenes }, true)}</div>`;
     }
@@ -6884,6 +6900,7 @@ ${itemLines}
     return `<div class="swm-card" data-swm-id="${escapeHtml(primario)}" data-kind="orden" data-guia-kind="${soloApartados ? "apartado" : "orden"}" data-apartado-ids="${escapeHtml((c.apartadoIds || []).join(","))}" data-pm-key="${escapeHtml(g.id)}" style="margin-top:10px;border:2px solid #f0d5e0;">
       <h4><span>📦 Caja con ${nCaja} ${(c.apartadoIds || []).length && !c.orderIds.length ? "apartado" : "pedido"}${nCaja === 1 ? "" : "s"}${(c.apartadoIds || []).length && c.orderIds.length ? ` (${(c.apartadoIds || []).length} del Sephora Sale)` : ""}</span><button type="button" class="btn-secondary" data-pm-cancelar style="padding:4px 10px;font-size:12px;">Cerrar</button></h4>
       <div class="meta">Su envío ya está pagado. Al hacer la guía, todo se marca enviado junto y se le avisa.</div>
+      ${pmParaHTML(c.dir, g)}
       <button type="button" class="btn-primary" data-pm-checklist style="padding:6px 12px;font-size:13px;margin:6px 0;">✅ Checklist para armar la caja</button>
       ${swmGuiaForm({ id: primario, email: g.email, direccion: c.dir, paqueteIds: [], kgExtra: c.kgOrdenes, sugerido: {} }, "orden")}</div>`;
   }
