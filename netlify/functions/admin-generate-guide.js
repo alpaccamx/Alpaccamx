@@ -71,12 +71,13 @@ exports.handler = async (event) => {
     const envio = await getRecord("envio", String(envioId));
     if (envio) correoClienta = envio.email || "";
     if (!envio) return jsonResponse(404, { error: "Envío no encontrado." });
-    if (!["solicitado", "cotizado", "pagado", "en_mexico", ...(body.cajaExtra ? ["enviado"] : [])].includes(envio.status)) return jsonResponse(409, { error: "Ese envío ya se mandó o está cancelado." });
+    if (!["solicitado", "cotizado", "pagado", "en_mexico", ...(body.cajaExtra || body.reemplazar ? ["enviado"] : [])].includes(envio.status)) return jsonResponse(409, { error: "Ese envío ya se mandó o está cancelado." });
+    if (body.reemplazar && !envio.guia) return jsonResponse(409, { error: "Ese envío no tiene guía que reemplazar." });
     if (body.cajaExtra) {
       // Otra caja del mismo envío (no cupo todo en una): necesita la guía de la primera.
       if (!envio.guia) return jsonResponse(409, { error: "Primero haz la guía de la primera caja." });
       if (envio.pago && envio.pago.status === "revision") return jsonResponse(409, { error: "Ya subió su comprobante: apruébalo o recházalo antes de agregar otra caja." });
-    } else if (envio.guia) return jsonResponse(409, { error: `Ese envío ya tiene guía (${envio.guia}). Si no cupo todo, usa "Guía de otra caja".` });
+    } else if (envio.guia && !body.reemplazar) return jsonResponse(409, { error: `Ese envío ya tiene guía (${envio.guia}). Si no cupo todo, usa "Guía de otra caja".` });
     if (body.cajaExtra && !["cotizado", "pagado", "en_mexico", "enviado"].includes(envio.status)) return jsonResponse(409, { error: "Ese envío ya se entregó o está cancelado." });
     envioPagado = ["pagado", "en_mexico", "enviado"].includes(envio.status);
   } else if (orderId) {
@@ -155,6 +156,30 @@ exports.handler = async (event) => {
     // Para "Envíos del día" (todas las etiquetas de hoy en un PDF). Si falla, la guía ya está hecha igual.
     await logGuia({ guia: trackingNumber, provider, paqueteria: carrierLabel, labelUrl, kg: weightNum, quien: destination.name,
       ref: orderId ? `pedido ${orderId}` : envioId ? `envío ${envioId}` : `apartado ${apartadoIds[0] || ""}` }).catch((err) => console.error("guias-log:", err.message));
+
+    // Reemplazar la guía de un envío (Mae canceló la anterior para hacerla
+    // más barata): se cambia la guía en el envío y en sus pedidos, sin
+    // avisarle a la clienta (Mae le manda la guía nueva).
+    if (envioId && body.reemplazar) {
+      const at = new Date().toISOString();
+      let vieja = "";
+      const rec = await mutateRecord("envio", String(envioId), (e) => {
+        vieja = e.guia || "";
+        e.notaPrivada = [e.notaPrivada, `Guía anterior ${vieja} (${e.paqueteria || ""}) cancelada el ${at.slice(0, 10)}.`].filter(Boolean).join("\n").slice(0, 2000);
+        e.paqueteria = carrierLabel; e.guia = trackingNumber; e.guiaAt = at;
+        if (skydropxId) e.skydropxId = skydropxId; else delete e.skydropxId;
+        delete e.labelUrl;
+        e.history = [...(e.history || []), { at, status: e.status, guiaReemplazada: vieja, guiaGenerada: provider }];
+        return e;
+      });
+      const { listOrders } = require("./lib/blob-store.js");
+      const pedidos = [];
+      for (const o of (await listOrders()).filter((x) => vieja && x.trackingNumber === vieja)) {
+        await updateOrderFields(o.id, { trackingNumber, carrier: carrierLabel });
+        pedidos.push(o.id);
+      }
+      return jsonResponse(200, { envio: rec, reemplazada: vieja, guia: trackingNumber, pedidos, guiaPendiente });
+    }
 
     // Otra caja del mismo envío: se guarda su guía junto a la primera. Si
     // todavía no paga, su envío se suma al cobro (se vuelve a cotizar con los
