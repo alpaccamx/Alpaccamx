@@ -4088,6 +4088,15 @@ ${itemLines}
     if (nada) nada.hidden = !(palabras.length && !vis);
   }
 
+  // Nombre del producto sin el aroma/tono: "Fragrance Mist · Cocoa Couture" y
+  // "Body Mist Bath & Body Works (#Pure Wonder)" -> el producto base.
+  function packBase(it) {
+    const nom = String(it.nombre || "").split(" · ")[0].replace(/\s*\(#[^)]*\)\s*$/, "").trim();
+    const marca = itemMarca(it) || "";
+    const sin = (x) => x.toLowerCase().replace(/[’']/g, "");
+    return (sin(nom).includes(sin(marca)) ? nom : `${marca} ${nom}`).trim();
+  }
+
   // Renglones juntos: el mismo producto de varios pedidos va en uno solo.
   function packFilas() {
     const m = new Map();
@@ -4104,7 +4113,7 @@ ${itemLines}
     return [...m.values()].map((r) => {
       const n = (p) => Math.min(p.qty, ((p.t === "o" ? pack.prog : pack.apProg)[p.id] || {})[p.i] || 0);
       return { ...r, qty: r.partes.reduce((t, p) => t + p.qty, 0), n: r.partes.reduce((t, p) => t + n(p), 0), nParte: n };
-    }).sort((a, b) => `${itemMarca(a.it)} ${a.it.nombre}`.localeCompare(`${itemMarca(b.it)} ${b.it.nombre}`));
+    }).sort((a, b) => packBase(a.it).localeCompare(packBase(b.it)) || `${itemMarca(a.it)} ${a.it.nombre}`.localeCompare(`${itemMarca(b.it)} ${b.it.nombre}`));
   }
   function packApSave() {
     const g = packApGuardado();
@@ -4175,7 +4184,12 @@ ${itemLines}
       <div class="pack-list">
         ${filas.map((r, k) => {
           const ok = r.n >= r.qty;
-          return `<div class="pack-row${ok ? " ok" : r.n ? " half" : ""}" data-pack-jrow="${k}" data-q="${packQ(r.it)}" role="button" tabindex="0">
+          // Mismo producto en varios aromas/tonos: van juntos bajo un título con cuántas piezas son.
+          const base = packBase(r.it);
+          const grupo = filas.filter((x) => packBase(x.it) === base);
+          const titulo = grupo.length > 1 && (k === 0 || packBase(filas[k - 1].it) !== base)
+            ? `<div class="pack-sec">${escapeHtml(base)} · ${grupo.reduce((t, x) => t + x.qty, 0)} piezas (${grupo.filter((x) => x.n >= x.qty).length} de ${grupo.length} listas)</div>` : "";
+          return `${titulo}<div class="pack-row${ok ? " ok" : r.n ? " half" : ""}" data-pack-jrow="${k}" data-q="${packQ(r.it)}" role="button" tabindex="0">
             <span class="pack-pic">${packImg(r.it)}<span class="pack-qty${r.qty > 1 ? " multi" : ""}">×${r.qty}</span></span>
             <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${(r.it.guias || []).length ? `<span class="pack-guias">${r.it.guias.map((g) => `🔎 ${escapeHtml(g)}`).join("<br>")}</span>` : ""}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em></span>
             ${r.qty > 1 && r.n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-jminus="${k}" aria-label="Quitar una">−</button>` : ""}
