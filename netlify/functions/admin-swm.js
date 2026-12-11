@@ -1011,7 +1011,8 @@ exports.handler = async (event) => {
           e.paqueteria = clip(b.paqueteria, 40) || "Estafeta"; e.guia = clip(b.guia, 80); e.updatedAt = now(); return e;
         });
         if (!rec) return json(409, { error: "Ese envío todavía no sale." });
-        await avisar(rec, `corregimos la guía de tu envío ${rec.folio} 🚚`, `<h2 style="margin:0 0 8px;font-size:20px;">Tu guía correcta</h2><p style="font-size:14px;">Paquetería: <b>${esc(rec.paqueteria)}</b><br>Guía: <b>${esc(rec.guia)}</b></p>`);
+        await avisar(rec, `corregimos la guía de tu envío ${rec.folio} 🚚`, `<h2 style="margin:0 0 8px;font-size:20px;">Tu guía correcta</h2><p style="font-size:14px;">Paquetería: <b>${esc(rec.paqueteria)}</b><br>Guía: <b>${esc(rec.guia)}</b></p>`, null,
+          `cambió la guía de tu envío ${rec.folio} 🚚. La nueva es ${rec.paqueteria}, guía ${rec.guia}. También la ves en alpacca.mx > Mi cuenta > Mis envíos`);
         return json(200, { envio: rec });
       }
 
