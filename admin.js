@@ -676,7 +676,7 @@
   function matchesSearch(o, query) {
     const c = o.customer || {};
     return buscaEnTodo([
-      c.name, c.phone, c.cp, c.colonia, c.municipio, c.estado, c.street, c.referencias, o.notes, c.notes,
+      c.name, o.cuentaNombre, c.phone, c.cp, c.colonia, c.municipio, c.estado, c.street, c.referencias, o.notes, c.notes,
       o.customerEmail, o.trackingNumber, o.carrier, o.id,
       orderNumber(o), "#" + orderNumber(o),
       o.supplierOrderNumber,
@@ -1539,12 +1539,20 @@
     return lines.filter(Boolean).join("\n");
   }
 
+  // ¿Son personas distintas? ("Andrea M" y "andrea  m." cuentan como la misma).
+  function pmNombreDistinto(a, b) {
+    const n = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, "").trim().split(/\s+/)[0] || "";
+    return n(a) !== n(b);
+  }
+
   function customerHTML(o) {
     const c = o.customer || {};
     const hasAddress = c.street || c.colonia || c.municipio || c.estado;
     return `
       <div class="customer">
-        👤 ${perfilLink(c.name || "(sin nombre)", { email: o.customerEmail || c.email, tel: c.phone, nombre: c.name })}<br/>
+        ${o.cuentaNombre && pmNombreDistinto(o.cuentaNombre, c.name)
+          ? `👤 Cuenta: ${perfilLink(o.cuentaNombre, { email: o.customerEmail || c.email, tel: c.phone, nombre: o.cuentaNombre })}<br/>📦 Para: <b>${escapeHtml(c.name || "(sin nombre)")}</b><br/>`
+          : `👤 ${perfilLink(c.name || o.cuentaNombre || "(sin nombre)", { email: o.customerEmail || c.email, tel: c.phone, nombre: c.name })}<br/>`}
         ${c.phone ? `📞 ${c.phoneCountry === "US" ? "🇺🇸 +1 " : ""}<a href="tel:${escapeAttr(c.phoneCountry === "US" ? "+1" + c.phone : c.phone)}">${escapeHtml(c.phone)}</a><br/>` : ""}
         ${hasAddress
           ? `📍 ${escapeHtml([c.street, c.colonia].filter(Boolean).join(", "))}<br/>
@@ -2085,7 +2093,7 @@ ${itemLines}
     return `
       <button type="button" class="card-summary" data-card-toggle="${o.id}" aria-expanded="${expanded ? "true" : "false"}" aria-controls="card-body-${o.id}">
         <span>
-          <span class="cs-name perfil-link" ${perfilAttrs({ email: o.customerEmail || c.email, tel: c.phone, nombre: c.name })}>${highlightMatch(c.name || "(sin nombre)", currentSearchTerm)}</span>
+          <span class="cs-name perfil-link" ${perfilAttrs({ email: o.customerEmail || c.email, tel: c.phone, nombre: o.cuentaNombre || c.name })}>${highlightMatch(o.cuentaNombre || c.name || "(sin nombre)", currentSearchTerm)}</span>
           <span class="cs-meta">#${orderNumber(o)} · ${formatFecha(o.createdAt)} · ${pieces} pieza${pieces === 1 ? "" : "s"}</span>
         </span>
         <span class="cs-right">
