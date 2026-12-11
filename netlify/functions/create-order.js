@@ -46,7 +46,7 @@ const { verifyCustomerToken } = require("./lib/customer-auth.js");
 const { pendientesDeEnvio, ligarAlPendiente } = require("./lib/pendientes-envio.js");
 const { leerComprobantes } = require("./lib/comprobantes.js");
 const { notifySellerOrderCreated, notifyCustomerOrderPending } = require("./lib/whatsapp.js");
-const { getCustomerByPhone } = require("./lib/customer-store.js");
+const { getCustomerByPhone, getCustomerByEmail, updateCustomerFields } = require("./lib/customer-store.js");
 const { cuentaDelPedido } = require("./lib/order-notify.js");
 const { sendEmail, orderPendingEmailHTML } = require("./lib/email.js");
 const { checkRateLimit, getClientIp } = require("./lib/rate-limit.js");
@@ -59,6 +59,19 @@ const MP_API = "https://api.mercadopago.com";
 // (se usa el correo de la cuenta con la que compró); el de WhatsApp (plantilla
 // "pedido_recibido") se intenta de todos modos, sin depender de que tenga
 // cuenta. Ninguno de los dos revienta si falla.
+/* Si eligió teléfono de Estados Unidos al comprar, se guarda también en su
+   cuenta para que los avisos de su casillero y del Sephora Sale le lleguen. */
+async function guardarPaisEnCuenta(order) {
+  const pais = order.customer && order.customer.phoneCountry === "US" ? "US" : "";
+  if (!order.customerEmail) return;
+  try {
+    const cuenta = await getCustomerByEmail(order.customerEmail);
+    if (cuenta && (cuenta.phoneCountry || "") !== pais && String(cuenta.phone || "") === String(order.customer.phone || "")) {
+      await updateCustomerFields(order.customerEmail, { phoneCountry: pais });
+    }
+  } catch (err) { console.error("No se pudo guardar el país del teléfono en la cuenta:", err.message); }
+}
+
 async function notifyCustomerOrderReceived(order) {
   const pendingCustomer = await cuentaDelPedido(order);
   if (pendingCustomer?.email) {
@@ -353,6 +366,7 @@ exports.handler = async (event) => {
   // revienta si falla (WhatsApp/correo sin configurar, número inválido).
   if (source === "transferencia" || source === "whatsapp") {
     await notifySellerOrderCreated(order);
+    await guardarPaisEnCuenta(order);
     await notifyCustomerOrderReceived(order);
     if (idemKey) await completeIdempotencyKey(idemKey, { orderId: order.id });
     return jsonResponse(200, { orderId: order.id });
@@ -428,6 +442,7 @@ exports.handler = async (event) => {
     const redirectUrl = isTestToken ? pref.sandbox_init_point : pref.init_point;
 
     await notifySellerOrderCreated(order);
+    await guardarPaisEnCuenta(order);
     await notifyCustomerOrderReceived(order);
     if (idemKey) await completeIdempotencyKey(idemKey, { orderId: order.id, redirectUrl });
     return jsonResponse(200, { orderId: order.id, redirectUrl });

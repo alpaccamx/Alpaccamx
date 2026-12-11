@@ -5,6 +5,7 @@
 const { getConfig, listProductos, listApartados, mutateApartado } = require("./preventa-store.js");
 const { sendEmail, baseEmailHTML, formatPriceMXN } = require("./email.js");
 const { notifyCustomerTemplate } = require("./whatsapp.js");
+const { getCustomerByEmail } = require("./customer-store.js");
 const { CSV_URLS, csvToNacionalRates, nacionalShippingMXN } = require("./pricing.js");
 
 const MP_API = "https://api.mercadopago.com";
@@ -195,7 +196,9 @@ async function avisar(a, subject, html, texto) {
   if (!a || !a.email) return;
   if (a.phone) {
     const t = texto || subject;
-    await notifyCustomerTemplate("aviso_pedido", { phone: a.phone, name: a.name, texto: t.charAt(0).toUpperCase() + t.slice(1) }).catch((err) => console.error("preventa: whatsapp", err));
+    // Teléfono de Estados Unidos: lo dice el apartado o su cuenta.
+    const pais = a.phoneCountry || ((await getCustomerByEmail(a.email).catch(() => null)) || {}).phoneCountry || "";
+    await notifyCustomerTemplate("aviso_pedido", { phone: a.phone, name: a.name, texto: t.charAt(0).toUpperCase() + t.slice(1), pais }).catch((err) => console.error("preventa: whatsapp", err));
   }
   await sendEmail({
     to: a.email,

@@ -41,7 +41,8 @@ exports.handler = async (event) => {
   const customer = await getCustomerByEmail(email).catch(() => null);
   if (!customer) return jsonResponse(401, { error: "Tu sesión no es válida o ya venció. Inicia sesión de nuevo." });
 
-  const patch = { name, phone };
+  // País del teléfono (para WhatsApp): "US" = Estados Unidos; vacío = México.
+  const patch = { name, phone, phoneCountry: body.phoneCountry === "US" ? "US" : "" };
 
   if (newPassword) {
     if (newPassword.length < 8) return jsonResponse(400, { error: "La nueva contraseña debe tener al menos 8 caracteres." });
@@ -58,7 +59,7 @@ exports.handler = async (event) => {
     return jsonResponse(500, { error: "No se pudieron guardar tus datos. Intenta de nuevo." });
   }
 
-  return jsonResponse(200, { ok: true, name, phone });
+  return jsonResponse(200, { ok: true, name, phone, phoneCountry: patch.phoneCountry });
 };
 
 function jsonResponse(statusCode, obj) {

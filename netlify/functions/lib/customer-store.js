@@ -21,7 +21,7 @@ function getCustomersStore() {
   return getStore({ name: "customers", consistency: "strong", ...blobsClientOptions() });
 }
 
-async function createCustomer({ email, passwordHash, name, phone }) {
+async function createCustomer({ email, passwordHash, name, phone, phoneCountry }) {
   const store = getCustomersStore();
   const key = normalizeEmail(email);
   const customer = {
@@ -29,6 +29,7 @@ async function createCustomer({ email, passwordHash, name, phone }) {
     passwordHash,
     name: String(name || ""),
     phone: String(phone || ""),
+    ...(phoneCountry === "US" ? { phoneCountry: "US" } : {}),
     createdAt: new Date().toISOString(),
   };
   const result = await store.setJSON(key, customer, { onlyIfNew: true });

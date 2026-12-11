@@ -49,7 +49,7 @@ exports.handler = async (event) => {
   const passwordHash = await bcrypt.hash(password, 10);
 
   try {
-    await createCustomer({ email, passwordHash, name, phone });
+    await createCustomer({ email, passwordHash, name, phone, phoneCountry: body.phoneCountry === "US" ? "US" : "" });
   } catch (err) {
     if (err.code === "EMAIL_EXISTS") {
       return jsonResponse(409, { error: "Ya existe una cuenta con ese correo." });
