@@ -160,6 +160,18 @@ exports.handler = async (event) => {
         return json(200, { paquete: rec, envio });
       }
 
+      // Mae marcó "llegó" por error: el paquete vuelve a "en camino" (sin avisar).
+      case "deshacer_recibido": {
+        const rec = await mutateRecord("paquete", id, (p) => {
+          if (p.status !== "recibido" || p.enMexicoAt) return p;
+          p.status = "registrado"; delete p.receivedAt;
+          push(p, "recibido_deshecho");
+          return p;
+        });
+        if (!rec) return json(404, { error: "No existe ese paquete." });
+        if (rec.status !== "registrado") return json(409, { error: "Ese paquete ya cruzó a México o ya va en un envío: no se puede regresar." });
+        return json(200, { paquete: rec });
+      }
       case "sin_registrar": {
         let dueña = null;
         if (b.email) {
