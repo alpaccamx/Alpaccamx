@@ -4018,6 +4018,19 @@ ${itemLines}
     if (!out.length && p.ordenTienda) out.push(`pedido de tienda ${p.ordenTienda}`);
     return out;
   }
+  /* "2 Winter Candy Apple, 1 Leo, 1 Libra…" en el aroma de un artículo: en el
+     checklist sale un renglón por aroma (con su cantidad) para palomearlos
+     uno por uno. Solo si los números suman la cantidad del artículo (si no,
+     la lista está incompleta y se deja como un solo renglón). */
+  function packPartirAromas(it) {
+    const tono = String(it.variante || "").replace(/^\s*total[^:]*:\s*/i, "").trim();
+    const partes = tono.split(/\s*,\s*/).filter(Boolean);
+    if (partes.length < 2) return [it];
+    const filas = partes.map((t) => { const m = t.match(/^(\d+)\s*[×x]?\s+(.+)$/i); return m ? { qty: Number(m[1]), aroma: m[2].trim() } : { qty: 1, aroma: t }; });
+    if (filas.reduce((s2, f) => s2 + f.qty, 0) !== (Number(it.qty) || 0)) return [it];
+    return filas.map((f, k) => ({ ...it, variante: f.aroma, qty: f.qty, guias: k ? [] : it.guias || [], archivos: k ? [] : it.archivos }));
+  }
+
   function packPaqGrupos() {
     if (!pack || !(pack.paqs || []).length || typeof swmData === "undefined") return [];
     const out = new Map();
@@ -4026,12 +4039,12 @@ ${itemLines}
       if (!p) return;
       const c = swmData.compras.find((x) => x.id === p.compraId || (x.paqueteIds || []).includes(pid));
       if (Array.isArray(p.items) && p.items.length) {
-        out.set(`p:${p.id}`, { id: `p:${p.id}`, folio: p.folio, items: p.items.map((x, i) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: (c && c.tienda) || p.tienda || "", guias: i ? [] : packGuiasDe(p).map((g) => `${p.folio}: ${g}`) })) });
+        out.set(`p:${p.id}`, { id: `p:${p.id}`, folio: p.folio, items: p.items.map((x, i) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: (c && c.tienda) || p.tienda || "", guias: i ? [] : packGuiasDe(p).map((g) => `${p.folio}: ${g}`) })).flatMap(packPartirAromas) });
         return;
       }
       const its = c && c.cotizacion && (c.cotizacion.items || []).filter((x) => !x.envio);
       if (c && its && its.length) {
-        if (!out.has(`c:${c.id}`)) out.set(`c:${c.id}`, { id: `c:${c.id}`, folio: c.folio, items: its.map((x) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: c.tienda || "", imagen: x.imagen || "", guias: [] })) });
+        if (!out.has(`c:${c.id}`)) out.set(`c:${c.id}`, { id: `c:${c.id}`, folio: c.folio, items: its.map((x) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: c.tienda || "", imagen: x.imagen || "", guias: [] })).flatMap(packPartirAromas) });
         // Las guías de todos los paquetes de esa compra van en su primer producto.
         out.get(`c:${c.id}`).items[0].guias.push(...packGuiasDe(p).map((g) => `${p.folio}: ${g}`));
         return;
