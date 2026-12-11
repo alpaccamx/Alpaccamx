@@ -4031,6 +4031,27 @@ ${itemLines}
     return filas.map((f, k) => ({ ...it, variante: f.aroma, qty: f.qty, guias: k ? [] : it.guias || [], archivos: k ? [] : it.archivos }));
   }
 
+  /* El mismo producto en varios renglones de una compra (ej. "Geles PocketBac
+     (pagados)" y "Geles PocketBac de regalo por la promo (solo 15%)") va en
+     un solo renglón del checklist con la suma, porque todo va en la caja.
+     Si uno trae la lista de aromas y el otro dice "Surtidos", se queda la lista. */
+  const packNombreBase = (n) => String(n || "").replace(/\s*\([^)]*\)/g, "").replace(/\s+de regalo( por la promo)?/i, "").replace(/\s+/g, " ").trim().toLowerCase();
+  function packJuntarIguales(items) {
+    const m = new Map();
+    const generico = (v) => !v || /^surtid/i.test(String(v).trim());
+    items.forEach((it) => {
+      const k = packNombreBase(it.nombre);
+      const r = m.get(k);
+      if (!r) { m.set(k, { ...it, guias: [...(it.guias || [])] }); return; }
+      if (!generico(r.variante) && !generico(it.variante) && r.variante !== it.variante) { m.set(`${k}|${m.size}`, { ...it, guias: [...(it.guias || [])] }); return; }
+      r.qty = (Number(r.qty) || 0) + (Number(it.qty) || 0);
+      r.guias = [...(r.guias || []), ...(it.guias || [])];
+      if (generico(r.variante) && !generico(it.variante)) r.variante = it.variante;
+      r.nombre = String(r.nombre).replace(/\s*\((pagados?|de regalo[^)]*)\)/i, "").trim();
+    });
+    return [...m.values()];
+  }
+
   function packPaqGrupos() {
     if (!pack || !(pack.paqs || []).length || typeof swmData === "undefined") return [];
     const out = new Map();
@@ -4039,12 +4060,12 @@ ${itemLines}
       if (!p) return;
       const c = swmData.compras.find((x) => x.id === p.compraId || (x.paqueteIds || []).includes(pid));
       if (Array.isArray(p.items) && p.items.length) {
-        out.set(`p:${p.id}`, { id: `p:${p.id}`, folio: p.folio, items: p.items.map((x, i) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: (c && c.tienda) || p.tienda || "", guias: i ? [] : packGuiasDe(p).map((g) => `${p.folio}: ${g}`) })).flatMap(packPartirAromas) });
+        out.set(`p:${p.id}`, { id: `p:${p.id}`, folio: p.folio, items: packJuntarIguales(p.items.map((x, i) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: (c && c.tienda) || p.tienda || "", guias: i ? [] : packGuiasDe(p).map((g) => `${p.folio}: ${g}`) }))).flatMap(packPartirAromas) });
         return;
       }
       const its = c && c.cotizacion && (c.cotizacion.items || []).filter((x) => !x.envio);
       if (c && its && its.length) {
-        if (!out.has(`c:${c.id}`)) out.set(`c:${c.id}`, { id: `c:${c.id}`, folio: c.folio, items: its.map((x) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: c.tienda || "", imagen: x.imagen || "", guias: [] })).flatMap(packPartirAromas) });
+        if (!out.has(`c:${c.id}`)) out.set(`c:${c.id}`, { id: `c:${c.id}`, folio: c.folio, items: packJuntarIguales(its.map((x) => ({ nombre: x.nombre || "", variante: x.tono || "", qty: Number(x.cantidad) || 1, marca: c.tienda || "", imagen: x.imagen || "", guias: [] }))).flatMap(packPartirAromas) });
         // Las guías de todos los paquetes de esa compra van en su primer producto.
         out.get(`c:${c.id}`).items[0].guias.push(...packGuiasDe(p).map((g) => `${p.folio}: ${g}`));
         return;
