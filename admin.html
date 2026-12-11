@@ -771,18 +771,44 @@
   .perfil-link { color: #b33660; text-decoration: underline; text-decoration-color: #f4b8cc; text-underline-offset: 3px; cursor: pointer; font-weight: 700; }
   .perfil-link:hover { text-decoration-color: #b33660; }
   #perfil-overlay { display: none; position: fixed; inset: 0; background: rgba(43,31,37,.45); z-index: 900; align-items: flex-end; justify-content: center; }
-  #perfil-overlay .pf-box { background: #fff; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
-  @media (min-width: 700px) { #perfil-overlay { align-items: center; } #perfil-overlay .pf-box { border-radius: 22px; max-height: 88vh; } }
-  .pf-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-  .pf-name { font-size: 20px; font-weight: 800; color: #2b1f25; }
-  .pf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
-  .pf-stat { background: #fdf2f6; border-radius: 14px; padding: 10px 12px; }
-  .pf-stat b { display: block; font-size: 18px; color: #b33660; }
-  .pf-stat span { font-size: 12px; color: #6b6370; }
-  #perfil-overlay h3 { font-size: 15px; margin: 16px 0 4px; }
-  .pf-datos div { padding: 3px 0; font-size: 14px; word-break: break-word; }
-  .pf-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid #f6eef2; font-size: 14px; }
-  .pf-der { text-align: right; flex: none; max-width: 48%; }
+  #perfil-overlay .pf-box { background: #faf6f8; width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
+  @media (min-width: 700px) { #perfil-overlay { align-items: center; } #perfil-overlay .pf-box { border-radius: 22px; max-height: 88vh; padding: 22px 22px 26px; } }
+  .pf-head { display: flex; gap: 12px; align-items: center; }
+  .pf-avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #f7c6d6, #e88aa9); color: #fff; font-weight: 800; font-size: 19px; display: flex; align-items: center; justify-content: center; letter-spacing: .5px; }
+  .pf-head-txt { flex: 1; min-width: 0; }
+  .pf-name { font-size: 21px; font-weight: 800; color: #2b1f25; line-height: 1.2; }
+  .pf-sub { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: 13px; color: #8a7f86; }
+  .pf-tag { background: #2b1f25; color: #fff; border-radius: 6px; padding: 2px 7px; font-size: 12px; font-weight: 700; letter-spacing: .3px; }
+  .pf-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pf-accion { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #ecd9e1; background: #fff; color: #5a3d4a; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .pf-accion-main { background: #c4466e; border-color: #c4466e; color: #fff; }
+  .pf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 14px; }
+  .pf-stat { background: #fff; border: 1px solid #f1e4ea; border-radius: 14px; padding: 10px 12px; }
+  .pf-stat b { display: block; font-size: 17px; color: #2b1f25; }
+  .pf-stat span { font-size: 12px; color: #8a7f86; }
+  .pf-stat.gan b { color: #17803d; }
+  .pf-nota { font-size: 12.5px; color: #8a7f86; margin-top: 8px; }
+  .pf-card { background: #fff; border: 1px solid #f1e4ea; border-radius: 16px; padding: 12px 14px; margin-top: 12px; }
+  .pf-card-pend { border-color: #f3d9a8; background: #fffaf0; }
+  #perfil-overlay .pf-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .4px; color: #8a7f86; margin: 0 0 6px; display: flex; align-items: center; gap: 6px; }
+  #perfil-overlay .pf-card h3 span { background: #f4e9ee; color: #8a5a6e; border-radius: 999px; padding: 1px 8px; font-size: 12px; letter-spacing: 0; }
+  .pf-datos div { display: flex; gap: 8px; padding: 4px 0; font-size: 14px; word-break: break-word; color: #3a2d33; }
+  .pf-ic { flex: none; width: 20px; text-align: center; }
+  .pf-gris { color: #8a7f86; font-weight: 400; }
+  .pf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pf-chip { background: #fdf2f6; color: #6b3a50; border-radius: 999px; padding: 5px 11px; font-size: 13px; }
+  .pf-chip b { color: #b33660; }
+  .pf-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #f6eef2; font-size: 14px; align-items: flex-start; }
+  .pf-card h3 + .pf-row { border-top: 0; padding-top: 4px; }
+  .pf-row-main { min-width: 0; flex: 1; }
+  .pf-row-t { color: #2b1f25; }
+  .pf-row-s { color: #8a7f86; font-size: 13px; margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pf-mas { color: #b33660; font-weight: 600; }
+  .pf-der { text-align: right; flex: none; max-width: 46%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .pf-pill { display: inline-block; background: #f1eef0; color: #6b6370; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: normal; text-align: right; }
+  .pf-pill.ok { background: #e3f5e9; color: #17803d; }
+  .pf-pill.wait { background: #fff1d8; color: #8a5a00; }
+  .pf-abrir { background: none; border: 0; padding: 0; color: #b33660; font-size: 13px; font-weight: 700; cursor: pointer; }
   @media (max-width: 699px) { .nav-full { display: none; } .nav-short { display: inline; } }
 
   /* ===== Rosa Alpacca: los rosas de la tienda (rose, blush) en tonos suaves ===== */
@@ -1303,7 +1329,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261211d"></script>
+<script src="./admin.js?v=20261211e"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>

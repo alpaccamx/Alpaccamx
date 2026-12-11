@@ -5399,33 +5399,73 @@ ${itemLines}
     const g = swmLoaded ? pmGrupos({ porDireccion: false }).find((x) => (x.email && P.emails.includes(x.email)) || (x.tel && P.tels.includes(x.tel))) : null;
     const tel = P.tels[0] || "";
     const wa = waLinkFromPhone(tel);
-    const stat = (n, l) => `<div class="pf-stat"><b>${n}</b><span>${l}</span></div>`;
-    const fila = (izq, der, go) => `<div class="pf-row"><div>${izq}</div><div class="pf-der">${der}${go ? ` <button type="button" class="btn-secondary" data-global-go="${go.go}" data-global-q="${escapeHtml(go.q)}" style="padding:4px 10px;font-size:12px;">Abrir</button>` : ""}</div></div>`;
-    const sec = (titulo, arr, fn) => arr.length ? `<h3>${titulo} <span class="meta">(${arr.length})</span></h3>${arr.map(fn).join("")}` : "";
+    const stat = (n, l, cls = "") => `<div class="pf-stat ${cls}"><b>${n}</b><span>${l}</span></div>`;
+    // Estado como etiqueta de color (verde = listo/entregado, ámbar = en proceso, gris = lo demás).
+    const pill = (txt) => {
+      const t = String(txt || "");
+      const cls = /lista|entregad|pagad|enviad|recib/i.test(t) && !/falta|esperando/i.test(t) ? "ok" : /falta|esperando|por |pendiente|cotiz|camino|corea/i.test(t) ? "wait" : "";
+      return t ? `<span class="pf-pill ${cls}">${escapeHtml(t)}</span>` : "";
+    };
+    const abrir = (go) => go ? `<button type="button" class="pf-abrir" data-global-go="${go.go}" data-global-q="${escapeHtml(go.q)}">Abrir ›</button>` : "";
+    const fila = (titulo, sub, der, estado, go) => `<div class="pf-row">
+        <div class="pf-row-main"><div class="pf-row-t">${titulo}</div>${sub ? `<div class="pf-row-s">${sub}</div>` : ""}</div>
+        <div class="pf-der">${der ? `<b>${der}</b>` : ""}${pill(estado)}${abrir(go)}</div>
+      </div>`;
+    const sec = (titulo, arr, fn) => arr.length ? `<section class="pf-card"><h3>${titulo} <span>${arr.length}</span></h3>${arr.map(fn).join("")}</section>` : "";
     const chips = [];
     if (pagados.length + comprasPag.length >= 3) chips.push(`<span class="badge chip-vip">⭐ Frecuente</span>`);
     if (fechas[0] && Date.now() - new Date(fechas[0]).getTime() < 30 * 864e5) chips.push(`<span class="badge chip-ship">🌱 Nueva</span>`);
+    const nombre = P.nombre || P.emails[0] || "Clienta";
+    const iniciales = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "👤";
+    // Nombre más corto y limpio: sin "(Pieza individual)" ni la marca repetida.
+    const limpio = (t) => {
+      let x = String(t || "").replace(/\s*\((?:Pieza individual|pieza individual)\)/g, "").replace(/\s+/g, " ").trim();
+      // "Bath & Body Works Set de regalo Bath & Body Works …": la marca del inicio sobra.
+      const w = x.split(" ");
+      for (let k = Math.min(5, w.length - 1); k >= 1; k--) { const pre = w.slice(0, k).join(" "); const rest = w.slice(k).join(" "); if (pre.length > 2 && rest.includes(pre)) { x = rest; break; } }
+      return x;
+    };
+    const corto = (t, n = 46) => { const x = limpio(t); return x.length > n ? x.slice(0, n - 1) + "…" : x; };
+    const resumenItems = (items) => escapeHtml((items || []).slice(0, 2).map((it) => corto(it.nombre, 40)).join(" · ")) + ((items || []).length > 2 ? ` <span class="pf-mas">+${items.length - 2} más</span>` : "");
+    const pend = g ? [...g.listo, ...g.guardado, ...g.proceso, ...g.falta] : [];
+    const copiarDir = dir ? `${nombre}\n${tel}\n${dir}${ref ? `\nRef: ${ref}` : ""}` : "";
     return `<div class="pf-head">
-        <div><div class="pf-name">👤 ${escapeHtml(P.nombre || P.emails[0] || "Clienta")} ${chips.join(" ")}</div>
-        <div class="meta">${P.casillero ? `<b>${escapeHtml(P.casillero)}</b> · ` : ""}${fechas[0] ? `clienta desde ${escapeHtml(formatFecha(fechas[0]))}` : "todavía sin compras pagadas"}</div></div>
+        <div class="pf-avatar" aria-hidden="true">${escapeHtml(iniciales)}</div>
+        <div class="pf-head-txt">
+          <div class="pf-name">${escapeHtml(nombre)}</div>
+          <div class="pf-sub">${P.casillero ? `<span class="pf-tag">${escapeHtml(P.casillero)}</span>` : ""}${chips.join(" ")}<span>${fechas[0] ? `clienta desde ${escapeHtml(formatFecha(fechas[0]).replace(/,.*$/, ""))}` : "todavía sin compras pagadas"}</span></div>
+        </div>
         <button type="button" class="pack-x" data-perfil-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div>
-      <div class="pf-stats">${stat(formatPrice(total), "gastado en total")}${stat(nCompras, nCompras === 1 ? "compra pagada" : "compras pagadas")}${stat(formatPrice(nCompras ? total / nCompras : 0), "promedio por compra")}${ganancia > 0 ? stat(`≈ ${formatPrice(ganancia)}`, "tu ganancia (tienda)") : ""}</div>
-      <div class="meta" style="margin-top:4px;">${[gTienda && `Tienda y Corea ${formatPrice(gTienda)}`, gPs && `Personal shopper ${formatPrice(gPs)}`, gEnv && `Dirección americana ${formatPrice(gEnv)}`].filter(Boolean).join(" · ")}${fechas.length ? ` · última compra ${escapeHtml(formatFecha(fechas[fechas.length - 1]))}` : ""}</div>
-      <h3>📇 Sus datos</h3>
-      <div class="pf-datos">
-        ${tel ? `<div>📞 <a href="tel:${escapeAttr(tel)}">${escapeHtml(tel)}</a>${wa ? ` · <a href="${escapeHtml(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}${P.tels.length > 1 ? ` <span class="meta">(también ${P.tels.slice(1).map(escapeHtml).join(", ")})</span>` : ""}</div>` : ""}
-        ${P.emails.length ? `<div>✉️ ${P.emails.map(escapeHtml).join(", ")}</div>` : ""}
-        ${dir ? `<div>📍 ${escapeHtml(dir)}${ref ? ` <span class="meta">(${escapeHtml(ref)})</span>` : ""} <button type="button" class="btn-secondary" data-perfil-copiar="${escapeHtml(`${P.nombre}\n${tel}\n${dir}${ref ? `\nRef: ${ref}` : ""}`)}" style="padding:3px 9px;font-size:12px;">📋 Copiar</button></div>` : ""}
+      <div class="pf-acciones">
+        ${wa ? `<a class="pf-accion" href="${escapeHtml(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+        ${tel ? `<a class="pf-accion" href="tel:${escapeAttr(tel)}">📞 Llamar</a>` : ""}
+        ${dir ? `<button type="button" class="pf-accion" data-perfil-copiar="${escapeHtml(copiarDir)}">📋 Copiar dirección</button>` : ""}
+        ${g && g.listo.length ? `<button type="button" class="pf-accion pf-accion-main" data-global-go="pm" data-global-q="${escapeHtml(g.email || g.tel || P.nombre)}">🚚 Por enviar</button>` : ""}
       </div>
-      ${g && (g.listo.length || g.falta.length || g.proceso.length || g.guardado.length) ? `<h3>⏳ Lo que tiene pendiente</h3>${[...g.listo, ...g.guardado, ...g.proceso, ...g.falta].map((x) => fila(`<b>${escapeHtml(x.titulo)}</b> <span class="meta">${escapeHtml(x.detalle || "")}</span>`, `<span class="meta">${escapeHtml(x.estado === "listo" ? "✅ lista para enviar" : x.nota || "")}</span>`)).join("")}
-        ${g.listo.length ? `<button type="button" class="btn-primary" data-global-go="pm" data-global-q="${escapeHtml(g.email || g.tel || P.nombre)}" style="margin-top:8px;">🚚 Ir a Por enviar</button>` : ""}` : ""}
-      ${top.length ? `<h3>💖 Lo que más compra</h3><div class="meta" style="font-size:14px;">${top.map(([n, q]) => `${escapeHtml(n)} <b>×${q}</b>`).join(" · ")}</div>` : ""}
-      ${sec("🧾 Pedidos de la tienda", P.pedidos, (o) => fila(`<b>#${orderNumber(o)}</b> · ${escapeHtml(formatFecha(o.createdAt))} · ${(o.items || []).reduce((t, it) => t + (Number(it.qty) || 0), 0)} pzas<div class="meta">${escapeHtml((o.items || []).slice(0, 3).map((it) => it.nombre).join(", "))}${(o.items || []).length > 3 ? "…" : ""}${o.trackingNumber ? ` · 🚚 ${escapeHtml(o.carrier || "")} ${escapeHtml(o.trackingNumber)}` : ""}</div>`, `<b>${formatPrice(o.grandTotal)}</b><div class="meta">${escapeHtml(perfilPedidoSt(o))}</div>`, { go: pedidoTipo(o) === "corea" ? "corea" : "pedidos", q: `#${orderNumber(o)}` }))}
-      ${sec("🛍️ Personal shopper", P.compras, (c2) => fila(`<b>${escapeHtml(c2.folio || "")}</b> · ${escapeHtml(formatFecha(c2.createdAt))}${c2.tienda ? ` · ${escapeHtml(c2.tienda)}` : ""}`, `<b>${formatPrice(montoC(c2))}</b><div class="meta">${escapeHtml(PERFIL_COMPRA_ST[c2.status] || c2.status || "")}</div>`, { go: "ps", q: c2.folio || "" }))}
-      ${sec("📦 Envíos de la dirección americana", P.envios, (e) => fila(`<b>${escapeHtml(e.folio || "")}</b> · ${escapeHtml(formatFecha(e.createdAt))} · ${(e.paqueteIds || []).length} paquete${(e.paqueteIds || []).length === 1 ? "" : "s"}${e.guia ? `<div class="meta">🚚 ${escapeHtml(e.paqueteria || "")} ${escapeHtml(e.guia)}</div>` : ""}`, `<b>${montoC(e) ? formatPrice(montoC(e)) : "—"}</b><div class="meta">${escapeHtml(PERFIL_ENVIO_ST[e.status] || e.status || "")}</div>`, { go: envioEsPs(e, swmData) ? "ps" : "swm", q: e.folio || "" }))}
-      ${sec("🇺🇸 Paquetes en su casillero", P.paquetes, (p) => fila(`<b>${escapeHtml(p.folio || "")}</b> · ${escapeHtml(formatFecha(p.createdAt))}${p.tienda ? ` · ${escapeHtml(p.tienda)}` : ""}`, `<span class="meta">${escapeHtml(PERFIL_PAQ_ST[p.status] || p.status || "")}${p.kg || p.cobrable ? ` · ${p.cobrable || p.kg} kg` : ""}</span>`, { go: p.origen === "compra" ? "ps" : "swm", q: p.folio || "" }))}
-      ${!P.pedidos.length && !P.compras.length && !P.envios.length && !P.paquetes.length ? `<p class="meta" style="margin-top:12px;">No encontré nada más de ella.</p>` : ""}`;
+      <div class="pf-stats">
+        ${stat(formatPrice(total), "gastado")}
+        ${stat(nCompras, nCompras === 1 ? "compra" : "compras")}
+        ${stat(formatPrice(nCompras ? total / nCompras : 0), "promedio")}
+        ${ganancia > 0 ? stat(`≈ ${formatPrice(ganancia)}`, "tu ganancia", "gan") : ""}
+      </div>
+      ${fechas.length ? `<div class="pf-nota">${[gTienda && `Tienda y Corea ${formatPrice(gTienda)}`, gPs && `Personal shopper ${formatPrice(gPs)}`, gEnv && `Dirección americana ${formatPrice(gEnv)}`].filter(Boolean).join(" · ")} · última compra ${escapeHtml(formatFecha(fechas[fechas.length - 1]).replace(/,.*$/, ""))}</div>` : ""}
+      ${pend.length ? `<section class="pf-card pf-card-pend"><h3>⏳ Pendiente <span>${pend.length}</span></h3>
+        ${pend.map((x) => fila(`<b>${escapeHtml(x.titulo.replace(/^\S+\s/, ""))}</b>`, escapeHtml(corto(x.detalle, 70)), "", x.estado === "listo" ? "✅ Lista para enviar" : x.nota || "", null)).join("")}
+      </section>` : ""}
+      <section class="pf-card"><h3>📇 Datos</h3>
+        <div class="pf-datos">
+          ${tel ? `<div><span class="pf-ic">📞</span><span>${escapeHtml(tel)}${P.tels.length > 1 ? ` <span class="pf-gris">· también ${P.tels.slice(1).map(escapeHtml).join(", ")}</span>` : ""}</span></div>` : ""}
+          ${P.emails.length ? `<div><span class="pf-ic">✉️</span><span>${P.emails.map(escapeHtml).join(", ")}</span></div>` : ""}
+          ${dir ? `<div><span class="pf-ic">📍</span><span>${escapeHtml(dir)}${ref ? `<br><span class="pf-gris">${escapeHtml(ref)}</span>` : ""}</span></div>` : ""}
+        </div>
+      </section>
+      ${top.length ? `<section class="pf-card"><h3>💖 Lo que más compra</h3><div class="pf-chips">${top.map(([n, q]) => `<span class="pf-chip">${escapeHtml(corto(n, 38))}${q > 1 ? ` <b>×${q}</b>` : ""}</span>`).join("")}</div></section>` : ""}
+      ${sec("🧾 Pedidos de la tienda", P.pedidos, (o) => fila(`<b>#${orderNumber(o)}</b> <span class="pf-gris">· ${escapeHtml(formatFecha(o.createdAt).replace(/,.*$/, ""))} · ${(o.items || []).reduce((t, it) => t + (Number(it.qty) || 0), 0)} pzas</span>`, resumenItems(o.items) + (o.trackingNumber ? `<br>🚚 ${escapeHtml(o.carrier || "")} ${escapeHtml(o.trackingNumber)}` : ""), formatPrice(o.grandTotal), perfilPedidoSt(o), { go: pedidoTipo(o) === "corea" ? "corea" : "pedidos", q: `#${orderNumber(o)}` }))}
+      ${sec("🛍️ Personal shopper", P.compras, (c2) => fila(`<b>${escapeHtml(c2.folio || "")}</b> <span class="pf-gris">· ${escapeHtml(formatFecha(c2.createdAt).replace(/,.*$/, ""))}</span>`, escapeHtml(c2.tienda || ""), formatPrice(montoC(c2)), PERFIL_COMPRA_ST[c2.status] || c2.status || "", { go: "ps", q: c2.folio || "" }))}
+      ${sec("📦 Envíos de la dirección americana", P.envios, (e) => fila(`<b>${escapeHtml(e.folio || "")}</b> <span class="pf-gris">· ${escapeHtml(formatFecha(e.createdAt).replace(/,.*$/, ""))} · ${(e.paqueteIds || []).length} paquete${(e.paqueteIds || []).length === 1 ? "" : "s"}</span>`, e.guia ? `🚚 ${escapeHtml(e.paqueteria || "")} ${escapeHtml(e.guia)}` : "", montoC(e) ? formatPrice(montoC(e)) : "", PERFIL_ENVIO_ST[e.status] || e.status || "", { go: envioEsPs(e, swmData) ? "ps" : "swm", q: e.folio || "" }))}
+      ${sec("🇺🇸 Paquetes en su casillero", P.paquetes, (p) => fila(`<b>${escapeHtml(p.folio || "")}</b> <span class="pf-gris">· ${escapeHtml(formatFecha(p.createdAt).replace(/,.*$/, ""))}</span>`, escapeHtml([p.tienda, p.kg || p.cobrable ? `${p.cobrable || p.kg} kg` : ""].filter(Boolean).join(" · ")), "", PERFIL_PAQ_ST[p.status] || p.status || "", { go: p.origen === "compra" ? "ps" : "swm", q: p.folio || "" }))}
+      ${!P.pedidos.length && !P.compras.length && !P.envios.length && !P.paquetes.length ? `<p class="pf-nota" style="margin-top:12px;">No encontré nada más de ella.</p>` : ""}`;
   }
 
   let perfilActual = null;
