@@ -974,6 +974,36 @@ exports.handler = async (event) => {
         return json(200, { envio: rec });
       }
 
+      // Se marcó enviado pero la caja no salió (ej. la clienta prefirió esperar a
+      // que llegue algo más): vuelve a pendiente, sin guía, con sus paquetes y
+      // los pedidos de su caja otra vez por enviar. No avisa a la clienta.
+      case "deshacer_enviado": {
+        let vieja = "";
+        const rec = await mutateRecord("envio", id, (e) => {
+          if (e.status !== "enviado") return null;
+          vieja = e.guia || "";
+          if (vieja) e.notaPrivada = [e.notaPrivada, `Guía ${vieja} (${e.paqueteria || ""}) quitada ${now().slice(0, 10)}: ${clip(b.motivo, 120) || "la caja no salió"}. Cancelarla en la paquetería.`].filter(Boolean).join(" ");
+          e.guia = ""; e.paqueteria = ""; delete e.guiaAt; delete e.guiasExtra; delete e.labelUrl; delete e.enviadoAt;
+          // Si no se le cobró nada (total 0), queda para volver a cotizar con lo que se agregue.
+          const cobrado = Number((e.cotizacion && e.cotizacion.total) || 0) > 0;
+          e.status = cobrado ? "pagado" : "solicitado";
+          if (!cobrado) { e.cotizacion = null; e.pago = null; }
+          push(e, "envio_regresado", { por: "mae", guia: vieja });
+          return e;
+        });
+        if (!rec) return json(409, { error: "Ese envío no está marcado como enviado." });
+        await Promise.all((rec.paqueteIds || []).map((x) => mutateRecord("paquete", x, (p) => { if (p.status === "enviado") { p.status = "en_envio"; push(p, "envio_regresado"); } return p; })));
+        const { listOrders: lo, updateOrderFields: uo } = require("./lib/blob-store.js");
+        const ords = [];
+        for (const o of (await lo()).filter((x) => x.cajaEnvioId === rec.id && x.trackingNumber && (!vieja || x.trackingNumber === vieja))) {
+          const hist = Array.isArray(o.stageHistory) ? o.stageHistory : [];
+          const antes = [...hist].reverse().find((h) => h.stage && h.stage !== "enviado");
+          ords.push(await uo(o.id, { trackingNumber: null, carrier: null, shippedAt: null, stage: (antes && antes.stage) || null, stageUpdatedAt: now(),
+            stageHistory: [...hist.slice(-30), { stage: (antes && antes.stage) || "pagado", at: now(), regresado: rec.folio }] }));
+        }
+        return json(200, { envio: rec, orders: ords.filter(Boolean) });
+      }
+
       case "corregir_guia": {
         if (!clip(b.guia, 80)) return json(400, { error: "Pon el número de guía." });
         const rec = await mutateRecord("envio", id, (e) => {
