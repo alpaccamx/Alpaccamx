@@ -29,6 +29,12 @@
 
 const GRAPH_API_VERSION = "v21.0";
 
+/* Número de WhatsApp de la clienta: México (52) salvo que su teléfono
+   sea de Estados Unidos (pais "US" -> 1). */
+function waTo(digits, pais) {
+  return `${pais === "US" ? "1" : "52"}${digits}`;
+}
+
 function formatPriceMXN(n) {
   return (Number(n) || 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 }
@@ -199,7 +205,7 @@ async function notifyCustomerOrderConfirmed(order) {
   const phoneDigits = String(order.customer?.phone || "").replace(/[^0-9]/g, "");
   if (!accessToken || !phoneNumberId || phoneDigits.length !== 10) return;
 
-  const to = `52${phoneDigits}`;
+  const to = waTo(phoneDigits, order.customer?.phoneCountry);
   const orderNumber = order.id.slice(0, 8).toUpperCase();
   const total = formatPriceMXN(order.grandTotal);
   const name = order.customer?.name || "cliente";
@@ -261,7 +267,7 @@ async function notifyCustomerOrderPending(order) {
   const phoneDigits = String(order.customer?.phone || "").replace(/[^0-9]/g, "");
   if (!accessToken || !phoneNumberId || phoneDigits.length !== 10) return;
 
-  const to = `52${phoneDigits}`;
+  const to = waTo(phoneDigits, order.customer?.phoneCountry);
   const orderNumber = order.id.slice(0, 8).toUpperCase();
   const total = formatPriceMXN(order.grandTotal);
   const name = order.customer?.name || "cliente";
@@ -319,7 +325,7 @@ async function notifyCustomerOrderShipped(order) {
   const phoneDigits = String(order.customer?.phone || "").replace(/[^0-9]/g, "");
   if (!accessToken || !phoneNumberId || phoneDigits.length !== 10) return false;
 
-  const to = `52${phoneDigits}`;
+  const to = waTo(phoneDigits, order.customer?.phoneCountry);
   const name = order.customer?.name || "cliente";
   const trackingNumber = order.trackingNumber || "";
   const carrier = order.carrier || "tu paquetería";
@@ -375,7 +381,7 @@ async function notifyCustomerOrderDelivered(order) {
   const phoneDigits = String(order.customer?.phone || "").replace(/[^0-9]/g, "");
   if (!accessToken || !phoneNumberId || phoneDigits.length !== 10) return;
 
-  const to = `52${phoneDigits}`;
+  const to = waTo(phoneDigits, order.customer?.phoneCountry);
   const orderNumber = order.id.slice(0, 8).toUpperCase();
   const name = order.customer?.name || "cliente";
 
@@ -429,7 +435,7 @@ async function notifyCustomerSwm(aviso) {
 /* Igual que arriba pero para cualquier plantilla de aviso con 2 variables
    (nombre y texto): "aviso_casillero" (dirección americana) y
    "aviso_pedido" (pedidos de la tienda). */
-async function notifyCustomerTemplate(template, { phone, name, texto }) {
+async function notifyCustomerTemplate(template, { phone, name, texto, pais }) {
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_CUSTOMER_PHONE_NUMBER_ID;
   const digits = String(phone || "").replace(/[^0-9]/g, "").replace(/^(?:52)?1?(\d{10})$/, "$1");
@@ -442,7 +448,7 @@ async function notifyCustomerTemplate(template, { phone, name, texto }) {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({
         messaging_product: "whatsapp",
-        to: `52${digits}`,
+        to: waTo(digits, pais),
         type: "template",
         template: {
           name: template,

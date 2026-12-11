@@ -976,8 +976,16 @@
       </div>
       <div>
         <label for="customer-phone" class="block text-xs font-semibold text-ink/75 mb-1">Tu teléfono *</label>
-        <input id="customer-phone" autocomplete="tel" required type="tel" placeholder="10 dígitos, ej. 663 104 9876"
-          class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
+        <div class="flex gap-2">
+          <select id="customer-phone-country" aria-label="País de tu teléfono"
+            class="shrink-0 rounded-lg border border-ink/20 bg-white/70 px-2 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac">
+            <option value="MX" selected>🇲🇽 +52</option>
+            <option value="US">🇺🇸 +1</option>
+          </select>
+          <input id="customer-phone" autocomplete="tel-national" required type="tel" placeholder="10 dígitos, ej. 663 104 9876"
+            class="flex-1 min-w-0 w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
+        </div>
+        <p class="mt-1 text-xs text-ink/60">Si tu WhatsApp es de Estados Unidos, elige 🇺🇸 +1 para que te lleguen los avisos.</p>
       </div>
       <fieldset id="cart-entrega-modo" class="pt-5 space-y-2">
         <legend class="text-xs font-semibold text-ink/75 mb-1">¿Cómo lo quieres recibir? *</legend>

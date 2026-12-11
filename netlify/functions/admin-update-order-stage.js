@@ -72,6 +72,8 @@ exports.handler = async (event) => {
     for (const k of permitidos) {
       if (typeof body.direccion[k] === "string" && body.direccion[k].trim()) cambios[k] = body.direccion[k].trim().slice(0, 200);
     }
+    // País del teléfono (para WhatsApp): "US" = Estados Unidos, "MX" = México.
+    if (body.direccion.phoneCountry === "US" || body.direccion.phoneCountry === "MX") cambios.phoneCountry = body.direccion.phoneCountry === "US" ? "US" : "";
     if (!Object.keys(cambios).length) return jsonResponse(400, { error: "Falta la dirección." });
     try {
       const out = [];

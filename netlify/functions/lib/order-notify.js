@@ -24,7 +24,7 @@ async function cuentaDelPedido(order) {
 async function avisarPedido(order, { asunto, titulo, texto, html = "", soloWhatsApp = false, intro }) {
   if (!order) return;
   const c = order.customer || {};
-  await notifyCustomerTemplate("aviso_pedido", { phone: c.phone, name: c.name, texto }).catch((err) => console.error("aviso_pedido:", err));
+  await notifyCustomerTemplate("aviso_pedido", { phone: c.phone, name: c.name, texto, pais: c.phoneCountry }).catch((err) => console.error("aviso_pedido:", err));
   if (soloWhatsApp) return;
   const cuenta = await cuentaDelPedido(order);
   if (!cuenta || !cuenta.email) return;
