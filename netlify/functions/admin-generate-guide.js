@@ -104,6 +104,7 @@ exports.handler = async (event) => {
     let trackingNumber;
     let carrierLabel;
     let labelUrl = "";
+    let skydropxId = "";
 
     if (provider === "enviosperros") {
       const { courier, service } = body;
@@ -141,10 +142,15 @@ exports.handler = async (event) => {
       if (shipment.failed) return jsonResponse(502, { error: `Skydropx no pudo generar la guía (estado: ${shipment.status}). Revisa tu panel de Skydropx.` });
       trackingNumber = shipment.trackingNumber || `Revisa el número de guía en tu panel de Skydropx (envío ${shipment.id || ""})`.trim();
       labelUrl = shipment.labelUrl || "";
+      skydropxId = shipment.id || "";
       carrierLabel = `${carrierSlug || "Skydropx"} ${serviceCode || ""}`.trim();
     } else {
       return jsonResponse(400, { error: "Paquetería no reconocida." });
     }
+
+    // Skydropx tardó en dar el número: la guía sí se hizo, pero todavía no
+    // se le avisa a la clienta (Mae lo busca con "Buscar número de guía").
+    const guiaPendiente = /\s/.test(String(trackingNumber || "").trim());
 
     // Para "Envíos del día" (todas las etiquetas de hoy en un PDF). Si falla, la guía ya está hecha igual.
     await logGuia({ guia: trackingNumber, provider, paqueteria: carrierLabel, labelUrl, kg: weightNum, quien: destination.name,
@@ -189,7 +195,7 @@ exports.handler = async (event) => {
     if (envioId && !envioPagado) {
       const at = new Date().toISOString();
       await mutateRecord("envio", String(envioId), (e) => {
-        e.paqueteria = carrierLabel; e.guia = trackingNumber; e.guiaAt = at;
+        e.paqueteria = carrierLabel; e.guia = trackingNumber; e.guiaAt = at; if (skydropxId) e.skydropxId = skydropxId;
         e.history = [...(e.history || []), { at, status: e.status, guiaGenerada: provider }];
         return e;
       });
@@ -207,7 +213,7 @@ exports.handler = async (event) => {
     if (envioId) {
       const at = new Date().toISOString();
       const rec = await mutateRecord("envio", String(envioId), (e) => {
-        e.paqueteria = carrierLabel; e.guia = trackingNumber; e.status = "enviado"; e.enviadoAt = at;
+        e.paqueteria = carrierLabel; e.guia = trackingNumber; e.status = "enviado"; e.enviadoAt = at; if (skydropxId) e.skydropxId = skydropxId;
         e.history = [...(e.history || []), { at, status: "enviado", guiaGenerada: provider }];
         return e;
       });
@@ -216,13 +222,13 @@ exports.handler = async (event) => {
       })));
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
       await marcarOrdenesDeCaja(rec);
-      await avisar(rec, `tu envío ${rec.folio} va en camino 🚚`, `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Paquetería: <b>${esc(rec.paqueteria)}</b><br>Guía: <b>${esc(rec.guia)}</b></p>`, null, textoEnCamino(rec));
-      return jsonResponse(200, { envio: rec });
+      if (!guiaPendiente) await avisar(rec, `tu envío ${rec.folio} va en camino 🚚`, `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Paquetería: <b>${esc(rec.paqueteria)}</b><br>Guía: <b>${esc(rec.guia)}</b></p>`, null, textoEnCamino(rec));
+      return jsonResponse(200, { envio: rec, guiaPendiente });
     }
 
     // Solo apartados de la preventa: se marcan enviados con esta guía.
     if (!orderId) {
-      const aps = await marcarApartadosEnviados(apartadoIds, carrierLabel, trackingNumber);
+      const aps = await marcarApartadosEnviados(apartadoIds, carrierLabel, trackingNumber, !guiaPendiente);
       return jsonResponse(200, { apartados: aps, trackingNumber, carrier: carrierLabel });
     }
 
@@ -246,6 +252,10 @@ exports.handler = async (event) => {
 
     // Igual que en admin-add-tracking.js: solo se manda si la clienta
     // tiene cuenta con ese teléfono (se usa el correo de la cuenta con la que compró).
+    if (guiaPendiente) {
+      const aps = apartadoIds.length ? await marcarApartadosEnviados(apartadoIds, carrierLabel, trackingNumber, false) : [];
+      return jsonResponse(200, { order, whatsappSent: false, ligados, apartados: aps, guiaPendiente, skydropxId });
+    }
     const customer = await cuentaDelPedido(order);
     if (customer?.email) {
       await sendEmail({
@@ -275,7 +285,7 @@ exports.handler = async (event) => {
 };
 
 /* Marca enviados (con la guía) los apartados de la preventa y le avisa a la clienta. */
-async function marcarApartadosEnviados(ids, paqueteria, guia) {
+async function marcarApartadosEnviados(ids, paqueteria, guia, aviso = true) {
   const out = [];
   for (const id of ids) {
     const rec = await mutateApartado(id, (a) => {
@@ -286,7 +296,7 @@ async function marcarApartadosEnviados(ids, paqueteria, guia) {
     });
     if (!rec) continue;
     out.push(rec);
-    await avisarApartado(rec, `${rec.folio}: tu preventa va en camino 🚚`, `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu preventa va en camino!</h2>
+    if (aviso) await avisarApartado(rec, `${rec.folio}: tu preventa va en camino 🚚`, `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu preventa va en camino!</h2>
       <p style="font-size:14px;">Paquetería: <b>${escHtml(paqueteria)}</b><br>Guía: <b>${escHtml(guia)}</b></p>`,
     `${rec.folio}: tu preventa va en camino. ${paqueteria}, guía ${guia}`).catch((err) => console.error("guía apartado aviso:", err));
   }

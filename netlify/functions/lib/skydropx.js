@@ -226,8 +226,14 @@ function shipmentInfo(resp) {
   };
 }
 
+/* Vuelve a consultar un envío ya creado (cuando Skydropx tardó en dar el
+   número de guía al crearlo). */
+async function getShipment(id) {
+  return { id, ...shipmentInfo(await apiRequest(`/api/v1/shipments/${encodeURIComponent(id)}`, { method: "GET" })) };
+}
+
 async function getOrderLabels(orderId) {
   return apiRequest(`/api/v1/orders/${orderId}/labels`, { method: "GET" });
 }
 
-module.exports = { quoteRates, createShipment, getOrderLabels };
+module.exports = { quoteRates, createShipment, getShipment, getOrderLabels };

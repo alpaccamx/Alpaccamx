@@ -1964,10 +1964,38 @@ ${itemLines}
   /* Solo en pedidos ya pagados: captura el número de guía y arma, con un
      clic, el mensaje de WhatsApp para avisarle al cliente que su pedido
      ya va en camino (abre WhatsApp con todo escrito, listo para mandar). */
+  /* Skydropx tardó en dar el número de guía: botón para ir por él. */
+  function skyGuiaBtn(guia, attrs) {
+    if (!/Skydropx \(envío/i.test(String(guia || ""))) return "";
+    return ` <button type="button" class="btn-primary" data-sky-guia ${attrs} style="padding:4px 10px;font-size:13px;margin-left:6px;">🔄 Buscar número de guía</button>`;
+  }
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-sky-guia]");
+    if (!btn) return;
+    btn.disabled = true;
+    const antes = btn.textContent;
+    btn.textContent = "Buscando...";
+    try {
+      const res = await fetch("/.netlify/functions/admin-skydropx-guia", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+        body: JSON.stringify(btn.dataset.envio ? { envioId: btn.dataset.envio } : { orderId: btn.dataset.order }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.guia) { alert(data.error || "No se pudo consultar Skydropx."); btn.disabled = false; btn.textContent = antes; return; }
+      showToast(`✅ Guía ${data.guia} lista. Ya sale en "Envíos del día".`);
+      if (data.labelUrl) window.open(data.labelUrl, "_blank", "noopener");
+      fetchOrders();
+      if (typeof loadSwm === "function") loadSwm({ quiet: true });
+    } catch (err) {
+      alert("No se pudo consultar Skydropx.");
+      btn.disabled = false; btn.textContent = antes;
+    }
+  });
+
   function trackingBlockHTML(o) {
     if (o.status !== "paid") return "";
     const shippedInfo = o.trackingNumber
-      ? `<p class="shipped-info">🚚 Enviado${o.carrier ? " · " + escapeHtml(o.carrier) : ""} · Guía: ${escapeHtml(o.trackingNumber)}</p>`
+      ? `<p class="shipped-info">🚚 Enviado${o.carrier ? " · " + escapeHtml(o.carrier) : ""} · Guía: ${escapeHtml(o.trackingNumber)}${skyGuiaBtn(o.trackingNumber, `data-order="${escapeHtml(o.id)}"`)}</p>`
       : "";
     return `
       <div class="tracking-block">
@@ -6650,6 +6678,7 @@ ${itemLines}
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "No se pudo generar la guía.");
       if (data.error) alert(data.error);
+      else if (data.guiaPendiente) alert("La guía sí se hizo, pero Skydropx todavía no da el número. En un minuto toca \"🔄 Buscar número de guía\" en su envío/pedido. Todavía no le avisé a la clienta.");
       else if (kindKey !== "envioId") showToast(`✅ Guía ${(data.order || data).trackingNumber} generada: todo marcado enviado`);
       else if (data.cajaExtra) showToast(`✅ Guía de la otra caja lista: ${data.guia}${data.cobro ? `. Se le sumó ${formatPrice(data.cobro)} a su cobro (total ${formatPrice(data.envio.cotizacion.total)})` : ""}.`);
       else showToast(data.guiaAnticipada ? `✅ Guía ${data.envio.guia} lista y cobro enviado (${formatPrice(data.envio.cotizacion.total)}). Cuando pague, le llega su guía sola.` : `✅ Guía ${data.envio.guia} generada y aviso enviado`);
@@ -8405,7 +8434,7 @@ ${itemLines}
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-swm-cotizar-envio>${e.status === "cotizado" ? "Actualizar cobro" : "Mandar cobro"}</button></div>
       </details>`;
       action = e.guia
-        ? `<div class="meta" style="margin-top:10px;font-size:14px;">📦 Guía lista: <b>${escapeHtml(e.paqueteria || "")} ${escapeHtml(e.guia)}</b><br>⏳ Esperando que pague ${q ? formatPrice(q.total) : ""}. En cuanto pague, le llega su guía sola.</div>
+        ? `<div class="meta" style="margin-top:10px;font-size:14px;">📦 Guía lista: <b>${escapeHtml(e.paqueteria || "")} ${escapeHtml(e.guia)}</b>${skyGuiaBtn(e.guia, `data-envio="${escapeHtml(e.id)}"`)}<br>⏳ Esperando que pague ${q ? formatPrice(q.total) : ""}. En cuanto pague, le llega su guía sola.</div>
           ${swmCajaExtraHTML(e)}
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">${swmCancelBtn("envio", e)}</div>`
         : `${juarez ? `<div style="margin-top:10px;"><button type="button" class="${personal ? "btn-primary" : "btn-secondary"}" data-swm-envio-personal>📍 Se lo entrego en Juárez: ${(sug.cruce || 0) + (sug.consolidacion || 0) + (sug.sinRegistro || 0) + (sug.extras || 0) ? `cobrarle solo el cruce (${formatPrice((sug.cruce || 0) + (sug.consolidacion || 0) + (sug.sinRegistro || 0) + (sug.extras || 0))})` : "no hay nada que cobrar"}</button></div>` : ""}
@@ -8436,7 +8465,7 @@ ${itemLines}
       <div class="meta">${e.entrega === "personal" ? `<b>📍 Entrega personal en Ciudad Juárez</b> · ${escapeHtml([d.nombre, d.telefono].filter(Boolean).join(", "))}` : `📍 ${escapeHtml([d.nombre, d.telefono, d.calle, d.colonia, d.ciudad, d.estado, d.cp].filter(Boolean).join(", "))}${d.referencias ? ` (${escapeHtml(d.referencias)})` : ""}`}</div>
       <div class="meta">Sugerido: cruce ${formatPrice(sug.cruce || 0)}${sug.consolidacion ? ` + consolidación ${formatPrice(sug.consolidacion)}` : ""}${sug.sinRegistro ? ` + sin registrar ${formatPrice(sug.sinRegistro)}` : ""}${sug.extras ? ` + extras ${formatPrice(sug.extras)}` : ""} · ${sug.kg || 0} kg en total</div>
       ${q ? `<div class="meta">Cotización: cruce ${formatPrice(q.cruce)}${q.consolidacion ? ` + consolidación ${formatPrice(q.consolidacion)}` : ""}${q.sinRegistro ? ` + sin registrar ${formatPrice(q.sinRegistro)}` : ""}${q.extras ? ` + extras ${formatPrice(q.extras)}` : ""} + envío ${formatPrice(q.envio)} = <b>${formatPrice(q.total)}</b></div>` : ""}
-      ${e.guia ? `<div class="meta">🚚 ${escapeHtml(e.paqueteria)} · ${escapeHtml(e.guia)}</div>` : ""}
+      ${e.guia ? `<div class="meta">🚚 ${escapeHtml(e.paqueteria)} · ${escapeHtml(e.guia)}${skyGuiaBtn(e.guia, `data-envio="${escapeHtml(e.id)}"`)}</div>` : ""}
       ${swmPagoBox("envio", e)}${action}
     </div>`;
   }
