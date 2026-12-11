@@ -8,6 +8,21 @@
 
 const { listOrders, reconcileReservations } = require("./lib/blob-store.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
+const { getCustomerByEmail } = require("./lib/customer-store.js");
+
+/* Nombre de la dueña de la cuenta con la que se hizo cada pedido (puede ser
+   distinto del de quien recibe el envío). Se buscan las cuentas de 20 en 20. */
+async function nombresDeCuentas(orders) {
+  const emails = [...new Set(orders.map((o) => String(o.customerEmail || "").toLowerCase()).filter(Boolean))];
+  const nombres = new Map();
+  for (let i = 0; i < emails.length; i += 20) {
+    await Promise.all(emails.slice(i, i + 20).map(async (e) => {
+      const c = await getCustomerByEmail(e).catch(() => null);
+      if (c && c.name) nombres.set(e, String(c.name).trim());
+    }));
+  }
+  orders.forEach((o) => { const n = nombres.get(String(o.customerEmail || "").toLowerCase()); if (n) o.cuentaNombre = n; });
+}
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "GET") {
@@ -25,6 +40,7 @@ exports.handler = async (event) => {
   try {
     const orders = await listOrders({});
     await reconcileReservations(orders).catch((err) => console.error("No se pudo revisar lo apartado:", err));
+    await nombresDeCuentas(orders).catch((err) => console.error("No se pudieron leer los nombres de las cuentas:", err));
     return jsonResponse(200, { orders });
   } catch (err) {
     console.error("Error listando pedidos:", err);
