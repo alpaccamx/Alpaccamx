@@ -653,7 +653,7 @@ function pvApartadoHTML(a) {
   ];
   return `<article data-pv-ap="${escapeHtml(a.id)}" class="min-w-0 rounded-2xl border ${a.id === pv.nuevo ? "border-rose-deep" : "border-ink/10"} bg-white p-4">
     <div class="flex flex-wrap items-center justify-between gap-2"><b class="text-sm">${escapeHtml(a.folio)} <span class="font-normal text-ink/60">· ${fecha}</span></b>${pvPill(a)}</div>
-    <ul class="mt-2 text-sm text-ink/85 space-y-0.5">${a.items.map((it) => `<li>${it.qty} × ${escapeHtml(it.marca ? `${it.marca} · ` : "")}${escapeHtml(it.nombre)}${it.variante || it.tamano ? ` <span class="text-ink/60">(${escapeHtml([it.variante, it.tamano].filter(Boolean).join(" · "))})</span>` : ""}</li>`).join("")}</ul>
+    <ul class="mt-2 text-sm text-ink/85 space-y-0.5">${a.items.map((it) => `<li>${it.qty} × ${escapeHtml(it.marca ? `${it.marca} · ` : "")}${escapeHtml(it.nombre)}${it.variante || it.tamano ? ` <span class="text-ink/60">(${escapeHtml([it.variante, it.tamano].filter(Boolean).join(" · "))})</span>` : ""}${it.precio ? ` <span class="whitespace-nowrap text-ink/70">· ${fmt(it.precio)}${it.qty > 1 ? ` c/u` : ""}</span>` : ""}</li>`).join("")}</ul>
     <div class="mt-2 text-xs text-ink/75 space-y-0.5">${filas.map(([t, v]) => `<div class="flex justify-between gap-3"><span>${t}</span><span class="font-semibold text-ink">${v}</span></div>`).join("")}</div>
     ${a.entrega === "personal" ? '<p class="mt-2 text-xs text-ink/70">📍 Entrega personal en Ciudad Juárez</p>' : ""}
     ${a.status === "enviado" && a.guia ? `<p class="mt-2 text-sm">🚚 ${escapeHtml(a.paqueteria || "")} · Guía <b>${escapeHtml(a.guia)}</b></p>` : ""}
