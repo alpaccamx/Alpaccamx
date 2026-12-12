@@ -52,12 +52,17 @@ exports.handler = async (event) => {
 
     if (b.cajaEnvioId !== undefined && Array.isArray(b.orderIds)) {
       const orders = [];
+      const cajas = new Set(b.cajaEnvioId ? [String(b.cajaEnvioId)] : []);
       for (const ref of b.orderIds.slice(0, 30)) {
         const o = buscar(ref);
+        if (o && o.cajaEnvioId) cajas.add(o.cajaEnvioId);
         if (!o) return json(404, { error: `No encontré el pedido ${String(ref).trim()}.` });
         if (b.cajaEnvioId && (o.status !== "paid" || o.trackingNumber)) return json(409, { error: `El pedido #${o.id.slice(0, 8).toUpperCase()} ya salió o no está pagado.` });
         orders.push(await updateOrderFields(o.id, { cajaEnvioId: b.cajaEnvioId ? String(b.cajaEnvioId) : null }));
       }
+      // La consolidación del envío cambia si ahora lleva pedidos de la tienda.
+      const { refrescarConsolidacion } = require("./lib/swm-core.js");
+      for (const c of cajas) await refrescarConsolidacion(c);
       return json(200, { orders });
     }
 

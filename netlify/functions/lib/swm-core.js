@@ -99,6 +99,43 @@ async function cotizacionSugerida(paquetes, consolidar) {
   return { cruce: Math.ceil(cruce), consolidacion, sinRegistro, extras, kg, rate };
 }
 
+/* Pedidos de la tienda y apartados del Sephora Sale que Mae metió en la caja
+   de este envío (todavía sin salir). */
+async function otrosEnCaja(envioId) {
+  if (!envioId) return 0;
+  let n = 0;
+  try { n += (await listOrders()).filter((o) => o.cajaEnvioId === envioId && o.status === "paid" && !o.trackingNumber).length; } catch (err) { console.error("otrosEnCaja pedidos:", err.message); }
+  try {
+    const { listApartados } = require("./preventa-store.js");
+    n += (await listApartados()).filter((a) => a.cajaEnvioId === envioId && a.status === "liquidado").length;
+  } catch (err) { console.error("otrosEnCaja apartados:", err.message); }
+  return n;
+}
+
+/* Consolidación sugerida de un envío: también se cobra cuando un paquete de
+   la dirección americana se junta con pedidos de la tienda o apartados
+   ($100 por cada 12 kg de la caja). */
+async function consolidacionDeEnvio(envio, paquetes, sug) {
+  if (sug.consolidacion > 0 || !paquetes.length) return sug.consolidacion;
+  return paquetes.length + (await otrosEnCaja(envio && envio.id)) > 1 ? consolidacionPorPeso(sug.kg) : 0;
+}
+
+/* Vuelve a calcular la consolidación sugerida de un envío que todavía no se
+   cotiza (al meter o sacar pedidos/apartados de su caja). */
+async function refrescarConsolidacion(envioId) {
+  try {
+    const envio = await getRecord("envio", String(envioId || ""));
+    if (!envio || !["solicitado", "en_mexico"].includes(envio.status)) return;
+    const paquetes = (await Promise.all((envio.paqueteIds || []).map((x) => getRecord("paquete", x)))).filter(Boolean);
+    const sug = await cotizacionSugerida(paquetes, envio.consolidar);
+    const consolidacion = await consolidacionDeEnvio(envio, paquetes, sug);
+    await mutateRecord("envio", envio.id, (e) => {
+      e.sugerido = { ...(e.sugerido || {}), cruce: sug.cruce, consolidacion, sinRegistro: sug.sinRegistro || 0, extras: sug.extras || 0, kg: sug.kg };
+      return e;
+    });
+  } catch (err) { console.error("refrescarConsolidacion:", err.message); }
+}
+
 const escHTML = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
 /* Cotiza un envío y le avisa a la clienta. Lo vacío usa lo sugerido.
@@ -111,6 +148,7 @@ async function cotizarEnvio(id, b = {}) {
   if (!envio0) return { error: "No existe ese envío.", status: 404 };
   const paquetes = (await Promise.all((envio0.paqueteIds || []).map((x) => getRecord("paquete", x)))).filter(Boolean);
   const sug = await cotizacionSugerida(paquetes, envio0.consolidar);
+  sug.consolidacion = await consolidacionDeEnvio(envio0, paquetes, sug);
   const num = (v) => (isFinite(Number(v)) ? Number(v) : 0);
   const val = (v, d) => (v === "" || v == null ? d : round2(num(v)));
   const envioMX = round2(num(b.envio));
@@ -534,6 +572,6 @@ module.exports = {
   textoEnCamino,
   soltarNoAsignados,
   lealtadDe, codigoReferido, premiosDe,
-  ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, tipoDeCambio, tiposDeCambio, valorEnPesos, crucePaquete, cotizacionSugerida, cotizarEnvio, despacharConGuia, ponerCruceAnticipado, porPagar, envioAutomatico, crearPreferenciaMP, aplicarPago, avisar, publico, todoDe, getRecord,
+  ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, tipoDeCambio, tiposDeCambio, valorEnPesos, crucePaquete, cotizacionSugerida, cotizarEnvio, refrescarConsolidacion, otrosEnCaja, despacharConGuia, ponerCruceAnticipado, porPagar, envioAutomatico, crearPreferenciaMP, aplicarPago, avisar, publico, todoDe, getRecord,
   formatPriceMXN,
 };
