@@ -285,17 +285,21 @@ exports.handler = async (event) => {
           if (!env || ["enviado", "entregado", "cancelado"].includes(env.status)) return json(409, { error: "Ese envío ya no se puede usar para juntar." });
         }
         const out = [];
+        const cajas = new Set(cajaEnvioId ? [cajaEnvioId] : []);
         for (const aid of ids) {
           let error = "";
           const rec = await mutateApartado(aid, (a) => {
             if (cajaEnvioId && (a.status !== "liquidado" || a.entrega === "personal")) { error = `El apartado ${a.folio} todavía no está liquidado o es entrega en persona.`; return null; }
-            if (cajaEnvioId) { a.cajaEnvioId = cajaEnvioId; hist(a, a.status, { caja: cajaEnvioId }); } else { delete a.cajaEnvioId; hist(a, a.status, { caja: null }); }
+            if (a.cajaEnvioId) cajas.add(a.cajaEnvioId);
+          if (cajaEnvioId) { a.cajaEnvioId = cajaEnvioId; hist(a, a.status, { caja: cajaEnvioId }); } else { delete a.cajaEnvioId; hist(a, a.status, { caja: null }); }
             return a;
           });
           if (error) return json(409, { error });
           if (!rec) return json(404, { error: "No existe ese apartado." });
           out.push(rec);
         }
+        const { refrescarConsolidacion } = require("./lib/swm-core.js");
+        for (const c of cajas) await refrescarConsolidacion(c);
         return json(200, { apartados: out });
       }
 
