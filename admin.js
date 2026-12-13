@@ -6656,8 +6656,10 @@ ${itemLines}
           if (nota) nota.innerHTML = "🧾 Su envío ya lo pagó en sus pedidos: la paquetería que elijas es lo que te cuesta a ti la guía.";
         } else {
           const envPs = swmData.envios.find((x) => x.id === id);
-          const enCompras = psEnvioPagado(envPs ? envPs.paqueteIds : []);
-          const yaPagado = (Number((card.dataset.pmPagado)) || 0) + enCompras;
+          // La guía de otra caja no descuenta lo que ya pagó (eso ya se usó en la 1a caja).
+          const deOtraCaja = !!t.closest("[data-caja-extra]");
+          const enCompras = deOtraCaja ? 0 : psEnvioPagado(envPs ? envPs.paqueteIds : []);
+          const yaPagado = deOtraCaja ? 0 : (Number((card.dataset.pmPagado)) || 0) + enCompras;
           const sugerido = data.tabla != null && yaPagado > 0 ? Math.max(0, Math.round(Number(data.tabla) - yaPagado)) : "";
         if (nota) nota.innerHTML = `${data.tabla != null ? `🧾 Envío según tu tabla (${nCajas > 1 ? `${nCajas} cajas: ${pesos.map((w, k) => kgTxt(k)).join(" + ")}` : kgTxt(0)} a CP ${escapeHtml(g("cp"))}): <b>${formatPrice(data.tabla)}</b>. La paquetería que elijas es lo que te cuesta a ti la guía.` : "⚠️ Su código postal no está en tu tabla (o pesa más de 30 kg): se le cobra lo que cueste la paquetería que elijas <b>+ $100</b>. Ella solo ve el total del envío, sin desglose."}
           <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-weight:600;">💲 Cóbrale de envío <input data-g="cobrar" type="number" min="0" step="1" value="${sugerido}" placeholder="${data.tabla != null ? Math.round(data.tabla) : "tabla"}" style="width:110px;padding:6px 8px;"> <span style="font-weight:400;color:#6b6370;">(${yaPagado > 0 && data.tabla != null ? `tabla ${formatPrice(data.tabla)} − ${formatPrice(yaPagado)} que ya pagó${enCompras ? (yaPagado > enCompras ? " en sus pedidos y compras" : " en sus compras") : " en sus pedidos"}` : `vacío = ${data.tabla != null ? "lo de tu tabla" : "paquetería + $100"}`})</span></label>`;
@@ -6754,6 +6756,7 @@ ${itemLines}
       if (data.error) alert(data.error);
       else if (data.guiaPendiente) alert("La guía sí se hizo, pero Skydropx todavía no da el número. En un minuto toca \"🔄 Buscar número de guía\" en su envío/pedido. Todavía no le avisé a la clienta.");
       else if (kindKey !== "envioId") showToast(`✅ Guía ${(data.order || data).trackingNumber} generada: todo marcado enviado`);
+      else if (data.cajaExtra && data.aparte) showToast(`✅ Guía de la otra caja lista: ${data.guia}. Le llegó un cobro aparte de ${formatPrice(data.cobro)} (${(data.envioCobro && data.envioCobro.folio) || "envío nuevo"}); cuando lo pague, sale esta caja.`);
       else if (data.cajaExtra) showToast(`✅ Guía de la otra caja lista: ${data.guia}${data.cobro ? `. Se le sumó ${formatPrice(data.cobro)} a su cobro (total ${formatPrice(data.envio.cotizacion.total)})` : ""}.`);
       else showToast(data.guiaAnticipada ? `✅ Guía ${data.envio.guia} lista y cobro enviado (${formatPrice(data.envio.cotizacion.total)}). Cuando pague, le llega su guía sola.` : `✅ Guía ${data.envio.guia} generada y aviso enviado`);
       if (card.dataset.pmKey && !data.error) pmTerminar(card, data);
@@ -8406,8 +8409,8 @@ ${itemLines}
     const lista = extra.length ? `<div class="meta" style="margin-top:6px;">${extra.map((x, i) => `📦 Caja ${i + 2}: <b>${escapeHtml(x.paqueteria || "")} ${escapeHtml(x.guia)}</b>${x.kg ? ` · ${x.kg} kg` : ""}${x.cobro ? ` · se le cobró ${formatPrice(x.cobro)}` : ""}`).join("<br>")}</div>` : "";
     const pagado = !["solicitado", "cotizado"].includes(e.status);
     return `${lista}<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#b33660;">📦➕ No cupo todo: hacer guía de otra caja (caja ${extra.length + 2})</summary>
-      <div data-caja-extra>${swmGuiaForm({ ...e, paqueteIds: [], kgExtra: 0, sugerido: {} }, pagado ? false : true)}</div>
-      <div class="meta">${pagado ? "Ya pagó: esta guía no se le cobra. Le llega el aviso con las guías de todas sus cajas." : "El envío de esta caja se le suma a lo que tiene que pagar (lo de tu tabla o lo que pongas en \"Cóbrale de envío\"). Cuando pague, le llegan las guías de todas sus cajas."}</div>
+      <div data-caja-extra>${swmGuiaForm({ ...e, paqueteIds: [], kgExtra: 0, sugerido: {} }, true)}</div>
+      <div class="meta">${pagado ? "Ya pagó su envío: el de esta caja le llega como un <b>cobro aparte</b> (lo de tu tabla o lo que pongas en \"Cóbrale de envío\"; pon 0 si no se lo quieres cobrar). Cuando lo pague, le llega la guía de esta caja y sus pedidos se marcan enviados." : "El envío de esta caja se le suma a lo que tiene que pagar (lo de tu tabla o lo que pongas en \"Cóbrale de envío\"). Cuando pague, le llegan las guías de todas sus cajas."}</div>
     </details>`;
   }
 

@@ -338,6 +338,17 @@ async function despacharConGuia(rec) {
     })));
     await marcarOrdenesDeCaja(out);
   }
+  // Cobro aparte de otra caja (no cupo todo): al pagarlo, si era la última,
+  // el envío original ya sale completo y sus pedidos se marcan enviados.
+  if (out.cajaDe && out.cerrarPadre) {
+    const padre = await mutateRecord("envio", out.cajaDe, (e) => { if (!e.faltaCaja) return null; delete e.faltaCaja; return e; });
+    if (padre && padre.status === "enviado" && !padre.faltaCaja) {
+      await Promise.all((padre.paqueteIds || []).map((x) => mutateRecord("paquete", x, (p) => {
+        p.status = "enviado"; p.history = [...(p.history || []), { at, status: "enviado" }]; return p;
+      })));
+      await marcarOrdenesDeCaja(padre);
+    }
+  }
   const extra = out.guiasExtra || [];
   // Skydropx todavía no da el número ("Revisa el número de guía en tu
   // panel…"): no se le avisa con ese texto; Mae busca el número y le escribe.
