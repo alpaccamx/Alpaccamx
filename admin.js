@@ -1995,7 +1995,8 @@ ${itemLines}
   function trackingBlockHTML(o) {
     if (o.status !== "paid") return "";
     const shippedInfo = o.trackingNumber
-      ? `<p class="shipped-info">🚚 Enviado${o.carrier ? " · " + escapeHtml(o.carrier) : ""} · Guía: ${escapeHtml(o.trackingNumber)}${skyGuiaBtn(o.trackingNumber, `data-order="${escapeHtml(o.id)}"`)}</p>`
+      ? `<p class="shipped-info">🚚 Enviado${o.carrier ? " · " + escapeHtml(o.carrier) : ""} · Guía: ${escapeHtml(o.trackingNumber)}${skyGuiaBtn(o.trackingNumber, `data-order="${escapeHtml(o.id)}"`)}</p>${cajasHTMLAdmin(o.cajasEnvio && o.cajasEnvio.length ? o.cajasEnvio : cajasConGuiaAdmin(o, false))}`
+      : o.envioParcial ? `<p class="shipped-info" style="background:#fff8ea;">📦 Enviado parcialmente (envío ${escapeHtml(o.envioParcial.folio || "")}): ${(o.envioParcial.cajas || []).map((c) => `caja ${c.n} · ${escapeHtml(c.guia)}`).join(", ")}. Falta la guía de otra caja.</p>${cajasHTMLAdmin(o.envioParcial.cajas || [])}`
       : "";
     return `
       <div class="tracking-block">
@@ -4021,39 +4022,62 @@ ${itemLines}
   /* Varias cajas: en el checklist se "cierra" una caja con lo que ya se
      palomeó y se sigue con la siguiente. Cada caja guarda qué lleva (en este
      dispositivo, por envío) y al hacer las guías se liga cada guía a su caja. */
+  // Se guardan en el envío ("e:<id>") o en el pedido principal ("o:<id>")
+  // para verlas desde cualquier dispositivo. Solo una caja que todavía no
+  // tiene ni pedido ni envío se queda en este dispositivo.
   const PACK_CAJAS_KEY = "alpacca_pack_cajas";
   const packCajasTodas = () => { try { return JSON.parse(localStorage.getItem(PACK_CAJAS_KEY) || "{}"); } catch (e) { return {}; } };
-  const packCajasDe = (key) => (key && packCajasTodas()[key]) || [];
+  function packCajasRec(key) {
+    const m = /^([eo]):(.+)$/.exec(String(key || ""));
+    if (!m) return null;
+    if (m[1] === "e") return (typeof swmData !== "undefined" && swmData.envios || []).find((x) => x.id === m[2]) || null;
+    return (allOrders || []).find((x) => x.id === m[2]) || null;
+  }
+  function packCajasDe(key) {
+    if (!key) return [];
+    const rec = packCajasRec(key);
+    if (rec && (rec.cajasArmado || []).length) return rec.cajasArmado;
+    const g = packCajasTodas();
+    return g[key] || g[String(key).replace(/^e:/, "")] || [];
+  }
   function packCajasPoner(key, list) {
     if (!key) return;
+    const lista = list || [];
+    const m = /^([eo]):(.+)$/.exec(String(key));
+    const rec = packCajasRec(key);
     const g = packCajasTodas();
-    if (list && list.length) g[key] = list; else delete g[key];
+    delete g[key]; delete g[String(key).replace(/^e:/, "")];
+    if (!m || !rec) { if (lista.length) g[key] = lista; }
     try { localStorage.setItem(PACK_CAJAS_KEY, JSON.stringify(g)); } catch (e) { /* sin almacenamiento */ }
+    if (!m || !rec) return;
+    rec.cajasArmado = lista;
+    fetch("/.netlify/functions/admin-cajas", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ [m[1] === "e" ? "envioId" : "orderId"]: m[2], cajas: lista }) })
+      .then((res) => { if (!res.ok) throw new Error(); })
+      .catch(() => alert("No se pudieron guardar las cajas en el servidor. Revisa tu internet y vuelve a cerrar la caja."));
+  }
+  // Cajas de un envío o pedido con su guía (la 1a guía = caja 1) y lo que lleva cada una.
+  function cajasConGuiaAdmin(rec, esEnvio) {
+    if (!rec) return [];
+    const g0 = esEnvio ? rec.guia : rec.trackingNumber;
+    const guias = g0 ? [{ guia: g0, paqueteria: esEnvio ? rec.paqueteria : rec.carrier }, ...(rec.guiasExtra || []).map((x) => ({ guia: x.guia, paqueteria: x.paqueteria, porPagar: !!x.envioCobro && !x.pagadoAparte }))] : [];
+    const arm = rec.cajasArmado || rec.cajasContenido || [];
+    if (!arm.length) return [];
+    return Array.from({ length: Math.max(arm.length, guias.length) }, (_, i) => ({ n: (arm[i] || {}).n || i + 1, piezas: (arm[i] || {}).piezas || 0, items: (arm[i] || {}).items || [], ...(guias[i] || {}) }));
+  }
+  function cajasHTMLAdmin(cajas) {
+    if (!cajas.length) return "";
+    return `<details class="meta" style="margin-top:4px;"><summary style="cursor:pointer;font-weight:700;">📦 Qué lleva cada caja (${cajas.length})</summary>${cajas.map((c) => `<div style="margin-top:6px;"><b>Caja ${c.n}</b>${c.guia ? ` · ${escapeHtml(c.paqueteria || "")} ${escapeHtml(c.guia)}${c.porPagar ? " (falta que pague su envío)" : ""}` : " · sin guía todavía"}${c.piezas ? ` · ${c.piezas} piezas` : ""}<br>${(c.items || []).map((x) => `${x.q} × ${escapeHtml(x.t)}`).join("<br>")}</div>`).join("")}</details>`;
   }
   /* Piezas que quedan sin caja si se hacen guías para las primeras n cajas
      cerradas. Solo cuenta si todas esas guías son de cajas cerradas (si se
      hacen más guías que cajas cerradas, la de más lleva lo que falta). */
   function packFaltanTras(envioId, n) {
-    const cs = packCajasDe(envioId);
+    const cs = packCajasDe(`e:${envioId}`);
     if (!cs.length || n > cs.length) return 0;
     const total = Number(cs[cs.length - 1].total) || 0;
     return Math.max(0, total - cs.slice(0, n).reduce((t, c) => t + (Number(c.piezas) || 0), 0));
   }
   const packEnCajas = (key) => packCajasDe(pack && pack.cajaKey).reduce((t, c) => t + (Number((c.filas || {})[key]) || 0), 0);
-  // Liga cada caja cerrada con su guía (la 1a guía = caja 1, etc.) y lo guarda en el envío.
-  async function packCajasAnotar(envioId) {
-    try {
-      const cs = packCajasDe(envioId);
-      const e = swmData.envios.find((x) => x.id === envioId);
-      if (!cs.length || !e || !e.guia) return;
-      const guias = [{ guia: e.guia, paqueteria: e.paqueteria }, ...(e.guiasExtra || [])];
-      const cajas = cs.map((c, i) => ({ n: c.n, guia: (guias[i] || {}).guia || "", paqueteria: (guias[i] || {}).paqueteria || "", piezas: c.piezas, items: c.items }));
-      const r = await fetch("/.netlify/functions/admin-swm", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ accion: "cajas_contenido", id: envioId, cajas }) });
-      const res = await r.json().catch(() => ({}));
-      if (res && res.envio) Object.assign(e, res.envio);
-    } catch (err) { console.error("cajas_contenido:", err); }
-  }
-
   function packOpenCaja({ orderIds = [], apartadoIds = [], paqueteIds = [], nombre = "", cajaKey = "" }) {
     pack = { ids: orderIds.filter((id) => allOrders.some((x) => x.id === id)), aps: apartadoIds, paqs: paqueteIds, prog: {}, apProg: {}, timers: {}, paso: "lista", junto: true, nombre, cajaKey };
     pack.ids.forEach((id) => { const o = allOrders.find((x) => x.id === id); pack.prog[id] = { ...((o.armado && o.armado.progreso) || {}) }; });
@@ -6743,7 +6767,6 @@ ${itemLines}
         if (card.dataset.pmKey && primera) pmTerminar(card, primera);
       }
       await loadSwm({ quiet: true });
-      await packCajasAnotar(id);
       return;
     }
     try {
@@ -6762,7 +6785,6 @@ ${itemLines}
       if (card.dataset.pmKey && !data.error) pmTerminar(card, data);
       if (kindKey !== "envioId") { if (kindKey === "orderId") await fetchOrders(); if ((card.dataset.apartadoIds || kindKey === "apartadoId")) await loadPreventaAdmin({ quiet: true }); }
       await loadSwm({ quiet: true });
-      if (kindKey === "envioId" && !data.error) await packCajasAnotar(id);
     } catch (err) {
       errEl.textContent = err.message; genBtn.disabled = false; genBtn.textContent = label;
     }
@@ -7410,7 +7432,7 @@ ${itemLines}
     if (pdfB) { e.stopPropagation(); pmDiaPdf(pdfB, pdfB.dataset.pmDiaPdf); return; }
     if (t.closest("[data-pm-aviso-cerrar]")) { e.stopPropagation(); pmAviso = null; renderSwmAdmin(); return; }
     if (t.closest("[data-pm-cancelar]")) { e.stopPropagation(); pmCaja = null; renderSwmAdmin(); return; }
-    if (t.closest("[data-pm-checklist]")) { e.stopPropagation(); if (pmCaja) packOpenCaja({ orderIds: pmCaja.orderIds || [], apartadoIds: pmCaja.apartadoIds || [], paqueteIds: pmCaja.paqueteIds || [], nombre: pmCaja.nombre, cajaKey: pmCaja.envioId || pmCaja.key }); return; }
+    if (t.closest("[data-pm-checklist]")) { e.stopPropagation(); if (pmCaja) packOpenCaja({ orderIds: pmCaja.orderIds || [], apartadoIds: pmCaja.apartadoIds || [], paqueteIds: pmCaja.paqueteIds || [], nombre: pmCaja.nombre, cajaKey: pmCaja.envioId ? `e:${pmCaja.envioId}` : (pmCaja.orderIds || [])[0] ? `o:${pmCaja.orderIds[0]}` : pmCaja.key }); return; }
     const ver = t.closest("[data-pm-ver]");
     if (ver) { e.stopPropagation();
       // Sin volver a pintar todo (no se pierde lo que Mae haya escrito en la caja).
@@ -7536,8 +7558,11 @@ ${itemLines}
         const r = await pmApi("admin-swm", { accion: "crear_envio", email: pmCaja.email, paqueteIds: pmCaja.paqueteIds, direccion: dir });
         if (pmCaja.orderIds.length) pmActualizaOrdenes(await pmApi("admin-link-orders", { orderIds: pmCaja.orderIds, cajaEnvioId: r.envio.id }));
         if ((pmCaja.apartadoIds || []).length) pmActualizaApartados(await pmApi("admin-preventa", { accion: "caja_envio", ids: pmCaja.apartadoIds, cajaEnvioId: r.envio.id }));
-        const cajasTmp = packCajasDe(pmCaja.key);
-        if (cajasTmp.length) { packCajasPoner(r.envio.id, cajasTmp); packCajasPoner(pmCaja.key, []); }
+        // Lo que ya cerró en el checklist pasa al envío nuevo.
+        const keyAntes = (pmCaja.orderIds || [])[0] ? `o:${pmCaja.orderIds[0]}` : pmCaja.key;
+        const cajasTmp = packCajasDe(keyAntes);
+        await loadSwm({ quiet: true });
+        if (cajasTmp.length) { packCajasPoner(`e:${r.envio.id}`, cajasTmp); packCajasPoner(keyAntes, []); }
         pmCaja.dir = dir; pmCaja.envioId = r.envio.id; pmCaja.paso = "guia";
         await loadSwm({ quiet: true });
         applyFilters();
@@ -8453,7 +8478,7 @@ ${itemLines}
       const libres = swmLealtadLibres(e.email);
       const extraCaja = cobrar === true && !!e.guia; // "Guía de otra caja": siempre de una en una
       // Cajas cerradas en el checklist: cuántas son y qué lleva cada una.
-      const cerradas = packCajasDe(e.id);
+      const cerradas = packCajasDe(`e:${e.id}`);
       const nGuias = e.guia ? 1 + (e.guiasExtra || []).length : 0;
       const pendCajas = extraCaja ? cerradas.slice(nGuias, nGuias + 1) : cerradas;
       const nCajasSel = extraCaja ? 1 : Math.min(3, Math.max(1, cerradas.length));
@@ -8554,7 +8579,7 @@ ${itemLines}
       ${q ? `<div class="meta">Cotización: cruce ${formatPrice(q.cruce)}${q.consolidacion ? ` + consolidación ${formatPrice(q.consolidacion)}` : ""}${q.sinRegistro ? ` + sin registrar ${formatPrice(q.sinRegistro)}` : ""}${q.extras ? ` + extras ${formatPrice(q.extras)}` : ""} + envío ${formatPrice(q.envio)} = <b>${formatPrice(q.total)}</b></div>` : ""}
       ${e.guia ? `<div class="meta">🚚 ${escapeHtml(e.paqueteria)} · ${escapeHtml(e.guia)}${skyGuiaBtn(e.guia, `data-envio="${escapeHtml(e.id)}"`)}</div>` : ""}
       ${e.faltaCaja ? `<div class="meta" style="margin-top:4px;background:#fff8ea;border:1px solid #f6dcbd;border-radius:8px;padding:6px 8px;">⚠️ <b>Falta la guía de otra caja.</b> Sus pedidos siguen en “Por enviar” hasta que la hagas con “No cupo todo: hacer guía de otra caja”.</div>` : ""}
-      ${(e.cajasContenido || []).length ? `<details class="meta" style="margin-top:4px;"><summary style="cursor:pointer;font-weight:700;">📦 Qué lleva cada caja (${e.cajasContenido.length})</summary>${e.cajasContenido.map((c) => `<div style="margin-top:6px;"><b>Caja ${c.n}</b>${c.guia ? ` · ${escapeHtml(c.paqueteria || "")} ${escapeHtml(c.guia)}` : " · sin guía todavía"} · ${c.piezas} piezas<br>${(c.items || []).map((x) => `${x.q} × ${escapeHtml(x.t)}`).join("<br>")}</div>`).join("")}</details>` : ""}
+      ${cajasHTMLAdmin(cajasConGuiaAdmin(e, true))}
       ${swmPagoBox("envio", e)}${action}
     </div>`;
   }
