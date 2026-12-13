@@ -189,7 +189,10 @@ exports.handler = async (event) => {
       const tabla = await envioEstimado(destination.zipCode, weightNum);
       const aMano = body.cobrarEnvio != null && body.cobrarEnvio !== "" && Number(body.cobrarEnvio) >= 0 ? Math.round(Number(body.cobrarEnvio) * 100) / 100 : null;
       const cobro = envioPagado ? 0 : (aMano != null ? aMano : tabla != null ? tabla : (Number(body.total) > 0 ? Math.ceil(Number(body.total)) + FUERA_TABLA_EXTRA : 0));
+      let completo = false;
       const rec = await mutateRecord("envio", String(envioId), (e) => {
+        completo = !!e.faltaCaja && !body.faltanPiezas;
+        if (body.faltanPiezas) e.faltaCaja = true; else delete e.faltaCaja;
         e.guiasExtra = [...(e.guiasExtra || []), { guia: trackingNumber, paqueteria: carrierLabel, kg: weightNum, cobro, at }];
         e.history = [...(e.history || []), { at, status: e.status, guiaExtra: trackingNumber, guiaGenerada: provider }];
         return e;
@@ -204,6 +207,13 @@ exports.handler = async (event) => {
         });
         if (r.error) return jsonResponse(200, { cajaExtra: true, error: `La guía ${trackingNumber} quedó lista, pero no se pudo sumar al cobro: ${r.error}` });
         return jsonResponse(200, { envio: r.envio, cajaExtra: true, guia: trackingNumber, cobro });
+      }
+      // Ya tiene guía la última caja: ahora sí sus pedidos y paquetes salen como enviados.
+      if (completo && rec.status === "enviado") {
+        await Promise.all((rec.paqueteIds || []).map((x) => mutateRecord("paquete", x, (p) => {
+          p.status = "enviado"; p.history = [...(p.history || []), { at, status: "enviado" }]; return p;
+        })));
+        await marcarOrdenesDeCaja(rec);
       }
       if (rec.status === "enviado") {
         const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -221,6 +231,7 @@ exports.handler = async (event) => {
       const at = new Date().toISOString();
       await mutateRecord("envio", String(envioId), (e) => {
         e.paqueteria = carrierLabel; e.guia = trackingNumber; e.guiaAt = at; if (skydropxId) e.skydropxId = skydropxId;
+        if (body.faltanPiezas) e.faltaCaja = true; else delete e.faltaCaja;
         e.history = [...(e.history || []), { at, status: e.status, guiaGenerada: provider }];
         return e;
       });
@@ -239,14 +250,17 @@ exports.handler = async (event) => {
       const at = new Date().toISOString();
       const rec = await mutateRecord("envio", String(envioId), (e) => {
         e.paqueteria = carrierLabel; e.guia = trackingNumber; e.status = "enviado"; e.enviadoAt = at; if (skydropxId) e.skydropxId = skydropxId;
+        if (body.faltanPiezas) e.faltaCaja = true; else delete e.faltaCaja;
         e.history = [...(e.history || []), { at, status: "enviado", guiaGenerada: provider }];
         return e;
       });
-      await Promise.all((rec.paqueteIds || []).map((x) => mutateRecord("paquete", x, (p) => {
-        p.status = "enviado"; p.history = [...(p.history || []), { at, status: "enviado" }]; return p;
-      })));
+      if (!rec.faltaCaja) {
+        await Promise.all((rec.paqueteIds || []).map((x) => mutateRecord("paquete", x, (p) => {
+          p.status = "enviado"; p.history = [...(p.history || []), { at, status: "enviado" }]; return p;
+        })));
+        await marcarOrdenesDeCaja(rec);
+      }
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-      await marcarOrdenesDeCaja(rec);
       if (!guiaPendiente) await avisar(rec, `tu envío ${rec.folio} va en camino 🚚`, `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Paquetería: <b>${esc(rec.paqueteria)}</b><br>Guía: <b>${esc(rec.guia)}</b></p>`, null, textoEnCamino(rec));
       return jsonResponse(200, { envio: rec, guiaPendiente });
     }

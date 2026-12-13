@@ -4030,6 +4030,15 @@ ${itemLines}
     if (list && list.length) g[key] = list; else delete g[key];
     try { localStorage.setItem(PACK_CAJAS_KEY, JSON.stringify(g)); } catch (e) { /* sin almacenamiento */ }
   }
+  /* Piezas que quedan sin caja si se hacen guías para las primeras n cajas
+     cerradas. Solo cuenta si todas esas guías son de cajas cerradas (si se
+     hacen más guías que cajas cerradas, la de más lleva lo que falta). */
+  function packFaltanTras(envioId, n) {
+    const cs = packCajasDe(envioId);
+    if (!cs.length || n > cs.length) return 0;
+    const total = Number(cs[cs.length - 1].total) || 0;
+    return Math.max(0, total - cs.slice(0, n).reduce((t, c) => t + (Number(c.piezas) || 0), 0));
+  }
   const packEnCajas = (key) => packCajasDe(pack && pack.cajaKey).reduce((t, c) => t + (Number((c.filas || {})[key]) || 0), 0);
   // Liga cada caja cerrada con su guía (la 1a guía = caja 1, etc.) y lo guarda en el envío.
   async function packCajasAnotar(envioId) {
@@ -4676,7 +4685,8 @@ ${itemLines}
         items.push({ t: [itemMarca(r.it), r.it.nombre, r.it.variante].filter(Boolean).join(" · ").slice(0, 140), q });
       });
       if (!piezas) return;
-      packCajasPoner(pack.cajaKey, [...cs, { n: cs.length + 1, at: new Date().toISOString(), piezas, filas: filasCaja, items }]);
+      const totalCaja = packFilas().reduce((t, r) => t + r.qty, 0);
+      packCajasPoner(pack.cajaKey, [...cs, { n: cs.length + 1, at: new Date().toISOString(), piezas, total: totalCaja, filas: filasCaja, items }]);
       showToast(`📦 Caja ${cs.length + 1} cerrada con ${piezas} pieza${piezas === 1 ? "" : "s"}. Sigue palomeando lo de la caja ${cs.length + 2}.`);
       packRender();
       return;
@@ -6678,6 +6688,12 @@ ${itemLines}
     if (g("int")) destination.interiorNumber = g("int");
     genBtn.disabled = true; const label = genBtn.textContent; genBtn.textContent = "Generando guía...";
     const pesosCajas = st.pesos || [weight];
+    // ¿Quedan piezas sin caja después de estas guías? Entonces sus pedidos se quedan en "Por enviar".
+    const envActual = kindKey === "envioId" ? swmData.envios.find((x) => x.id === id) : null;
+    const esExtra = !!t.closest("[data-caja-extra]");
+    const nCajasGuia = esExtra ? (envActual && envActual.guia ? 2 + (envActual.guiasExtra || []).length : 1) : pesosCajas.length;
+    const faltanPzs = kindKey === "envioId" ? packFaltanTras(id, nCajasGuia) : 0;
+    if (faltanPzs && !confirm(`Todavía quedan ${faltanPzs} pieza${faltanPzs === 1 ? "" : "s"} sin caja.\n\nSus pedidos se quedan en “Por enviar” (aunque pague) hasta que hagas la guía de la caja que falta con “No cupo todo: hacer guía de otra caja”.\n\n¿Hacer esta guía?`)) { genBtn.disabled = false; genBtn.textContent = label; return; }
     if (kindKey === "envioId" && pesosCajas.length > 1 && !t.closest("[data-caja-extra]")) {
       // Varias cajas: la 1a lleva el cobro de todas; las demás se agregan al mismo envío.
       const partes = r.partes || [r];
@@ -6694,7 +6710,7 @@ ${itemLines}
         try {
           res = await fetch("/.netlify/functions/admin-generate-guide", {
             method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-            body: JSON.stringify({ envioId: id, cajaExtra: extra, weight: pesosCajas[k], kgTotal: pesosCajas.reduce((a, b) => a + b, 0), dims: cajaDimsDe(card), total: p.total, cobrarEnvio: extra ? 0 : cobroTotal, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: p.provider, courier: p.carrier, service: p.service, quotationId: p.quotationId, rateId: p.rateId, carrierSlug: p.carrierSlug, serviceCode: p.serviceCode, destination }),
+            body: JSON.stringify({ envioId: id, cajaExtra: extra, faltanPiezas: faltanPzs > 0, weight: pesosCajas[k], kgTotal: pesosCajas.reduce((a, b) => a + b, 0), dims: cajaDimsDe(card), total: p.total, cobrarEnvio: extra ? 0 : cobroTotal, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: p.provider, courier: p.carrier, service: p.service, quotationId: p.quotationId, rateId: p.rateId, carrierSlug: p.carrierSlug, serviceCode: p.serviceCode, destination }),
           });
           d = await res.json().catch(() => ({}));
         } catch (err) { res = null; }
@@ -6731,7 +6747,7 @@ ${itemLines}
     try {
       const res = await fetch("/.netlify/functions/admin-generate-guide", {
         method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-        body: JSON.stringify({ [kindKey]: id, cajaExtra: kindKey === "envioId" && !!t.closest("[data-caja-extra]"), apartadoIds: kindKey === "envioId" ? [] : (card.dataset.apartadoIds || "").split(",").filter(Boolean), weight, kgTotal: weight, dims: cajaDimsDe(card), total: r.total, cobrarEnvio: g("cobrar") !== "" ? Number(g("cobrar")) : null, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: r.provider, courier: r.carrier, service: r.service, quotationId: r.quotationId, rateId: r.rateId, carrierSlug: r.carrierSlug, serviceCode: r.serviceCode, destination }),
+        body: JSON.stringify({ [kindKey]: id, cajaExtra: kindKey === "envioId" && !!t.closest("[data-caja-extra]"), faltanPiezas: faltanPzs > 0, apartadoIds: kindKey === "envioId" ? [] : (card.dataset.apartadoIds || "").split(",").filter(Boolean), weight, kgTotal: weight, dims: cajaDimsDe(card), total: r.total, cobrarEnvio: g("cobrar") !== "" ? Number(g("cobrar")) : null, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: r.provider, courier: r.carrier, service: r.service, quotationId: r.quotationId, rateId: r.rateId, carrierSlug: r.carrierSlug, serviceCode: r.serviceCode, destination }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "No se pudo generar la guía.");
@@ -6824,7 +6840,7 @@ ${itemLines}
       if (b === "por_abw") return E({ ...base, estado: "falta", nota: "🇰🇷 hay que pedirlo a Corea" });
       if (b === "esperando_abw") return E({ ...base, estado: "falta", nota: "🇰🇷 viene de Corea" });
       if (isEntregaPersonal(o)) return E({ ...base, estado: "falta", nota: "📍 se lo entregas en persona (Juárez)" });
-      if (o.cajaEnvioId) return E({ ...base, estado: "proceso", nota: `📦 ya va en la caja del envío ${folioEnvio(o.cajaEnvioId)}` });
+      if (o.cajaEnvioId) return E({ ...base, estado: "proceso", nota: (D.envios.find((x) => x.id === o.cajaEnvioId) || {}).faltaCaja ? `⚠️ falta hacer la guía de la otra caja del envío ${folioEnvio(o.cajaEnvioId)} (ábrelo y toca “No cupo todo”)` : `📦 ya va en la caja del envío ${folioEnvio(o.cajaEnvioId)}` });
       if (b === "guardado") return E({ ...base, estado: "guardado", nota: o.enEspera && o.enEspera.nota ? `🧺 ${o.enEspera.nota}` : "🧺 pidió que no se lo mandes todavía" });
       E({ ...base, estado: "listo" });
     });
@@ -6885,7 +6901,7 @@ ${itemLines}
       if (a.status === "apartado") return E({ ...base, estado: "falta", nota: "🛍️ apartado: esperando a que llegue la mercancía" });
       if (a.status === "llego") return E({ ...base, estado: "falta", nota: `📦 ya llegó: falta que pague ${formatPrice(a.resto ? a.resto.monto : 0)}` });
       if (a.entrega === "personal") return E({ ...base, estado: "falta", nota: "📍 se lo entregas en persona (Juárez)" });
-      if (a.cajaEnvioId) return E({ ...base, estado: "proceso", nota: `📦 ya va en la caja del envío ${(D.envios.find((x) => x.id === a.cajaEnvioId) || {}).folio || ""}` });
+      if (a.cajaEnvioId) { const ea = D.envios.find((x) => x.id === a.cajaEnvioId) || {}; return E({ ...base, estado: "proceso", nota: ea.faltaCaja ? `⚠️ falta hacer la guía de la otra caja del envío ${ea.folio || ""} (ábrelo y toca “No cupo todo”)` : `📦 ya va en la caja del envío ${ea.folio || ""}` }); }
       E({ ...base, estado: "listo" });
     });
 
@@ -8438,7 +8454,7 @@ ${itemLines}
       const nGuias = e.guia ? 1 + (e.guiasExtra || []).length : 0;
       const pendCajas = extraCaja ? cerradas.slice(nGuias, nGuias + 1) : cerradas;
       const nCajasSel = extraCaja ? 1 : Math.min(3, Math.max(1, cerradas.length));
-      const cajasInfo = pendCajas.length ? `<div class="meta" style="background:#eef6ff;border:1px solid #cfe0f5;border-radius:10px;padding:8px 10px;margin-bottom:8px;">📦 ${extraCaja ? `Esta guía es de la <b>caja ${pendCajas[0].n}</b> que cerraste en el checklist (${pendCajas[0].piezas} piezas).` : (cerradas.length === 1 ? `Cerraste la <b>caja 1</b> en el checklist (${cerradas[0].piezas} piezas). Esta guía es solo para esa caja; lo que falta lo mandas después con “No cupo todo: hacer guía de otra caja”.` : `Cerraste <b>${cerradas.length} cajas</b> en el checklist: ${cerradas.map((c) => `caja ${c.n} (${c.piezas} piezas)`).join(" · ")}. Pon el peso de cada una.`)}${cerradas.length > 3 && !extraCaja ? " Aquí se hacen hasta 3; las demás con “No cupo todo”." : ""}</div>` : "";
+      const cajasInfo = pendCajas.length ? `<div class="meta" style="background:#eef6ff;border:1px solid #cfe0f5;border-radius:10px;padding:8px 10px;margin-bottom:8px;">📦 ${extraCaja ? `Esta guía es de la <b>caja ${pendCajas[0].n}</b> que cerraste en el checklist (${pendCajas[0].piezas} piezas).` : (cerradas.length === 1 ? `Cerraste la <b>caja 1</b> en el checklist (${cerradas[0].piezas} piezas). Esta guía es solo para esa caja. Sus pedidos se quedan en “Por enviar” hasta que hagas la guía de lo que falta con “No cupo todo: hacer guía de otra caja”.` : `Cerraste <b>${cerradas.length} cajas</b> en el checklist: ${cerradas.map((c) => `caja ${c.n} (${c.piezas} piezas)`).join(" · ")}. Pon el peso de cada una.`)}${cerradas.length > 3 && !extraCaja ? " Aquí se hacen hasta 3; las demás con “No cupo todo”." : ""}</div>` : "";
       return `<div data-cobro-base="${base}" data-cruce="${s.cruce || 0}" style="margin-top:10px;">
         ${cajasInfo}
         ${cajaUI}
@@ -8534,6 +8550,7 @@ ${itemLines}
       <div class="meta">Sugerido: cruce ${formatPrice(sug.cruce || 0)}${sug.consolidacion ? ` + consolidación ${formatPrice(sug.consolidacion)}` : ""}${sug.sinRegistro ? ` + sin registrar ${formatPrice(sug.sinRegistro)}` : ""}${sug.extras ? ` + extras ${formatPrice(sug.extras)}` : ""} · ${sug.kg || 0} kg en total</div>
       ${q ? `<div class="meta">Cotización: cruce ${formatPrice(q.cruce)}${q.consolidacion ? ` + consolidación ${formatPrice(q.consolidacion)}` : ""}${q.sinRegistro ? ` + sin registrar ${formatPrice(q.sinRegistro)}` : ""}${q.extras ? ` + extras ${formatPrice(q.extras)}` : ""} + envío ${formatPrice(q.envio)} = <b>${formatPrice(q.total)}</b></div>` : ""}
       ${e.guia ? `<div class="meta">🚚 ${escapeHtml(e.paqueteria)} · ${escapeHtml(e.guia)}${skyGuiaBtn(e.guia, `data-envio="${escapeHtml(e.id)}"`)}</div>` : ""}
+      ${e.faltaCaja ? `<div class="meta" style="margin-top:4px;background:#fff8ea;border:1px solid #f6dcbd;border-radius:8px;padding:6px 8px;">⚠️ <b>Falta la guía de otra caja.</b> Sus pedidos siguen en “Por enviar” hasta que la hagas con “No cupo todo: hacer guía de otra caja”.</div>` : ""}
       ${(e.cajasContenido || []).length ? `<details class="meta" style="margin-top:4px;"><summary style="cursor:pointer;font-weight:700;">📦 Qué lleva cada caja (${e.cajasContenido.length})</summary>${e.cajasContenido.map((c) => `<div style="margin-top:6px;"><b>Caja ${c.n}</b>${c.guia ? ` · ${escapeHtml(c.paqueteria || "")} ${escapeHtml(c.guia)}` : " · sin guía todavía"} · ${c.piezas} piezas<br>${(c.items || []).map((x) => `${x.q} × ${escapeHtml(x.t)}`).join("<br>")}</div>`).join("")}</details>` : ""}
       ${swmPagoBox("envio", e)}${action}
     </div>`;

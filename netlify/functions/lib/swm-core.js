@@ -330,10 +330,14 @@ async function despacharConGuia(rec) {
     return e;
   });
   if (!out) return rec;
-  await Promise.all((out.paqueteIds || []).map((x) => mutateRecord("paquete", x, (p) => {
-    p.status = "enviado"; p.history = [...(p.history || []), { at, status: "enviado" }]; return p;
-  })));
-  await marcarOrdenesDeCaja(out);
+  // Si todavía falta una caja por hacerle guía (no cupo todo y Mae no ha hecho
+  // la guía de la otra), sus pedidos y paquetes se quedan en "Por enviar".
+  if (!out.faltaCaja) {
+    await Promise.all((out.paqueteIds || []).map((x) => mutateRecord("paquete", x, (p) => {
+      p.status = "enviado"; p.history = [...(p.history || []), { at, status: "enviado" }]; return p;
+    })));
+    await marcarOrdenesDeCaja(out);
+  }
   const extra = out.guiasExtra || [];
   // Skydropx todavía no da el número ("Revisa el número de guía en tu
   // panel…"): no se le avisa con ese texto; Mae busca el número y le escribe.
