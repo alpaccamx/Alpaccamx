@@ -177,17 +177,20 @@ exports.handler = async (event) => {
 
   if (event.httpMethod === "GET") {
     try {
-      const [all, casillero] = await Promise.all([todoDe(me), casilleroDe(me, customer.name).catch((err) => { console.error("swm casillero:", err); return ""; })]);
-      const [referido, premios] = await Promise.all([
-        codigoReferido(me, casillero).catch((err) => { console.error("swm referido:", err); return ""; }),
+      // Todo en paralelo (antes iba en pasos y el casillero tardaba ~14 s).
+      const casP = casilleroDe(me, customer.name).catch((err) => { console.error("swm casillero:", err); return ""; });
+      const [all, casillero, referido, premios, tiposCambio] = await Promise.all([
+        todoDe(me), casP,
+        casP.then((c) => codigoReferido(me, c)).catch((err) => { console.error("swm referido:", err); return ""; }),
         premiosDe(me).catch(() => []),
+        tiposDeCambio(),
       ]);
       return json(200, {
         lealtad: lealtadDe(all.envios), referido: referido ? { code: referido, monto: REFERIDO_MXN } : null, premios,
         casillero,
         paquetes: all.paquetes.map((p) => publico(p, { envios: all.envios })), compras: all.compras.map(publico), envios: all.envios.map(publico),
         name: customer.name || "", phone: customer.phone || "", almacenajeDias: ALMACENAJE_DIAS, almacenajeAntes: ALMACENAJE_ANTES,
-        tiposCambio: await tiposDeCambio(), comisionPct: COMISION_PCT,
+        tiposCambio, comisionPct: COMISION_PCT,
         precios: { revision: REVISION_FOTOS, separar: SEPARAR },
       });
     } catch (err) {
