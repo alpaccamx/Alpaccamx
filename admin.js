@@ -4237,7 +4237,9 @@ ${itemLines}
     packPaqGrupos().forEach((g) => g.items.forEach((it, i) => add("a", g.id, i, it)));
     return [...m.entries()].map(([key, r]) => {
       const n = (p) => Math.min(p.qty, ((p.t === "o" ? pack.prog : pack.apProg)[p.id] || {})[p.i] || 0);
-      return { ...r, key, qty: r.partes.reduce((t, p) => t + p.qty, 0), n: r.partes.reduce((t, p) => t + n(p), 0), nParte: n };
+      const qty = r.partes.reduce((t, p) => t + p.qty, 0);
+      // Lo que ya va en una caja cerrada cuenta como palomeado (aunque se haya palomeado en otro dispositivo).
+      return { ...r, key, qty, n: Math.min(qty, Math.max(r.partes.reduce((t, p) => t + n(p), 0), pack.cajaKey ? packEnCajas(key) : 0)), nParte: n };
     }).sort((a, b) => packBase(a.it).localeCompare(packBase(b.it)) || `${itemMarca(a.it)} ${a.it.nombre}`.localeCompare(`${itemMarca(b.it)} ${b.it.nombre}`));
   }
   function packApSave() {
@@ -7135,14 +7137,56 @@ ${itemLines}
     else if (g.listo.length) out.push({ txt: `👉 Ya puedes mandarle ${escapeHtml(g.listo[0].titulo.replace(/^\S+\s/, ""))}: dale <b>“📦 Armar caja”</b>.` });
     if (g.listo.length && g.falta.some((x) => /Corea|cruzar|camino/.test(x.nota || ""))) out.push({ txt: "💡 Todavía le falta algo que viene en camino (abajo). Si prefieres mandarle todo junto, espera a que llegue." });
     // Cajas en proceso (esperando pago, guía, etc.)
-    const envsProc = g.proceso.filter((x) => x.tipo === "envio").map((x) => x.e);
+    const enCajas = pmEnviosEnCajas(g);
+    enCajas.forEach((e) => {
+      const arm = e.cajasArmado || [];
+      const faltan = arm.length ? Math.max(0, (Number(arm[arm.length - 1].total) || 0) - arm.reduce((t, c) => t + (Number(c.piezas) || 0), 0)) : 0;
+      const nGuias = e.guia ? 1 + (e.guiasExtra || []).length : 0;
+      if (faltan > 0) out.push({ txt: `👉 Arma la <b>caja ${Math.max(arm.length, nGuias) + 1}</b> (quedan ${faltan} piezas): toca <b>“✅ Abrir checklist”</b> en el recuadro azul, palomea lo que eches y ciérrala.` });
+      else if (arm.length > nGuias) out.push({ txt: `👉 Hazle la guía a la <b>caja ${nGuias + 1}</b>: en el recuadro azul, “📦➕ hacer guía de otra caja”.` });
+      else if (e.status === "cotizado") out.push({ txt: `⏳ Todas sus cajas ya tienen guía. Salen en cuanto pague ${e.cotizacion ? formatPrice(e.cotizacion.total) : ""}.` });
+    });
+    const envsProc = g.proceso.filter((x) => x.tipo === "envio" && !enCajas.includes(x.e)).map((x) => x.e);
     if (envsProc.length) swmQueHacer({ email: g.email, envs: envsProc, sueltos: [] }, { sinPm: true }).forEach((x) => out.push(x));
     return out;
+  }
+
+  /* Envío que va en varias cajas (cerradas en el checklist): un solo
+     recuadro con cada caja, su guía y lo que falta, en vez de repetir el
+     aviso en cada pedido. */
+  function pmEnviosEnCajas(g) {
+    return g.proceso.filter((x) => x.tipo === "envio" && x.e && ((x.e.cajasArmado || []).length || x.e.faltaCaja)).map((x) => x.e);
+  }
+  function pmCajasEnvioHTML(e) {
+    const arm = e.cajasArmado || [];
+    const cajas = cajasConGuiaAdmin(e, true);
+    const total = arm.length ? Number(arm[arm.length - 1].total) || 0 : 0;
+    const enCajas = arm.reduce((t, c) => t + (Number(c.piezas) || 0), 0);
+    const faltan = Math.max(0, total - enCajas);
+    const nGuias = e.guia ? 1 + (e.guiasExtra || []).length : 0;
+    const pedidos = (allOrders || []).filter((o) => o.cajaEnvioId === e.id && o.status === "paid" && !o.trackingNumber);
+    const estado = e.status === "cotizado" ? `sale cuando pague ${e.cotizacion ? formatPrice(e.cotizacion.total) : ""}` : ["enviado", "entregado"].includes(e.status) ? "ya salió" : "";
+    const fila = (ico, titulo, detalle, extra = "") => `<div style="border-top:1px solid #dbe8f7;padding:8px 0;">${ico} <b>${titulo}</b>${detalle ? ` <span class="meta">· ${detalle}</span>` : ""}${extra}</div>`;
+    const filas = cajas.map((c, i) => c.guia
+      ? fila("✅", `Caja ${c.n}: guía lista`, `${escapeHtml(c.paqueteria || "")} ${escapeHtml(c.guia)} · ${c.piezas} piezas${c.porPagar ? " · falta que pague su envío" : estado ? ` · ${estado}` : ""}`, c.items.length ? `<details class="meta" style="margin-top:2px;"><summary style="cursor:pointer;">Ver qué lleva</summary>${c.items.map((x) => `${x.q} × ${escapeHtml(x.t)}`).join("<br>")}</details>` : "")
+      : fila("📦", `Caja ${c.n}: armada, falta su guía`, `${c.piezas} piezas`)).join("");
+    const sigN = Math.max(arm.length, nGuias) + 1;
+    const sig = faltan > 0 ? fila("⏳", `Caja ${sigN}: falta armarla`, `quedan ${faltan} piezas`, `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"><button type="button" class="btn-primary" data-pm-envio-checklist="${escapeHtml(e.id)}" style="padding:6px 12px;font-size:13px;">✅ Abrir checklist para armar la caja ${sigN}</button></div>`) : "";
+    const guiaPend = arm.length > nGuias && nGuias > 0;
+    return `<div style="background:#f5faff;border:2px solid #9cc3ee;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;">
+      <div style="font-weight:800;">📦 Su envío ${escapeHtml(e.folio || "")} va en ${Math.max(cajas.length, arm.length) + (faltan > 0 ? 1 : 0)} cajas</div>
+      <div class="meta" style="margin-bottom:4px;">Lleva ${pedidos.length ? `${pedidos.length} pedido${pedidos.length === 1 ? "" : "s"} (${pedidos.map((o) => "#" + orderNumber(o)).join(", ")})` : ""}${pedidos.length && (e.paqueteIds || []).length ? " y " : ""}${(e.paqueteIds || []).length ? `${e.paqueteIds.length} paquete${e.paqueteIds.length === 1 ? "" : "s"} de su casillero` : ""}. Nada se marca enviado hasta que todas las cajas tengan guía.</div>
+      ${filas}${sig}
+      ${guiaPend || (!faltan && e.faltaCaja) ? `<div class="swm-card" data-swm-id="${escapeHtml(e.id)}" style="margin:6px 0 0;border:none;padding:0;background:none;">${swmCajaExtraHTML(e)}</div>` : ""}
+    </div>`;
   }
 
   function pmCardHTML(g) {
     const sel = pmSeleccion(g);
     const pasos = pmQueHacer(g);
+    const envCajas = pmEnviosEnCajas(g);
+    const idsEnCajas = new Set(envCajas.map((e) => e.id));
+    const fueraDeCajas = (x) => !(x.tipo === "envio" && idsEnCajas.has(x.id)) && !(x.tipo === "pedido" && idsEnCajas.has(x.o.cajaEnvioId)) && !(x.tipo === "apartado" && idsEnCajas.has(x.a.cajaEnvioId));
     const chips = [g.listo.length ? `✅ ${g.listo.length} lista${g.listo.length === 1 ? "" : "s"}` : "", g.guardado.length ? `🧺 ${g.guardado.length} guardada${g.guardado.length === 1 ? "" : "s"}` : "", (g.falta.length + g.proceso.length) ? `⏳ ${g.falta.length + g.proceso.length} en proceso` : ""].filter(Boolean).join(" · ");
     const wa = waLinkFromPhone(g.tel);
     const abierta = pmCaja && pmCaja.key === g.id;
@@ -7158,9 +7202,10 @@ ${itemLines}
       ${varias ? `<div style="background:#fff1e6;border:2px solid #f5b98a;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;"><b>⚠️ Tiene pedidos a direcciones diferentes.</b> Revisa el 📍 de cada uno y deja palomeado solo lo que va a la misma dirección antes de armar la caja.</div>` : ""}
       ${g.listo.length ? `<div style="margin-top:8px;font-weight:700;color:#17803d;font-size:14px;">✅ Listo para mandar <span class="meta" style="font-weight:400;">(quita la palomita a lo que no vaya en esta caja)</span></div>${g.listo.map((x) => pmFila(x, { check: true, marcada: !pmDesmarcados.has(`${x.tipo}:${x.id}`), dir: varias })).join("")}
         ${abierta ? "" : `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-armar="${escapeHtml(g.id)}" ${sel.length ? "" : "disabled"}>📦 Armar caja con lo marcado (${sel.length})</button>${g.listo.some((x) => x.tipo === "paquete") && g.email ? `<button type="button" class="btn-secondary" data-pm-personal="${escapeHtml(g.id)}">📍 Se lo entregué en persona</button>` : ""}</div>`}` : ""}
+      ${envCajas.map(pmCajasEnvioHTML).join("")}
       ${pmCajaHTML(g)}
       ${g.guardado.length ? `<div style="margin-top:10px;font-weight:700;color:#6a45b8;font-size:14px;">🧺 No mandar todavía</div>${g.guardado.map((x) => pmFila(x, { dir: varias })).join("")}` : ""}
-      ${(g.falta.length || g.proceso.length) ? `<div style="margin-top:10px;font-weight:700;color:#8a5a00;font-size:14px;">⏳ Todavía falta / en proceso</div>${[...g.proceso, ...g.falta].map((x) => pmFila(x, { dir: varias })).join("")}` : ""}
+      ${[...g.proceso, ...g.falta].filter(fueraDeCajas).length ? `<div style="margin-top:10px;font-weight:700;color:#8a5a00;font-size:14px;">⏳ Todavía falta / en proceso</div>${[...g.proceso, ...g.falta].filter(fueraDeCajas).map((x) => pmFila(x, { dir: varias })).join("")}` : ""}
     </div>`;
   }
 
@@ -7432,6 +7477,16 @@ ${itemLines}
     if (pdfB) { e.stopPropagation(); pmDiaPdf(pdfB, pdfB.dataset.pmDiaPdf); return; }
     if (t.closest("[data-pm-aviso-cerrar]")) { e.stopPropagation(); pmAviso = null; renderSwmAdmin(); return; }
     if (t.closest("[data-pm-cancelar]")) { e.stopPropagation(); pmCaja = null; renderSwmAdmin(); return; }
+    const ec = t.closest("[data-pm-envio-checklist]");
+    if (ec) {
+      e.stopPropagation();
+      const env = swmData.envios.find((x) => x.id === ec.dataset.pmEnvioChecklist);
+      if (!env) return;
+      const ords = (allOrders || []).filter((o) => o.cajaEnvioId === env.id && o.status === "paid" && !o.trackingNumber).map((o) => o.id);
+      const aps = ((pvData && pvData.apartados) || pvApartadosLigeros || []).filter((a) => a.cajaEnvioId === env.id).map((a) => a.id);
+      packOpenCaja({ orderIds: ords, apartadoIds: aps, paqueteIds: env.paqueteIds || [], nombre: env.name || "", cajaKey: `e:${env.id}` });
+      return;
+    }
     if (t.closest("[data-pm-checklist]")) { e.stopPropagation(); if (pmCaja) packOpenCaja({ orderIds: pmCaja.orderIds || [], apartadoIds: pmCaja.apartadoIds || [], paqueteIds: pmCaja.paqueteIds || [], nombre: pmCaja.nombre, cajaKey: pmCaja.envioId ? `e:${pmCaja.envioId}` : (pmCaja.orderIds || [])[0] ? `o:${pmCaja.orderIds[0]}` : pmCaja.key }); return; }
     const ver = t.closest("[data-pm-ver]");
     if (ver) { e.stopPropagation();
