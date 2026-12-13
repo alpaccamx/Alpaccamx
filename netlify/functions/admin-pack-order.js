@@ -194,7 +194,10 @@ async function cotizarCaja(d) {
   if (costo == null) return { error: `No hay precio de envío para ${kg} kg al CP ${cp} (la tabla llega a 30 kg).` };
   // Lo que ya pagó de envío en estos pedidos (sin contar un cobro de caja anterior).
   const pagado = r2(orders.reduce((s, o) => s + (Number(o.shippingNacionalMXN) || 0), 0));
-  const consolidacion = orders.length > 1 ? consolidacionPorPeso(kg) : 0;
+  // Regla de Mae: juntar varios pedidos cobra consolidación, excepto si todos
+  // son de stock (ahí solo se cobra la diferencia de envío si pesa más).
+  const soloStock = (o) => (o.items || []).length > 0 && (o.items || []).every((it) => it.enStock || /^STOCK-/i.test(String(it.sku || "")));
+  const consolidacion = orders.length > 1 && !orders.every(soloStock) ? consolidacionPorPeso(kg) : 0;
   const diferencia = r2(Math.max(0, costo - pagado));
   return { kg, kgReal, kgVol: r2(kgVol), cp, costo, pagado, consolidacion, diferencia, sugerido: r2(diferencia + consolidacion), pedidos: orders.length };
 }
