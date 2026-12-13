@@ -7269,13 +7269,39 @@ function orderAddressHTML(o) {
    paquetería que se puede romper o quedar incompleto, se manda a una
    búsqueda de Google con la guía y la paquetería -- casi siempre lleva
    directo a la página de rastreo correcta, sea cual sea. */
+/* Cajas del pedido con su guía y lo que lleva cada una (cuando no cupo todo
+   en una sola caja). Si solo salió una parte, viene en "envioParcial". */
+function orderCajas(o) {
+  if (o.envioParcial && !o.trackingNumber) return (o.envioParcial.cajas || []);
+  if ((o.cajasEnvio || []).length) return o.cajasEnvio;
+  const arm = o.cajasArmado || [];
+  if (!arm.length || !o.trackingNumber) return [];
+  const guias = [{ guia: o.trackingNumber, paqueteria: o.carrier }, ...(o.guiasExtra || [])];
+  return arm.map((c, i) => ({ ...c, ...(guias[i] || {}) }));
+}
+const guiaUrl = (paq, guia) => `https://www.google.com/search?q=${encodeURIComponent(`rastrear guía ${paq || ""} ${guia}`.trim())}`;
+
 function orderTrackingUrl(o) {
-  if (!o.trackingNumber) return null;
+  if (!o.trackingNumber) {
+    const c = o.envioParcial && (o.envioParcial.cajas || []).find((x) => x.guia);
+    return c ? guiaUrl(c.paqueteria, c.guia) : null;
+  }
   const query = `rastrear guía ${o.carrier || ""} ${o.trackingNumber}`.trim();
   return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
 }
 
 function orderTrackingDetailHTML(o) {
+  const cajas = orderCajas(o);
+  if (cajas.length) {
+    const parcial = !!(o.envioParcial && !o.trackingNumber);
+    return `<div class="rounded-lg bg-lilac/10 px-3 py-2 space-y-2">
+      <p class="text-xs font-semibold text-lilac-ink">${parcial ? "📦 Enviado parcialmente: tu pedido va en partes y lo demás sale en otra caja." : `🚚 Tu pedido va en ${cajas.length} cajas:`}</p>
+      ${cajas.map((c) => `<div class="text-xs">
+        <div class="flex items-center justify-between gap-2"><b>Caja ${escapeHtml(String(c.n || ""))}${c.guia ? ` · ${escapeHtml(c.paqueteria || "")} ${escapeHtml(c.guia)}` : ""}</b>${c.guia && !c.porPagar ? `<a href="${escapeAttr(guiaUrl(c.paqueteria, c.guia))}" target="_blank" rel="noopener" class="font-bold text-lilac-ink shrink-0">Rastrear ›</a>` : c.porPagar ? `<span class="text-ink/60 shrink-0">sale al pagar su envío</span>` : ""}</div>
+        ${(c.items || []).length ? `<details class="mt-1"><summary class="cursor-pointer text-ink/70">Qué lleva${c.piezas ? ` (${c.piezas} piezas)` : ""}</summary><p class="mt-1 text-ink/75">${c.items.map((x) => `${x.q} × ${escapeHtml(x.t)}`).join("<br>")}</p></details>` : ""}
+      </div>`).join("")}
+    </div>`;
+  }
   if (!o.trackingNumber) return "";
   const url = orderTrackingUrl(o);
   return `
@@ -7444,6 +7470,7 @@ function renderAccountCurrent(orders) {
   const st = myOrderStage(o);
   const info = o.status === "pending"
     ? { title: "Esperando tu pago", text: o.hasPaymentProof ? "Ya recibimos tu comprobante; lo estamos revisando." : "Si pagaste por transferencia, sube tu comprobante en el pedido de abajo.", emoji: "⏳" }
+    : o.envioParcial && !o.trackingNumber ? { title: "Enviado parcialmente", text: "Una parte de tu pedido ya va en camino y lo demás sale en otra caja. En “Ver detalle” ves qué lleva cada caja y su guía.", emoji: "📦" }
     : MY_STAGE_TEXT[st] || MY_STAGE_TEXT.pagado;
   const url = orderTrackingUrl(o);
   const pcs = (o.items || []).reduce((t, it) => t + (it.qty || 0), 0);

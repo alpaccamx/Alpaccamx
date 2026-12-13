@@ -281,14 +281,42 @@ async function soltarNoAsignados(envioId) {
    Dirección americana ("Por enviar" en el admin): cuando el envío sale con
    su guía, esos pedidos se marcan enviados con la misma guía (sin volver a
    avisar a la clienta: ya le llegó el aviso del envío). */
+/* Cajas de un envío con su guía: la 1a guía es la caja 1, etc. Trae lo que
+   lleva cada una si Mae las cerró en el checklist (cajasArmado). */
+function cajasConGuia(envio) {
+  if (!envio || !envio.guia) return [];
+  const guias = [{ guia: envio.guia, paqueteria: envio.paqueteria || "" }, ...(envio.guiasExtra || []).map((x) => ({ guia: x.guia, paqueteria: x.paqueteria || "", porPagar: !!x.envioCobro && !x.pagadoAparte }))];
+  const arm = envio.cajasArmado || envio.cajasContenido || [];
+  if (!arm.length && guias.length < 2) return [];
+  const n = Math.max(arm.length, guias.length);
+  return Array.from({ length: n }, (_, i) => {
+    const c = arm[i] || {}; const g = guias[i] || {};
+    return { n: c.n || i + 1, guia: g.guia || "", paqueteria: g.paqueteria || "", porPagar: !!g.porPagar, piezas: Number(c.piezas) || 0, items: (c.items || []).slice(0, 200) };
+  });
+}
+
+/* Envío que salió con solo una parte (falta la guía de otra caja): sus
+   pedidos quedan "enviados parcialmente" con las guías y lo que lleva cada caja. */
+async function marcarParcialDeCaja(envio) {
+  if (!envio || !envio.guia) return;
+  try {
+    const cajas = cajasConGuia(envio).filter((c) => c.guia);
+    for (const o of (await listOrders()).filter((x) => x.cajaEnvioId === envio.id && x.status === "paid" && !x.trackingNumber)) {
+      await updateOrderFields(o.id, { envioParcial: { envioId: envio.id, folio: envio.folio || "", cajas, at: new Date().toISOString() } });
+    }
+  } catch (err) { console.error("swm marcarParcialDeCaja:", err); }
+}
+
 async function marcarOrdenesDeCaja(envio) {
   if (!envio || !envio.guia) return [];
   try {
     const at = new Date().toISOString();
     const out = [];
+    const cajas = cajasConGuia(envio);
     for (const o of (await listOrders()).filter((x) => x.cajaEnvioId === envio.id && x.status === "paid" && !x.trackingNumber)) {
       out.push(await updateOrderFields(o.id, {
         trackingNumber: envio.guia, carrier: envio.paqueteria || "", shippedAt: at,
+        ...(cajas.length ? { cajasEnvio: cajas } : {}), envioParcial: null,
         stage: "enviado", stageUpdatedAt: at, enEspera: null,
         stageHistory: [...(Array.isArray(o.stageHistory) ? o.stageHistory.slice(-30) : []), { stage: "enviado", at, caja: envio.folio }],
       }));
@@ -337,11 +365,18 @@ async function despacharConGuia(rec) {
       p.status = "enviado"; p.history = [...(p.history || []), { at, status: "enviado" }]; return p;
     })));
     await marcarOrdenesDeCaja(out);
-  }
+  } else await marcarParcialDeCaja(out);
   // Cobro aparte de otra caja (no cupo todo): al pagarlo, si era la última,
   // el envío original ya sale completo y sus pedidos se marcan enviados.
-  if (out.cajaDe && out.cerrarPadre) {
-    const padre = await mutateRecord("envio", out.cajaDe, (e) => { if (!e.faltaCaja) return null; delete e.faltaCaja; return e; });
+  if (out.cajaDe) {
+    // La caja ya se pagó: en el envío original se marca su guía como pagada.
+    const padre = await mutateRecord("envio", out.cajaDe, (e) => {
+      const g = (e.guiasExtra || []).find((x) => x.envioCobro === out.id);
+      if (g) g.pagadoAparte = true;
+      if (out.cerrarPadre) delete e.faltaCaja;
+      return e;
+    });
+    if (padre && padre.faltaCaja) await marcarParcialDeCaja(padre);
     if (padre && padre.status === "enviado" && !padre.faltaCaja) {
       await Promise.all((padre.paqueteIds || []).map((x) => mutateRecord("paquete", x, (p) => {
         p.status = "enviado"; p.history = [...(p.history || []), { at, status: "enviado" }]; return p;
@@ -353,7 +388,8 @@ async function despacharConGuia(rec) {
   // Skydropx todavía no da el número ("Revisa el número de guía en tu
   // panel…"): no se le avisa con ese texto; Mae busca el número y le escribe.
   if (/\s/.test(String(out.guia).trim())) return out;
-  await avisar(out, `tu envío ${out.folio} va en camino 🚚`, (extra.length
+  const contenido = htmlCajas(out);
+  await avisar(out, `tu envío ${out.folio} va en camino 🚚`, contenido + (extra.length
     ? `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Va en ${1 + extra.length} cajas:<br>Caja 1 · ${escHTML(out.paqueteria)}: <b>${escHTML(out.guia)}</b>${extra.map((x, i) => `<br>Caja ${i + 2} · ${escHTML(x.paqueteria)}: <b>${escHTML(x.guia)}</b>`).join("")}</p>`
     : `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Paquetería: <b>${escHTML(out.paqueteria)}</b><br>Guía: <b>${escHTML(out.guia)}</b></p>`) + `<p style="font-size:14px;">También la ves cuando quieras en <a href="https://alpacca.mx/?ver=mis-pedidos">alpacca.mx &gt; Mi cuenta &gt; Mis envíos</a>.</p>`, null, textoEnCamino(out));
   return out;
@@ -508,13 +544,20 @@ async function premiarReferido(kind, rec) {
 
 /* Texto de WhatsApp de "tu envío va en camino", con la paquetería y la
    guía (o las guías, si va en varias cajas) para que la pueda rastrear. */
+/* Lo que lleva cada caja, para el correo de "va en camino". */
+function htmlCajas(envio) {
+  const cajas = cajasConGuia(envio).filter((c) => c.items.length);
+  if (!cajas.length) return "";
+  return `<div style="font-size:14px;margin:0 0 12px;">${envio.faltaCaja ? "<p><b>Te mandamos tu pedido en partes:</b> esta(s) caja(s) ya van en camino y lo demás sale en otra caja.</p>" : ""}${cajas.map((c) => `<p style="margin:8px 0 2px;"><b>Caja ${c.n}</b>${c.guia ? ` · ${escHTML(c.paqueteria)} <b>${escHTML(c.guia)}</b>` : ""}${c.porPagar ? " (sale cuando pagues su envío)" : ""}</p><p style="margin:0;color:#555;">${c.items.map((x) => `${x.q} × ${escHTML(x.t)}`).join("<br>")}</p>`).join("")}</div>`;
+}
+
 function textoEnCamino(rec) {
   const extra = (rec && rec.guiasExtra) || [];
   const guias = rec && rec.guia
     ? (extra.length ? [`caja 1: ${rec.paqueteria || ""} ${rec.guia}`, ...extra.map((x, i) => `caja ${i + 2}: ${x.paqueteria || ""} ${x.guia}`)].join(", ")
       : `${rec.paqueteria || "paquetería"}, guía ${rec.guia}`)
     : (rec && rec.paqueteria) || "";
-  return `tu envío ${rec.folio} va en camino 🚚${guias ? `. ${guias.replace(/\s+/g, " ").trim()}` : ""}. También la ves en alpacca.mx > Mi cuenta > Mis envíos`;
+  return `tu envío ${rec.folio} va en camino 🚚${guias ? `. ${guias.replace(/\s+/g, " ").trim()}` : ""}${rec.faltaCaja ? ". Va en partes: lo demás sale en otra caja" : ""}. Lo que lleva cada caja y tus guías los ves en alpacca.mx > Mi cuenta > Mis envíos`;
 }
 
 /* Avisa a la clienta por correo y por WhatsApp. "to" es el registro
@@ -587,6 +630,6 @@ module.exports = {
   textoEnCamino,
   soltarNoAsignados,
   lealtadDe, codigoReferido, premiosDe,
-  ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, tipoDeCambio, tiposDeCambio, valorEnPesos, crucePaquete, cotizacionSugerida, cotizarEnvio, refrescarConsolidacion, otrosEnCaja, despacharConGuia, ponerCruceAnticipado, porPagar, envioAutomatico, crearPreferenciaMP, aplicarPago, avisar, publico, todoDe, getRecord,
+  ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, tipoDeCambio, tiposDeCambio, valorEnPesos, crucePaquete, cotizacionSugerida, cotizarEnvio, refrescarConsolidacion, otrosEnCaja, cajasConGuia, marcarParcialDeCaja, despacharConGuia, ponerCruceAnticipado, porPagar, envioAutomatico, crearPreferenciaMP, aplicarPago, avisar, publico, todoDe, getRecord,
   formatPriceMXN,
 };

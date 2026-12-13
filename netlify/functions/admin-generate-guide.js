@@ -29,7 +29,7 @@ const { sendEmail, orderShippedEmailHTML } = require("./lib/email.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const { randomUUID } = require("crypto");
 const { getRecord, mutateRecord, saveRecord, nextFolio } = require("./lib/swm-store.js");
-const { avisar, cotizarEnvio, marcarOrdenesDeCaja, textoEnCamino } = require("./lib/swm-core.js");
+const { avisar, cotizarEnvio, marcarOrdenesDeCaja, marcarParcialDeCaja, textoEnCamino } = require("./lib/swm-core.js");
 const { envioEstimado, avisar: avisarApartado, esc: escHtml } = require("./lib/preventa-core.js");
 const { getApartado, mutateApartado } = require("./lib/preventa-store.js");
 const { logGuia } = require("./lib/guias-log.js");
@@ -221,6 +221,7 @@ exports.handler = async (event) => {
           cajaDe: rec.id, cajaN: n, cerrarPadre: !body.faltanPiezas,
           status: "solicitado", sugerido: { cruce: 0, consolidacion: 0, sinRegistro: 0, extras: 0, kg: weightNum },
           cotizacion: null, pago: null, paqueteria: carrierLabel, guia: trackingNumber, guiaAt: at, kgCaja: weightNum,
+          cajasArmado: rec.cajasArmado && rec.cajasArmado[n - 1] ? [{ ...rec.cajasArmado[n - 1], n }] : [],
           notaClienta: `Envío de la caja ${n} de tu envío ${rec.folio} (no cupo todo en una caja).`, notaPrivada: "",
           history: [{ at, status: "solicitado", por: "mae", cajaDe: rec.folio }], createdAt: at, updatedAt: at,
         };
@@ -234,6 +235,7 @@ exports.handler = async (event) => {
         if (q.error) return jsonResponse(200, { cajaExtra: true, error: `La guía ${trackingNumber} quedó lista, pero no se pudo mandar el cobro: ${q.error}` });
         return jsonResponse(200, { envio: rec, cajaExtra: true, guia: trackingNumber, cobro: cobroCaja, aparte: true, envioCobro: q.envio });
       }
+      if (rec.status === "enviado" && rec.faltaCaja) await marcarParcialDeCaja(rec);
       // Ya tiene guía la última caja: ahora sí sus pedidos y paquetes salen como enviados.
       if (completo && rec.status === "enviado") {
         await Promise.all((rec.paqueteIds || []).map((x) => mutateRecord("paquete", x, (p) => {
@@ -285,7 +287,7 @@ exports.handler = async (event) => {
           p.status = "enviado"; p.history = [...(p.history || []), { at, status: "enviado" }]; return p;
         })));
         await marcarOrdenesDeCaja(rec);
-      }
+      } else await marcarParcialDeCaja(rec);
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
       if (!guiaPendiente) await avisar(rec, `tu envío ${rec.folio} va en camino 🚚`, `<h2 style="margin:0 0 8px;font-size:20px;">¡Tu envío va en camino!</h2><p style="font-size:14px;">Paquetería: <b>${esc(rec.paqueteria)}</b><br>Guía: <b>${esc(rec.guia)}</b></p>`, null, textoEnCamino(rec));
       return jsonResponse(200, { envio: rec, guiaPendiente });

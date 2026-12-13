@@ -667,7 +667,7 @@ function swmEnvioCardHTML(e) {
   const d = e.direccion || {};
   const [siguiente, accion] = swmCotSiguiente(e, "Mae está cotizando tu envío", {
     pagado: "Estamos preparando tu caja", en_mexico: "Ya está en México, sale pronto a tu casa",
-    enviado: e.guia ? `Va en camino · guía ${e.guia}` : "Va en camino a tu casa",
+    enviado: e.faltaCaja ? "Enviado parcialmente: una caja ya va en camino y lo demás sale en otra" : e.guia ? `Va en camino · guía ${e.guia}` : "Va en camino a tu casa",
     ...(e.entrega === "personal" ? { pagado: "Te contacto para acordar la entrega", en_mexico: "Ya está en México: te contacto para acordar la entrega" } : {}), entregado: "¡Entregado! 💗", cancelado: "Cancelado" });
   return swmCardHTML({ key: `envio:${e.id}`, id: `swm-envio-${e.id}`, folio: e.folio, pill: swmPill(SWM_ENVIO_STATUS, e.status),
     sub: `${swmDate(e.createdAt)} · ${pk.length} paquete${pk.length === 1 ? "" : "s"}`, siguiente: escapeHtml(siguiente), accion, body: `
@@ -678,9 +678,9 @@ function swmEnvioCardHTML(e) {
     ${q ? `<div class="mt-2 text-sm space-y-0.5">${line(q.premioLealtad ? `Cruce a México <span class="text-[#2f8f5b] font-semibold">(${q.lealtadPct || 50}% por lealtad 🎁)</span>` : "Cruce a México", q.cruce)}${line("Consolidación", q.consolidacion)}${line("Paquete(s) sin registrar", q.sinRegistro)}${line("Servicios extra", q.extras)}${q.descuento ? `<div class="flex justify-between text-rose-ink"><span>Cupón ${escapeHtml(q.cupon)}</span><span class="tabular-nums">−${swmMXN(q.descuento)}</span></div>` : ""}${line("Envío nacional", q.envio)}
       <div class="flex justify-between font-semibold border-t border-ink/10 pt-1"><span>Total</span><span class="tabular-nums">${swmMXN(q.total)}</span></div></div>` : `<p class="mt-2 text-xs text-ink/70">Te mando la cotización del envío por correo y aquí mismo.</p>`}
     ${swmPagoHTML("envio", e)}
-    ${e.guia && !["solicitado", "cotizado"].includes(e.status) ? ((e.guiasExtra || []).length
+    ${e.guia && !["solicitado", "cotizado"].includes(e.status) ? (swmCajasHTML(e) || ((e.guiasExtra || []).length
       ? `<div class="mt-2 text-sm">🚚 Va en ${1 + e.guiasExtra.length} cajas:<br>Caja 1 · ${escapeHtml(e.paqueteria || "Paquetería")}: <b>${escapeHtml(e.guia)}</b>${e.guiasExtra.map((x, i) => `<br>Caja ${i + 2} · ${escapeHtml(x.paqueteria || "Paquetería")}: <b>${escapeHtml(x.guia)}</b>`).join("")}</div>`
-      : `<p class="mt-2 text-sm">🚚 ${escapeHtml(e.paqueteria || "Paquetería")}: <b>${escapeHtml(e.guia)}</b></p>`)
+      : `<p class="mt-2 text-sm">🚚 ${escapeHtml(e.paqueteria || "Paquetería")}: <b>${escapeHtml(e.guia)}</b></p>`))
       : e.guiaLista ? `<p class="mt-2 rounded-xl bg-[#eef8f2] px-3 py-2 text-sm text-green-900">📦 ${e.cajas > 1 ? `Tus ${e.cajas} cajas ya están listas` : "Tu caja ya está lista"}. En cuanto se acredite tu pago, sale y te llega tu número de guía aquí y por correo.</p>` : ""}
     ${["solicitado", "cotizado"].includes(e.status) && (!e.pago || e.pago.status === "pendiente") ? `<button type="button" data-swm-cancel="envio:${escapeHtml(e.id)}" class="mt-2 text-xs text-ink/60 underline">Cancelar envío</button>` : ""}` });
 }
@@ -1806,3 +1806,18 @@ document.addEventListener("click", async (e) => {
     if (m) { m.textContent = err.message; m.classList.remove("hidden"); }
   }
 });
+
+
+/* Cajas de un envío (cuando no cupo todo en una): cada una con su guía y lo
+   que lleva. Si todavía falta otra caja, dice que va en partes. */
+function swmCajasHTML(e) {
+  const arm = e.cajasArmado || e.cajasContenido || [];
+  if (!arm.length) return "";
+  const guias = [{ guia: e.guia, paqueteria: e.paqueteria }, ...(e.guiasExtra || []).map((x) => ({ guia: x.guia, paqueteria: x.paqueteria, porPagar: !!x.envioCobro && !x.pagadoAparte }))];
+  const n = Math.max(arm.length, guias.length);
+  const filas = Array.from({ length: n }, (_, i) => ({ n: (arm[i] || {}).n || i + 1, piezas: (arm[i] || {}).piezas || 0, items: (arm[i] || {}).items || [], ...(guias[i] || {}) }));
+  return `<div class="mt-2 text-sm space-y-2">
+    <p>${e.faltaCaja ? "📦 <b>Enviado parcialmente:</b> tu envío va en partes y lo demás sale en otra caja." : `🚚 Va en ${n} cajas:`}</p>
+    ${filas.map((c) => `<div><b>Caja ${c.n}</b>${c.guia ? ` · ${escapeHtml(c.paqueteria || "Paquetería")}: <b>${escapeHtml(c.guia)}</b>` : " · todavía sin guía"}${c.porPagar ? " <span class=\"text-ink/60\">(sale cuando pagues su envío)</span>" : ""}${c.items.length ? `<details class="mt-1"><summary class="cursor-pointer text-xs text-ink/70">Qué lleva${c.piezas ? ` (${c.piezas} piezas)` : ""}</summary><p class="mt-1 text-xs text-ink/75">${c.items.map((x) => `${x.q} × ${escapeHtml(x.t)}`).join("<br>")}</p></details>` : ""}</div>`).join("")}
+  </div>`;
+}
