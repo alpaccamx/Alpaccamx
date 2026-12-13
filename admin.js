@@ -4018,8 +4018,35 @@ ${itemLines}
      apartados del Sephora Sale) que van en la caja, juntando los iguales. */
   const PACK_AP_KEY = "alpacca_pack_apartados";
   const packApGuardado = () => { try { return JSON.parse(localStorage.getItem(PACK_AP_KEY) || "{}"); } catch (e) { return {}; } };
-  function packOpenCaja({ orderIds = [], apartadoIds = [], paqueteIds = [], nombre = "" }) {
-    pack = { ids: orderIds.filter((id) => allOrders.some((x) => x.id === id)), aps: apartadoIds, paqs: paqueteIds, prog: {}, apProg: {}, timers: {}, paso: "lista", junto: true, nombre };
+  /* Varias cajas: en el checklist se "cierra" una caja con lo que ya se
+     palomeó y se sigue con la siguiente. Cada caja guarda qué lleva (en este
+     dispositivo, por envío) y al hacer las guías se liga cada guía a su caja. */
+  const PACK_CAJAS_KEY = "alpacca_pack_cajas";
+  const packCajasTodas = () => { try { return JSON.parse(localStorage.getItem(PACK_CAJAS_KEY) || "{}"); } catch (e) { return {}; } };
+  const packCajasDe = (key) => (key && packCajasTodas()[key]) || [];
+  function packCajasPoner(key, list) {
+    if (!key) return;
+    const g = packCajasTodas();
+    if (list && list.length) g[key] = list; else delete g[key];
+    try { localStorage.setItem(PACK_CAJAS_KEY, JSON.stringify(g)); } catch (e) { /* sin almacenamiento */ }
+  }
+  const packEnCajas = (key) => packCajasDe(pack && pack.cajaKey).reduce((t, c) => t + (Number((c.filas || {})[key]) || 0), 0);
+  // Liga cada caja cerrada con su guía (la 1a guía = caja 1, etc.) y lo guarda en el envío.
+  async function packCajasAnotar(envioId) {
+    try {
+      const cs = packCajasDe(envioId);
+      const e = swmData.envios.find((x) => x.id === envioId);
+      if (!cs.length || !e || !e.guia) return;
+      const guias = [{ guia: e.guia, paqueteria: e.paqueteria }, ...(e.guiasExtra || [])];
+      const cajas = cs.map((c, i) => ({ n: c.n, guia: (guias[i] || {}).guia || "", paqueteria: (guias[i] || {}).paqueteria || "", piezas: c.piezas, items: c.items }));
+      const r = await fetch("/.netlify/functions/admin-swm", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ accion: "cajas_contenido", id: envioId, cajas }) });
+      const res = await r.json().catch(() => ({}));
+      if (res && res.envio) Object.assign(e, res.envio);
+    } catch (err) { console.error("cajas_contenido:", err); }
+  }
+
+  function packOpenCaja({ orderIds = [], apartadoIds = [], paqueteIds = [], nombre = "", cajaKey = "" }) {
+    pack = { ids: orderIds.filter((id) => allOrders.some((x) => x.id === id)), aps: apartadoIds, paqs: paqueteIds, prog: {}, apProg: {}, timers: {}, paso: "lista", junto: true, nombre, cajaKey };
     pack.ids.forEach((id) => { const o = allOrders.find((x) => x.id === id); pack.prog[id] = { ...((o.armado && o.armado.progreso) || {}) }; });
     const g = packApGuardado();
     pack.aps.forEach((id) => { pack.apProg[id] = { ...(g[id] || {}) }; });
@@ -4125,8 +4152,11 @@ ${itemLines}
     const el = document.getElementById("pack-modal");
     if (el) el.hidden = true;
     document.body.style.overflow = "";
+    const habiaCajas = !!(pack && pack.cajaKey);
     pack = null;
     applyFilters();
+    // Las cajas cerradas cambian el formulario de la guía (cuántas cajas y qué lleva cada una).
+    if (habiaCajas && typeof renderSwmAdmin === "function") renderSwmAdmin();
   }
 
   const packOrders = () => pack.ids.map((id) => allOrders.find((x) => x.id === id)).filter(Boolean);
@@ -4172,9 +4202,9 @@ ${itemLines}
     packOrders().forEach((o) => (o.items || []).forEach((it, i) => add("o", o.id, i, it)));
     packAps().forEach((a) => (a.items || []).forEach((it, i) => add("a", a.id, i, it)));
     packPaqGrupos().forEach((g) => g.items.forEach((it, i) => add("a", g.id, i, it)));
-    return [...m.values()].map((r) => {
+    return [...m.entries()].map(([key, r]) => {
       const n = (p) => Math.min(p.qty, ((p.t === "o" ? pack.prog : pack.apProg)[p.id] || {})[p.i] || 0);
-      return { ...r, qty: r.partes.reduce((t, p) => t + p.qty, 0), n: r.partes.reduce((t, p) => t + n(p), 0), nParte: n };
+      return { ...r, key, qty: r.partes.reduce((t, p) => t + p.qty, 0), n: r.partes.reduce((t, p) => t + n(p), 0), nParte: n };
     }).sort((a, b) => packBase(a.it).localeCompare(packBase(b.it)) || `${itemMarca(a.it)} ${a.it.nombre}`.localeCompare(`${itemMarca(b.it)} ${b.it.nombre}`));
   }
   function packApSave() {
@@ -4234,6 +4264,11 @@ ${itemLines}
     if (pack.paso === "faltan") return packRenderFaltan(el, orders);
     if (pack.junto) {
       const filas = packFilas();
+      const cajasHechas = packCajasDe(pack.cajaKey);
+      const libres = filas.reduce((t, r) => t + Math.max(0, r.n - packEnCajas(r.key)), 0);
+      const cerrarCajaHTML = pack.cajaKey && libres > 0 && (cajasHechas.length || !completo)
+        ? `<button type="button" class="btn-primary" data-pack-cerrar-caja>📦 Cerrar caja ${cajasHechas.length + 1} con lo palomeado (${libres} pieza${libres === 1 ? "" : "s"})</button>` : "";
+      const deshacerCajaHTML = cajasHechas.length ? `<button type="button" class="btn-secondary" data-pack-deshacer-caja style="padding:6px 10px;font-size:13px;">↩️ Abrir otra vez la caja ${cajasHechas[cajasHechas.length - 1].n}</button>` : "";
       const folios = [...orders.map((o) => "#" + orderNumber(o)), ...packAps().map((a) => a.folio), ...packPaqGrupos().map((g) => g.folio)];
       el.innerHTML = `<div class="pack-sheet">
       <div class="pack-head">
@@ -4241,7 +4276,7 @@ ${itemLines}
         <button type="button" class="pack-x" data-pack-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div>
       <div class="pack-progress"><i style="width:${pct}%"></i></div>
-      <div class="pack-count">${completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
+      <div class="pack-count">${cajasHechas.length ? `📦 Caja ${cajasHechas.length + 1}: <b>${libres} pieza${libres === 1 ? "" : "s"}</b> palomeadas · ${cajasHechas.map((c) => `Caja ${c.n} cerrada (${c.piezas})`).join(" · ")} · faltan ${total - listos}` : completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
       ${packBuscadorHTML()}
       <div class="pack-list">
         ${filas.map((r, k) => {
@@ -4253,7 +4288,7 @@ ${itemLines}
             ? `<div class="pack-sec">${escapeHtml(base)} · ${grupo.reduce((t, x) => t + x.qty, 0)} piezas (${grupo.filter((x) => x.n >= x.qty).length} de ${grupo.length} listas)</div>` : "";
           return `${titulo}<div class="pack-row${ok ? " ok" : r.n ? " half" : ""}" data-pack-jrow="${k}" data-q="${packQ(r.it)}" role="button" tabindex="0">
             <span class="pack-pic">${packImg(r.it)}<span class="pack-qty${r.qty > 1 ? " multi" : ""}">×${r.qty}</span></span>
-            <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${(r.it.guias || []).length ? `<span class="pack-guias">${r.it.guias.map((g) => `🔎 ${escapeHtml(g)}`).join("<br>")}</span>` : ""}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em></span>
+            <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${(r.it.guias || []).length ? `<span class="pack-guias">${r.it.guias.map((g) => `🔎 ${escapeHtml(g)}`).join("<br>")}</span>` : ""}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em>${cajasHechas.some((c) => (c.filas || {})[r.key]) ? `<span class="pack-guias">${cajasHechas.filter((c) => (c.filas || {})[r.key]).map((c) => `📦 Caja ${c.n}${r.qty > 1 ? ` ×${c.filas[r.key]}` : ""}`).join(" · ")}</span>` : ""}</span>
             ${r.qty > 1 && r.n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-jminus="${k}" aria-label="Quitar una">−</button>` : ""}
             ${r.qty > 1 && !ok ? `<button type="button" class="pack-todas" data-pack-jtodas="${k}" aria-label="Marcar las ${r.qty} piezas">Todas</button>` : ""}
             <span class="pack-check">${ok ? "✓" : r.qty > 1 ? `${r.n}/${r.qty}` : ""}</span>
@@ -4262,10 +4297,12 @@ ${itemLines}
         ${packEnvioHTML()}
       </div>
       <div class="pack-foot">
+        ${cerrarCajaHTML}
         ${completo
-          ? `<button type="button" class="btn-primary" data-pack-close>✅ Listo, ya está todo</button>`
+          ? (cerrarCajaHTML ? "" : `<button type="button" class="btn-primary" data-pack-close>✅ Listo, ya está todo</button>`)
           : orders.length || packAps().length ? `<button type="button" class="btn-secondary pack-falta" data-pack-faltan>⚠️ No encontré algo / me falta</button>` : ""}
-        <span class="meta">Se guarda solo: puedes cerrar y seguir después.</span>
+        ${deshacerCajaHTML}
+        <span class="meta">${pack.cajaKey && !cajasHechas.length && !completo ? "¿No cabe todo en una caja? Palomea lo que sí cupo y toca “Cerrar caja 1”. " : ""}Se guarda solo: puedes cerrar y seguir después.</span>
       </div>
     </div>`;
       return;
@@ -4629,6 +4666,26 @@ ${itemLines}
     const ver = t.closest("#pack-modal [data-swm-file]");
     if (ver) { e.preventDefault(); e.stopPropagation(); galeriaAbrir(ver); return; }
     if (t.closest("[data-pack-close]")) { packClose(); return; }
+    if (t.closest("[data-pack-cerrar-caja]")) {
+      const cs = packCajasDe(pack.cajaKey);
+      const filasCaja = {}; const items = []; let piezas = 0;
+      packFilas().forEach((r) => {
+        const q = Math.max(0, r.n - packEnCajas(r.key));
+        if (!q) return;
+        filasCaja[r.key] = q; piezas += q;
+        items.push({ t: [itemMarca(r.it), r.it.nombre, r.it.variante].filter(Boolean).join(" · ").slice(0, 140), q });
+      });
+      if (!piezas) return;
+      packCajasPoner(pack.cajaKey, [...cs, { n: cs.length + 1, at: new Date().toISOString(), piezas, filas: filasCaja, items }]);
+      showToast(`📦 Caja ${cs.length + 1} cerrada con ${piezas} pieza${piezas === 1 ? "" : "s"}. Sigue palomeando lo de la caja ${cs.length + 2}.`);
+      packRender();
+      return;
+    }
+    if (t.closest("[data-pack-deshacer-caja]")) {
+      const cs = packCajasDe(pack.cajaKey);
+      if (cs.length && confirm(`¿Abrir otra vez la caja ${cs[cs.length - 1].n}? Lo que llevaba vuelve a contar como palomeado sin caja.`)) { packCajasPoner(pack.cajaKey, cs.slice(0, -1)); packRender(); }
+      return;
+    }
     if (t.closest("[data-pack-faltan]")) { pack.paso = "faltan"; pack.faltan = null; packRender(); return; }
     if (t.closest("[data-pack-back]")) { pack.paso = "lista"; packRender(); return; }
     if (t.closest("[data-pe-calc]")) { packEnvioCalc(); return; }
@@ -6668,6 +6725,7 @@ ${itemLines}
         if (card.dataset.pmKey && primera) pmTerminar(card, primera);
       }
       await loadSwm({ quiet: true });
+      await packCajasAnotar(id);
       return;
     }
     try {
@@ -6685,6 +6743,7 @@ ${itemLines}
       if (card.dataset.pmKey && !data.error) pmTerminar(card, data);
       if (kindKey !== "envioId") { if (kindKey === "orderId") await fetchOrders(); if ((card.dataset.apartadoIds || kindKey === "apartadoId")) await loadPreventaAdmin({ quiet: true }); }
       await loadSwm({ quiet: true });
+      if (kindKey === "envioId" && !data.error) await packCajasAnotar(id);
     } catch (err) {
       errEl.textContent = err.message; genBtn.disabled = false; genBtn.textContent = label;
     }
@@ -7332,7 +7391,7 @@ ${itemLines}
     if (pdfB) { e.stopPropagation(); pmDiaPdf(pdfB, pdfB.dataset.pmDiaPdf); return; }
     if (t.closest("[data-pm-aviso-cerrar]")) { e.stopPropagation(); pmAviso = null; renderSwmAdmin(); return; }
     if (t.closest("[data-pm-cancelar]")) { e.stopPropagation(); pmCaja = null; renderSwmAdmin(); return; }
-    if (t.closest("[data-pm-checklist]")) { e.stopPropagation(); if (pmCaja) packOpenCaja({ orderIds: pmCaja.orderIds || [], apartadoIds: pmCaja.apartadoIds || [], paqueteIds: pmCaja.paqueteIds || [], nombre: pmCaja.nombre }); return; }
+    if (t.closest("[data-pm-checklist]")) { e.stopPropagation(); if (pmCaja) packOpenCaja({ orderIds: pmCaja.orderIds || [], apartadoIds: pmCaja.apartadoIds || [], paqueteIds: pmCaja.paqueteIds || [], nombre: pmCaja.nombre, cajaKey: pmCaja.envioId || pmCaja.key }); return; }
     const ver = t.closest("[data-pm-ver]");
     if (ver) { e.stopPropagation();
       // Sin volver a pintar todo (no se pierde lo que Mae haya escrito en la caja).
@@ -7458,6 +7517,8 @@ ${itemLines}
         const r = await pmApi("admin-swm", { accion: "crear_envio", email: pmCaja.email, paqueteIds: pmCaja.paqueteIds, direccion: dir });
         if (pmCaja.orderIds.length) pmActualizaOrdenes(await pmApi("admin-link-orders", { orderIds: pmCaja.orderIds, cajaEnvioId: r.envio.id }));
         if ((pmCaja.apartadoIds || []).length) pmActualizaApartados(await pmApi("admin-preventa", { accion: "caja_envio", ids: pmCaja.apartadoIds, cajaEnvioId: r.envio.id }));
+        const cajasTmp = packCajasDe(pmCaja.key);
+        if (cajasTmp.length) { packCajasPoner(r.envio.id, cajasTmp); packCajasPoner(pmCaja.key, []); }
         pmCaja.dir = dir; pmCaja.envioId = r.envio.id; pmCaja.paso = "guia";
         await loadSwm({ quiet: true });
         applyFilters();
@@ -8372,13 +8433,20 @@ ${itemLines}
       const base = (s.cruce || 0) + (s.consolidacion || 0) + (s.sinRegistro || 0) + (s.extras || 0);
       const libres = swmLealtadLibres(e.email);
       const extraCaja = cobrar === true && !!e.guia; // "Guía de otra caja": siempre de una en una
+      // Cajas cerradas en el checklist: cuántas son y qué lleva cada una.
+      const cerradas = packCajasDe(e.id);
+      const nGuias = e.guia ? 1 + (e.guiasExtra || []).length : 0;
+      const pendCajas = extraCaja ? cerradas.slice(nGuias, nGuias + 1) : cerradas;
+      const nCajasSel = extraCaja ? 1 : Math.min(3, Math.max(1, cerradas.length));
+      const cajasInfo = pendCajas.length ? `<div class="meta" style="background:#eef6ff;border:1px solid #cfe0f5;border-radius:10px;padding:8px 10px;margin-bottom:8px;">📦 ${extraCaja ? `Esta guía es de la <b>caja ${pendCajas[0].n}</b> que cerraste en el checklist (${pendCajas[0].piezas} piezas).` : (cerradas.length === 1 ? `Cerraste la <b>caja 1</b> en el checklist (${cerradas[0].piezas} piezas). Esta guía es solo para esa caja; lo que falta lo mandas después con “No cupo todo: hacer guía de otra caja”.` : `Cerraste <b>${cerradas.length} cajas</b> en el checklist: ${cerradas.map((c) => `caja ${c.n} (${c.piezas} piezas)`).join(" · ")}. Pon el peso de cada una.`)}${cerradas.length > 3 && !extraCaja ? " Aquí se hacen hasta 3; las demás con “No cupo todo”." : ""}</div>` : "";
       return `<div data-cobro-base="${base}" data-cruce="${s.cruce || 0}" style="margin-top:10px;">
+        ${cajasInfo}
         ${cajaUI}
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
-          ${extraCaja ? "" : `<label style="max-width:120px;">¿Cuántas cajas?<select data-g="cajas" style="padding:9px 10px;border-radius:8px;border:1px solid #ddd;font-size:14px;"><option value="1">1 caja</option><option value="2">2 cajas</option><option value="3">3 cajas</option></select></label>`}
-          <label style="max-width:170px;"><span data-peso-label>Peso de la caja (kg)</span> <span class="meta">cámbialo si pesa más</span><input data-g="peso" type="text" inputmode="decimal" value="${kg}"></label>
-          <label data-peso-n="2" style="max-width:150px;display:none;">Peso caja 2 (kg)<input data-g="peso2" type="text" inputmode="decimal"></label>
-          <label data-peso-n="3" style="max-width:150px;display:none;">Peso caja 3 (kg)<input data-g="peso3" type="text" inputmode="decimal"></label>
+          ${extraCaja ? "" : `<label style="max-width:120px;">¿Cuántas cajas?<select data-g="cajas" style="padding:9px 10px;border-radius:8px;border:1px solid #ddd;font-size:14px;">${[1, 2, 3].map((n) => `<option value="${n}"${n === nCajasSel ? " selected" : ""}>${n} caja${n === 1 ? "" : "s"}</option>`).join("")}</select></label>`}
+          <label style="max-width:170px;"><span data-peso-label>${nCajasSel > 1 ? "Peso caja 1 (kg)" : "Peso de la caja (kg)"}</span> <span class="meta">cámbialo si pesa más</span><input data-g="peso" type="text" inputmode="decimal" value="${kg}"></label>
+          <label data-peso-n="2" style="max-width:150px;${nCajasSel >= 2 ? "" : "display:none;"}">Peso caja 2 (kg)<input data-g="peso2" type="text" inputmode="decimal"></label>
+          <label data-peso-n="3" style="max-width:150px;${nCajasSel >= 3 ? "" : "display:none;"}">Peso caja 3 (kg)<input data-g="peso3" type="text" inputmode="decimal"></label>
           <button type="button" class="btn-secondary" data-guia-cotizar style="padding:8px 14px;">1️⃣ Ver precios de envío</button>
         </div>
         <div class="meta" data-guia-tabla style="margin-top:6px;"></div>
@@ -8466,6 +8534,7 @@ ${itemLines}
       <div class="meta">Sugerido: cruce ${formatPrice(sug.cruce || 0)}${sug.consolidacion ? ` + consolidación ${formatPrice(sug.consolidacion)}` : ""}${sug.sinRegistro ? ` + sin registrar ${formatPrice(sug.sinRegistro)}` : ""}${sug.extras ? ` + extras ${formatPrice(sug.extras)}` : ""} · ${sug.kg || 0} kg en total</div>
       ${q ? `<div class="meta">Cotización: cruce ${formatPrice(q.cruce)}${q.consolidacion ? ` + consolidación ${formatPrice(q.consolidacion)}` : ""}${q.sinRegistro ? ` + sin registrar ${formatPrice(q.sinRegistro)}` : ""}${q.extras ? ` + extras ${formatPrice(q.extras)}` : ""} + envío ${formatPrice(q.envio)} = <b>${formatPrice(q.total)}</b></div>` : ""}
       ${e.guia ? `<div class="meta">🚚 ${escapeHtml(e.paqueteria)} · ${escapeHtml(e.guia)}${skyGuiaBtn(e.guia, `data-envio="${escapeHtml(e.id)}"`)}</div>` : ""}
+      ${(e.cajasContenido || []).length ? `<details class="meta" style="margin-top:4px;"><summary style="cursor:pointer;font-weight:700;">📦 Qué lleva cada caja (${e.cajasContenido.length})</summary>${e.cajasContenido.map((c) => `<div style="margin-top:6px;"><b>Caja ${c.n}</b>${c.guia ? ` · ${escapeHtml(c.paqueteria || "")} ${escapeHtml(c.guia)}` : " · sin guía todavía"} · ${c.piezas} piezas<br>${(c.items || []).map((x) => `${x.q} × ${escapeHtml(x.t)}`).join("<br>")}</div>`).join("")}</details>` : ""}
       ${swmPagoBox("envio", e)}${action}
     </div>`;
   }

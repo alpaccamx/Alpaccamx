@@ -1016,6 +1016,17 @@ exports.handler = async (event) => {
         return json(200, { envio: rec });
       }
 
+      // Qué lleva cada caja de un envío (cerradas en el checklist de "Por enviar").
+      case "cajas_contenido": {
+        const cajas = (Array.isArray(b.cajas) ? b.cajas : []).slice(0, 8).map((c, i) => ({
+          n: Number(c.n) || i + 1, guia: clip(c.guia, 80), paqueteria: clip(c.paqueteria, 40), piezas: Number(c.piezas) || 0,
+          items: (Array.isArray(c.items) ? c.items : []).slice(0, 200).map((x) => ({ t: clip(x.t, 140), q: Number(x.q) || 0 })).filter((x) => x.t && x.q > 0),
+        }));
+        const rec = await mutateRecord("envio", id, (e) => { e.cajasContenido = cajas; return e; });
+        if (!rec) return json(404, { error: "No existe ese envío." });
+        return json(200, { envio: rec });
+      }
+
       case "marcar_entregado": {
         const rec = await mutateRecord("envio", id, (e) => { e.status = "entregado"; e.entregadoAt = now(); push(e, "entregado"); return e; });
         if (!rec) return json(404, { error: "No existe ese envío." });
