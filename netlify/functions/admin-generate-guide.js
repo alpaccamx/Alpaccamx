@@ -27,7 +27,8 @@ const { getCustomerByPhone } = require("./lib/customer-store.js");
 const { cuentaDelPedido } = require("./lib/order-notify.js");
 const { sendEmail, orderShippedEmailHTML } = require("./lib/email.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
-const { getRecord, mutateRecord } = require("./lib/swm-store.js");
+const { randomUUID } = require("crypto");
+const { getRecord, mutateRecord, saveRecord, nextFolio } = require("./lib/swm-store.js");
 const { avisar, cotizarEnvio, marcarOrdenesDeCaja, textoEnCamino } = require("./lib/swm-core.js");
 const { envioEstimado, avisar: avisarApartado, esc: escHtml } = require("./lib/preventa-core.js");
 const { getApartado, mutateApartado } = require("./lib/preventa-store.js");
@@ -188,12 +189,16 @@ exports.handler = async (event) => {
       const at = new Date().toISOString();
       const tabla = await envioEstimado(destination.zipCode, weightNum);
       const aMano = body.cobrarEnvio != null && body.cobrarEnvio !== "" && Number(body.cobrarEnvio) >= 0 ? Math.round(Number(body.cobrarEnvio) * 100) / 100 : null;
-      const cobro = envioPagado ? 0 : (aMano != null ? aMano : tabla != null ? tabla : (Number(body.total) > 0 ? Math.ceil(Number(body.total)) + FUERA_TABLA_EXTRA : 0));
+      const cobroCaja = aMano != null ? aMano : tabla != null ? tabla : (Number(body.total) > 0 ? Math.ceil(Number(body.total)) + FUERA_TABLA_EXTRA : 0);
+      // Ya pagó su envío: el de esta caja le llega como un cobro aparte (un
+      // envío nuevo ligado a este) y la caja sale cuando lo pague.
+      const aparte = envioPagado && cobroCaja > 0;
+      const cobro = envioPagado ? 0 : cobroCaja;
       let completo = false;
       const rec = await mutateRecord("envio", String(envioId), (e) => {
-        completo = !!e.faltaCaja && !body.faltanPiezas;
-        if (body.faltanPiezas) e.faltaCaja = true; else delete e.faltaCaja;
-        e.guiasExtra = [...(e.guiasExtra || []), { guia: trackingNumber, paqueteria: carrierLabel, kg: weightNum, cobro, at }];
+        completo = !aparte && !!e.faltaCaja && !body.faltanPiezas;
+        if (body.faltanPiezas || aparte) e.faltaCaja = true; else delete e.faltaCaja;
+        e.guiasExtra = [...(e.guiasExtra || []), { guia: trackingNumber, paqueteria: carrierLabel, kg: weightNum, cobro, at, ...(aparte ? { cobroAparte: cobroCaja } : {}) }];
         e.history = [...(e.history || []), { at, status: e.status, guiaExtra: trackingNumber, guiaGenerada: provider }];
         return e;
       });
@@ -207,6 +212,27 @@ exports.handler = async (event) => {
         });
         if (r.error) return jsonResponse(200, { cajaExtra: true, error: `La guía ${trackingNumber} quedó lista, pero no se pudo sumar al cobro: ${r.error}` });
         return jsonResponse(200, { envio: r.envio, cajaExtra: true, guia: trackingNumber, cobro });
+      }
+      if (aparte) {
+        const n = 1 + (rec.guiasExtra || []).length;
+        const nuevo = {
+          id: randomUUID(), folio: await nextFolio("envio"), email: rec.email, name: rec.name || "", phone: rec.phone || "",
+          paqueteIds: [], consolidar: false, direccion: rec.direccion, creadoPor: "mae",
+          cajaDe: rec.id, cajaN: n, cerrarPadre: !body.faltanPiezas,
+          status: "solicitado", sugerido: { cruce: 0, consolidacion: 0, sinRegistro: 0, extras: 0, kg: weightNum },
+          cotizacion: null, pago: null, paqueteria: carrierLabel, guia: trackingNumber, guiaAt: at, kgCaja: weightNum,
+          notaClienta: `Envío de la caja ${n} de tu envío ${rec.folio} (no cupo todo en una caja).`, notaPrivada: "",
+          history: [{ at, status: "solicitado", por: "mae", cajaDe: rec.folio }], createdAt: at, updatedAt: at,
+        };
+        await saveRecord("envio", nuevo);
+        await mutateRecord("envio", rec.id, (e) => {
+          const g = (e.guiasExtra || []).find((x) => x.guia === trackingNumber);
+          if (g) g.envioCobro = nuevo.id;
+          return e;
+        });
+        const q = await cotizarEnvio(nuevo.id, { envio: cobroCaja, kgCaja: weightNum });
+        if (q.error) return jsonResponse(200, { cajaExtra: true, error: `La guía ${trackingNumber} quedó lista, pero no se pudo mandar el cobro: ${q.error}` });
+        return jsonResponse(200, { envio: rec, cajaExtra: true, guia: trackingNumber, cobro: cobroCaja, aparte: true, envioCobro: q.envio });
       }
       // Ya tiene guía la última caja: ahora sí sus pedidos y paquetes salen como enviados.
       if (completo && rec.status === "enviado") {
