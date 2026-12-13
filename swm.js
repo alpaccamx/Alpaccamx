@@ -1160,7 +1160,9 @@ async function loadSwm() {
   renderSwmCasillero();
   const dirs = typeof loadMisDirecciones === "function" ? loadMisDirecciones() : Promise.resolve();
   try {
-    const res = await fetch("/.netlify/functions/swm-client", { headers: { Authorization: `Bearer ${getCustomerToken()}` }, cache: "no-store" });
+    // Si la red del celular corta la conexión, se vuelve a intentar una vez.
+    const pedir = () => fetch("/.netlify/functions/swm-client", { headers: { Authorization: `Bearer ${getCustomerToken()}` }, cache: "no-store" });
+    const res = await pedir().catch(() => new Promise((r) => setTimeout(r, 1500)).then(pedir));
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) swm.error = "Tu sesión venció. Vuelve a iniciar sesión.";
     else if (!res.ok) swm.error = data.error || "No se pudo cargar tu casillero.";
