@@ -7180,7 +7180,7 @@ ${itemLines}
       const faltan = arm.length ? Math.max(0, (Number(arm[arm.length - 1].total) || 0) - arm.reduce((t, c) => t + (Number(c.piezas) || 0), 0)) : 0;
       const nGuias = e.guia ? 1 + (e.guiasExtra || []).length : 0;
       if (faltan > 0) out.push({ txt: `👉 Arma la <b>caja ${Math.max(arm.length, nGuias) + 1}</b> (quedan ${faltan} piezas): toca <b>“✅ Abrir checklist”</b> en el recuadro azul, palomea lo que eches y ciérrala.` });
-      else if (arm.length > nGuias) out.push({ txt: `👉 Hazle la guía a la <b>caja ${nGuias + 1}</b>: en el recuadro azul, “📦➕ hacer guía de otra caja”.` });
+      else if (arm.length > nGuias) out.push({ txt: `👉 Hazle la guía a la <b>caja ${nGuias + 1}</b>: abajo en el recuadro azul, botón <b>“🧾 Hacer la guía de la caja ${nGuias + 1}”</b>: pon el peso, cotiza y genera.` });
       else if (e.status === "cotizado") out.push({ txt: `⏳ Todas sus cajas ya tienen guía. Salen en cuanto pague ${e.cotizacion ? formatPrice(e.cotizacion.total) : ""}.` });
     });
     const envsProc = g.proceso.filter((x) => x.tipo === "envio" && !enCajas.includes(x.e)).map((x) => x.e);
@@ -8527,7 +8527,12 @@ ${itemLines}
     const extra = e.guiasExtra || [];
     const lista = extra.length ? `<div class="meta" style="margin-top:6px;">${extra.map((x, i) => `📦 Caja ${i + 2}: <b>${escapeHtml(x.paqueteria || "")} ${escapeHtml(x.guia)}</b>${x.kg ? ` · ${x.kg} kg` : ""}${x.cobro ? ` · se le cobró ${formatPrice(x.cobro)}` : ""}`).join("<br>")}</div>` : "";
     const pagado = !["solicitado", "cotizado"].includes(e.status);
-    return `${lista}<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#b33660;">📦➕ No cupo todo: hacer guía de otra caja (caja ${extra.length + 2})</summary>
+    // Si ya cerró esa caja en el checklist, el formulario sale abierto y con
+    // botón claro (antes era una línea que no parecía botón).
+    const nSig = extra.length + 2;
+    const yaArmada = (e.cajasArmado || []).length >= nSig;
+    const sumEstilo = yaArmada ? "cursor:pointer;display:inline-block;font-weight:700;font-size:15px;color:#fff;background:#c4466e;border-radius:12px;padding:10px 16px;list-style:none;" : "cursor:pointer;font-weight:700;font-size:14px;color:#b33660;";
+    return `${lista}<details style="margin-top:10px;"${yaArmada ? " open" : ""}><summary style="${sumEstilo}">${yaArmada ? `🧾 Hacer la guía de la caja ${nSig}` : `📦➕ No cupo todo: hacer guía de otra caja (caja ${nSig})`}</summary>
       <div data-caja-extra>${swmGuiaForm({ ...e, paqueteIds: [], kgExtra: 0, sugerido: {} }, true)}</div>
       <div class="meta">${pagado ? "Ya pagó su envío: el de esta caja le llega como un <b>cobro aparte</b> (lo de tu tabla o lo que pongas en \"Cóbrale de envío\"; pon 0 si no se lo quieres cobrar). Cuando lo pague, le llega la guía de esta caja y sus pedidos se marcan enviados." : "El envío de esta caja se le suma a lo que tiene que pagar (lo de tu tabla o lo que pongas en \"Cóbrale de envío\"). Cuando pague, le llegan las guías de todas sus cajas."}</div>
     </details>`;
