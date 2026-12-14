@@ -197,7 +197,9 @@ async function cotizarCaja(d) {
   // Regla de Mae: juntar varios pedidos cobra consolidación, excepto si todos
   // son de stock (ahí solo se cobra la diferencia de envío si pesa más).
   const soloStock = (o) => (o.items || []).length > 0 && (o.items || []).every((it) => it.enStock || /^STOCK-/i.test(String(it.sku || "")));
-  const consolidacion = orders.length > 1 && !orders.every(soloStock) ? consolidacionPorPeso(kg) : 0;
+  // Un apartado del Sephora Sale en la caja cuenta como otro pedido (no es stock).
+  const apartados = Math.max(0, Number(d.apartados) || 0);
+  const consolidacion = orders.length + apartados > 1 && (apartados > 0 || !orders.every(soloStock)) ? consolidacionPorPeso(kg) : 0;
   const diferencia = r2(Math.max(0, costo - pagado));
   return { kg, kgReal, kgVol: r2(kgVol), cp, costo, pagado, consolidacion, diferencia, sugerido: r2(diferencia + consolidacion), pedidos: orders.length };
 }
