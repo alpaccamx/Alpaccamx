@@ -6671,6 +6671,7 @@ ${itemLines}
       ratesEl.querySelectorAll("[data-guia-rate]").forEach((l) => l.classList.toggle("selected", l === rateEl));
       rateEl.querySelector("input").checked = true;
       genBtn.disabled = false;
+      if (kindKey !== "envioId") { const nota = card.querySelector("[data-guia-tabla]"); if (nota) nota.innerHTML = pagoOrdenTexto(card, swmGuiaState[id].tabla, swmGuiaState[id].rates[swmGuiaState[id].selected]); }
       swmGuiaBoton(card, id);
       return;
     }
@@ -6715,7 +6716,7 @@ ${itemLines}
         const kgTxt = (k) => (cotizables[k] > pesos[k] ? `${cotizables[k]} kg volumétricos, en báscula ${pesos[k]} kg,` : `${pesos[k]} kg`);
         const nota = card.querySelector("[data-guia-tabla]");
         if (kindKey !== "envioId") {
-          if (nota) nota.innerHTML = "🧾 Su envío ya lo pagó en sus pedidos: la paquetería que elijas es lo que te cuesta a ti la guía.";
+          if (nota) nota.innerHTML = pagoOrdenTexto(card, data.tabla, null);
         } else {
           const envPs = swmData.envios.find((x) => x.id === id);
           // La guía de otra caja no descuenta lo que ya pagó (eso ya se usó en la 1a caja).
@@ -6734,7 +6735,7 @@ ${itemLines}
         data.rates.forEach((r, i) => { if (/estafeta/i.test(`${r.carrier || ""} ${r.carrierSlug || ""} ${r.label || ""}`) && (elegida < 0 || Number(r.total) < Number(data.rates[elegida].total))) elegida = i; });
         if (elegida < 0) elegida = data.rates.reduce((b, r, i) => (Number(r.total) < Number(data.rates[b].total) ? i : b), 0);
         const elEl = ratesEl.querySelector(`[data-guia-rate="${elegida}"]`);
-        if (elEl) { swmGuiaState[id].selected = elegida; elEl.classList.add("selected"); elEl.querySelector("input").checked = true; genBtn.disabled = false; swmGuiaBoton(card, id); }
+        if (elEl) { swmGuiaState[id].selected = elegida; elEl.classList.add("selected"); elEl.querySelector("input").checked = true; genBtn.disabled = false; if (kindKey !== "envioId" && nota) nota.innerHTML = pagoOrdenTexto(card, data.tabla, data.rates[elegida]); swmGuiaBoton(card, id); }
       } catch (err) { ratesEl.textContent = ""; errEl.textContent = "No se pudo conectar con el servidor."; }
       return;
     }
@@ -7152,7 +7153,7 @@ ${itemLines}
     const nCaja = c.orderIds.length + (c.apartadoIds || []).length;
     const soloApartados = !c.orderId;
     const primario = c.orderId || c.apartadoId;
-    return `<div class="swm-card" data-swm-id="${escapeHtml(primario)}" data-kind="orden" data-guia-kind="${soloApartados ? "apartado" : "orden"}" data-apartado-ids="${escapeHtml((c.apartadoIds || []).join(","))}" data-pm-key="${escapeHtml(g.id)}" style="margin-top:10px;border:2px solid #f0d5e0;">
+    return `<div class="swm-card" data-swm-id="${escapeHtml(primario)}" data-kind="orden" data-guia-kind="${soloApartados ? "apartado" : "orden"}" data-apartado-ids="${escapeHtml((c.apartadoIds || []).join(","))}" data-pm-key="${escapeHtml(g.id)}" data-pm-pagado="${c.pagadoEnvio || 0}" style="margin-top:10px;border:2px solid #f0d5e0;">
       <h4><span>📦 Caja con ${nCaja} ${(c.apartadoIds || []).length && !c.orderIds.length ? "apartado" : "pedido"}${nCaja === 1 ? "" : "s"}${(c.apartadoIds || []).length && c.orderIds.length ? ` (${(c.apartadoIds || []).length} del Sephora Sale)` : ""}</span><button type="button" class="btn-secondary" data-pm-cancelar style="padding:4px 10px;font-size:12px;">Cerrar</button></h4>
       <div class="meta">Su envío ya está pagado. Al hacer la guía, todo se marca enviado junto y se le avisa.</div>
       ${pmParaHTML(c.dir, g)}
@@ -7623,7 +7624,9 @@ ${itemLines}
       const dirBase = o1 ? { nombre: o1.customer.name || g.nombre || "", telefono: o1.customer.phone || g.tel || "", calle: o1.customer.street || "", colonia: o1.customer.colonia || "", ciudad: o1.customer.municipio || "", estado: o1.customer.estado || "", cp: o1.customer.cp || "", referencias: o1.customer.referencias || "" } : pmDireccion(g);
       const dirAp = aps[0] && aps[0].a.direccion && aps[0].a.direccion.cp ? { ...dirBase, ...aps[0].a.direccion } : dirBase;
       pmCaja = { key: g.id, nombre: g.nombre, tel: g.tel, email: g.email, orderIds: ords.map((x) => x.id), apartadoIds: aps.map((x) => x.id), paqueteIds: paqs.map((x) => x.id), kgOrdenes,
-        pagado: paqs.length ? ords.reduce((s, x) => s + (Number(x.o.shippingNacionalMXN) || 0), 0) + aps.reduce((s, x) => s + (Number(x.a.envio) || 0), 0) : 0, dir: ords.length ? dirBase : dirAp, paso: "dir", envioId: "", orderId: "", apartadoId: "" };
+        pagado: paqs.length ? ords.reduce((s, x) => s + (Number(x.o.shippingNacionalMXN) || 0), 0) + aps.reduce((s, x) => s + (Number(x.a.envio) || 0), 0) : 0,
+        // Lo que ya pagó de envío en estos pedidos/apartados (para verlo al hacer la guía).
+        pagadoEnvio: ords.reduce((s, x) => s + (Number(x.o.shippingNacionalMXN != null ? x.o.shippingNacionalMXN : x.o.shippingMXN) || 0), 0) + aps.reduce((s, x) => s + (Number(x.a.envio) || 0), 0), dir: ords.length ? dirBase : dirAp, paso: "dir", envioId: "", orderId: "", apartadoId: "" };
       if (!paqs.length) {
         // Solo pedidos de la tienda: se ligan (para que salgan juntos) y se pasa directo a la guía.
         armar.disabled = true;
@@ -8693,6 +8696,19 @@ ${itemLines}
   }
   /* El botón "Hacer guía y cobrarle $X" se recalcula al elegir paquetería,
      al escribir en "Cóbrale de envío" o al marcar la lealtad. */
+  // Caja de pedidos ya pagados: cuánto pagó de envío, cuánto cuesta la guía
+  // elegida y cuánto le queda a Mae.
+  function pagoOrdenTexto(card, tabla, rate) {
+    const pagado = Number(card.dataset.pmPagado) || 0;
+    const guia = rate ? Number(rate.total) || 0 : null;
+    let t = `🧾 Su envío ya lo pagó en sus pedidos: <b>pagó ${formatPrice(pagado)}</b>.`;
+    if (tabla != null) t += ` <span style="color:#6b6370;">(Según tu tabla, esta caja es ${formatPrice(tabla)}.)</span>`;
+    if (guia != null) {
+      const gan = Math.round((pagado - guia) * 100) / 100;
+      t += `<br>Guía: <b>${formatPrice(guia)}</b> · Te queda: <b style="color:${gan >= 100 ? "#17803d" : "#b33660"};">${formatPrice(gan)}</b>${gan < 100 ? " ⚠️ menos de $100" : ""}`;
+    } else t += " La paquetería que elijas es lo que te cuesta a ti la guía.";
+    return t;
+  }
   function swmGuiaBoton(card, id) {
     const st = swmGuiaState[id];
     const genBtn = card.querySelector("[data-guia-generar]");
