@@ -218,6 +218,42 @@
     const peso = sel.dataset.guideCaja ? document.querySelector(`[data-guide-weight="${CSS.escape(sel.dataset.guideCaja)}"]`) : (sel.closest("[data-swm-id]") || document).querySelector('[data-g="peso"]');
     if (peso && !(parseFloat(peso.value) > kg)) peso.value = String(kg);
   }, true);
+  // Peso volumétrico (largo × ancho × alto ÷ 5000) debajo de las medidas, al
+  // momento: se calcula solo en cuanto están las 3 medidas, y dice si la
+  // paquetería cobrará eso o el peso de la báscula.
+  const VOL_GRID = '[data-caja-dims], .grid';
+  const VOL_PESO = '[data-g="peso"],[data-g="kg"],[data-f="kg"],[data-guide-weight]';
+  function volActualizar(grid) {
+    if (!grid || !grid.querySelector('[data-g="largo"],[data-f="largo"]')) return;
+    const num = (sel) => { const i = grid.querySelector(sel); return i ? parseFloat(String(i.value || "").replace(",", ".")) : NaN; };
+    const l = num('[data-g="largo"],[data-f="largo"]'), a = num('[data-g="ancho"],[data-f="ancho"]'), h = num('[data-g="alto"],[data-f="alto"]');
+    let out = grid.nextElementSibling && grid.nextElementSibling.matches("[data-vol-kg]") ? grid.nextElementSibling : null;
+    const oculto = grid.style.display === "none";
+    if (!(l > 0 && a > 0 && h > 0) || oculto) { if (out) out.textContent = ""; return; }
+    if (!out) { out = document.createElement("div"); out.className = "meta"; out.dataset.volKg = "1"; out.style.cssText = "margin:2px 0 6px;"; grid.insertAdjacentElement("afterend", out); }
+    const vol = Math.round((l * a * h) / 5000 * 10) / 10;
+    const card = grid.closest("[data-swm-id], details, form, .card, .order-card") || grid.parentElement;
+    const pesoInp = (grid.querySelector(VOL_PESO) || (card && card.querySelector(VOL_PESO)));
+    const peso = pesoInp ? parseFloat(String(pesoInp.value || "").replace(",", ".")) : NaN;
+    let cobra = "";
+    if (peso > 0) cobra = vol > peso ? ` · <b style="color:#8a5a00;">pesa más por tamaño: la paquetería cobra ${vol} kg</b> (báscula ${peso} kg)` : ` · se cobra con la báscula (${peso} kg)`;
+    out.innerHTML = `⚖️ Peso volumétrico: <b>${vol} kg</b> <span style="opacity:.75;">(${l}×${a}×${h} ÷ 5000)</span>${cobra}`;
+  }
+  const volDeCampo = (el) => {
+    if (el.matches(UNIDAD_DIMS)) return volActualizar(el.closest(VOL_GRID));
+    if (el.matches(VOL_PESO)) {
+      const card = el.closest("[data-swm-id], details, form, .card, .order-card") || el.parentElement;
+      if (card) card.querySelectorAll(VOL_GRID).forEach(volActualizar);
+    }
+  };
+  document.addEventListener("input", (e) => { if (e.target.matches) volDeCampo(e.target); });
+  document.addEventListener("change", (e) => { if (!e.target.closest) return; const sel = e.target.closest('select[data-g="caja"]'); if (sel) setTimeout(() => sel.closest("[data-caja-box]").querySelectorAll("[data-caja-dims]").forEach(volActualizar), 0); });
+  // Formularios que se dibujan ya con medidas (ej. la caja grande): lo calcula al aparecer.
+  let volPend = false;
+  new MutationObserver(() => {
+    if (volPend) return; volPend = true;
+    requestAnimationFrame(() => { volPend = false; document.querySelectorAll("[data-caja-dims], .grid").forEach((g) => { if (g.querySelector('[data-g="largo"],[data-f="largo"]') && !(g.nextElementSibling && g.nextElementSibling.matches("[data-vol-kg]"))) volActualizar(g); }); });
+  }).observe(document.body, { childList: true, subtree: true });
   const cajaDims = (id) => { const c = CAJAS.find((x) => x.id === id); return c ? { largo: c.largo, ancho: c.ancho, alto: c.alto } : null; };
   const cajaKg = (id) => (CAJAS.find((x) => x.id === id) || {}).kg || 0;
   const cajaVolKg = (id) => { const d = cajaDims(id); return d ? Math.round((d.largo * d.ancho * d.alto) / 5000 * 10) / 10 : 0; };
