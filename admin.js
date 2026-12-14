@@ -4431,7 +4431,7 @@ ${itemLines}
     try {
       const res = await fetch("/.netlify/functions/admin-pack-order", {
         method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-        body: JSON.stringify({ cotizarEnvio: { orderIds: pack.ids, kg: num(s.kg), alto: num(s.alto), ancho: num(s.ancho), largo: num(s.largo) } }),
+        body: JSON.stringify({ cotizarEnvio: { orderIds: pack.ids, apartados: (pack.aps || []).length, kg: num(s.kg), alto: num(s.alto), ancho: num(s.ancho), largo: num(s.largo) } }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No se pudo calcular.");

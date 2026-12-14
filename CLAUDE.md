@@ -7,6 +7,7 @@
 ## Consolidación
 - Se cobra consolidación ($100 por cada 12 kg) cuando se juntan varios pedidos/paquetes en una caja.
 - **Excepción:** si todos los pedidos que se juntan son de stock, NO se cobra consolidación; solo la diferencia de envío si la caja pesa más de lo que ya pagó.
+- Si en la caja va cualquier cosa que no sea stock (pedido de Corea, paquete de dirección americana, compra de Personal shopper, apartado del Sephora Sale u otro apartado) junto con stock u otra cosa, sí se cobra consolidación.
 
 ## Precios
 - Precios en números enteros, redondeados hacia arriba.
