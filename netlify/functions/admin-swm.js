@@ -33,6 +33,7 @@
 //                     (factura de Personal shopper: Mae sube la foto de su factura, que sí ve la clienta,
 //                      y el total a cobrar en pesos, que ya trae su comisión y el cruce)
 //   cotizar_envio     { id, envio, cruce?, consolidacion?, sinRegistro?, extras?, notaClienta? }
+//   quitar_guia_extra { id, guia, motivo? }  (quita la guía de una caja extra que salió mal; sin aviso)
 //   quitar_guia_pendiente { id, direccion?, motivo? }  (quita una guía hecha por adelantado que salió mal; sin aviso)
 //   revision_hecha    { id, fotos: [{ dataBase64, contentType }], nota?, cobrar?, hastaPagar?, avisar? }  (fotos del contenido;
 //                     cobrar: agrega el cargo de la revisión al paquete (se cobra con su envío);
@@ -958,6 +959,27 @@ exports.handler = async (event) => {
       // envío todavía no se paga: se quita la guía (Mae la cancela en la
       // paquetería) y, si viene, se corrige la dirección. Sin aviso a la clienta;
       // cuando pague, Mae hace la guía nueva desde "Por enviar".
+      case "quitar_guia_extra": {
+        // Quita la guía de una caja extra (caja 2, 3…) que salió mal, sin tocar
+        // la de la caja 1 y sin avisarle. La caja vuelve a quedar sin guía.
+        const vieja = clip(b.guia, 200);
+        let error = "";
+        const rec = await mutateRecord("envio", id, (e) => {
+          const lista = e.guiasExtra || [];
+          const i = lista.findIndex((x) => x.guia === vieja);
+          if (i < 0) { error = "No encontré esa guía en sus cajas extra."; return null; }
+          if (lista[i].envioCobro) { error = "Esa caja ya tiene un cobro aparte: cancélalo primero."; return null; }
+          const g = lista[i];
+          e.guiasExtra = lista.filter((_, k) => k !== i);
+          if (!e.guiasExtra.length) delete e.guiasExtra;
+          e.faltaCaja = true;
+          e.notaPrivada = [e.notaPrivada, `Guía de caja extra ${g.guia} (${g.paqueteria || ""}) quitada ${now().slice(0, 10)}: ${clip(b.motivo, 120) || "salió mal"}. Cancelarla en la paquetería.`].filter(Boolean).join(" ");
+          push(e, e.status, { guiaExtraQuitada: g.guia, por: "mae" });
+          return e;
+        });
+        if (!rec) return json(error ? 409 : 404, { error: error || "No existe ese envío." });
+        return json(200, { envio: rec });
+      }
       case "quitar_guia_pendiente": {
         const dir = b.direccion && typeof b.direccion === "object" ? b.direccion : null;
         let error = "";
