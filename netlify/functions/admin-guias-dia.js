@@ -14,7 +14,8 @@
 const { PDFDocument } = require("@cantoo/pdf-lib");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const enviosPerros = require("./lib/enviosperros.js");
-const { guiasDelDia, fechaJuarez, limpiaGuia } = require("./lib/guias-log.js");
+const { guiasDelDia, buscarGuia, fechaJuarez, limpiaGuia } = require("./lib/guias-log.js");
+const skydropx = require("./lib/skydropx.js");
 
 const MAX = 40;
 
@@ -23,6 +24,13 @@ function json(statusCode, body) {
 }
 
 async function bajarEtiqueta(g, tamano) {
+  // Skydropx a veces no da la liga al hacer la guía: se busca después.
+  if (!g.labelUrl && g.provider === "skydropx") {
+    const info = g.skydropxId ? await skydropx.getShipment(g.skydropxId).catch(() => null) : null;
+    const hallado = info && info.labelUrl ? info : await skydropx.labelPorGuia(g.guia).catch(() => null);
+    if (hallado && hallado.labelUrl) g = { ...g, labelUrl: hallado.labelUrl };
+    else throw new Error("Skydropx no dio su etiqueta: bájala de tu panel de Skydropx");
+  }
   if (g.labelUrl) {
     const res = await fetch(g.labelUrl);
     if (!res.ok) throw new Error(`no se pudo bajar (${res.status})`);
@@ -55,7 +63,9 @@ exports.handler = async (event) => {
   const vistas = new Set();
   const agrega = (g) => { const k = limpiaGuia(g.guia); if (!k || vistas.has(k)) return; vistas.add(k); lista.push({ ...g, guia: k }); };
   (await guiasDelDia(fecha)).forEach(agrega);
-  (Array.isArray(body.guias) ? body.guias : []).forEach((x) => agrega(typeof x === "string" ? { guia: x } : { guia: x && x.guia }));
+  // Las que se piden a mano: si están en el registro (de otro día), con sus datos (paquetería, liga).
+  const aMano = (Array.isArray(body.guias) ? body.guias : []).map((x) => (typeof x === "string" ? x : x && x.guia)).filter(Boolean);
+  for (const x of aMano) agrega((await buscarGuia(x).catch(() => null)) || { guia: x });
   if (!lista.length) return json(404, { error: "No hay guías de ese día." });
   if (lista.length > MAX) lista.length = MAX;
 

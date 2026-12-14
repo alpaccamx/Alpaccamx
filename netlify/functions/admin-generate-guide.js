@@ -155,7 +155,7 @@ exports.handler = async (event) => {
     const guiaPendiente = /\s/.test(String(trackingNumber || "").trim());
 
     // Para "Envíos del día" (todas las etiquetas de hoy en un PDF). Si falla, la guía ya está hecha igual.
-    await logGuia({ guia: trackingNumber, provider, paqueteria: carrierLabel, labelUrl, kg: weightNum, quien: destination.name,
+    await logGuia({ guia: trackingNumber, provider, paqueteria: carrierLabel, labelUrl, skydropxId, kg: weightNum, quien: destination.name,
       ref: orderId ? `pedido ${orderId}` : envioId ? `envío ${envioId}` : `apartado ${apartadoIds[0] || ""}` }).catch((err) => console.error("guias-log:", err.message));
 
     // Reemplazar la guía de un envío (Mae canceló la anterior para hacerla

@@ -236,4 +236,22 @@ async function getOrderLabels(orderId) {
   return apiRequest(`/api/v1/orders/${orderId}/labels`, { method: "GET" });
 }
 
-module.exports = { quoteRates, createShipment, getShipment, getOrderLabels };
+/* Etiqueta de una guía cuando no se guardó el id del envío (guías viejas):
+   revisa los envíos recientes de la cuenta y busca el paquete con ese número. */
+async function labelPorGuia(tracking, { paginas = 6 } = {}) {
+  const t = String(tracking || "").trim();
+  if (!t) return null;
+  for (let page = 1; page <= paginas; page++) {
+    const resp = await apiRequest(`/api/v1/shipments?page=${page}`, { method: "GET" });
+    const data = (resp && resp.data) || [];
+    const pkgs = ((resp && resp.included) || []).filter((x) => x && x.attributes);
+    const pkg = pkgs.find((x) => String(x.attributes.tracking_number || "") === t);
+    if (pkg && pkg.attributes.label_url) return { labelUrl: pkg.attributes.label_url };
+    const env = (Array.isArray(data) ? data : []).find((x) => x && x.attributes && String(x.attributes.master_tracking_number || "") === t);
+    if (env && env.id) { const info = await getShipment(env.id); if (info.labelUrl) return info; }
+    if (!Array.isArray(data) || !data.length) break;
+  }
+  return null;
+}
+
+module.exports = { quoteRates, createShipment, getShipment, getOrderLabels, labelPorGuia };
