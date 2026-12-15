@@ -60,6 +60,11 @@ function publicOrder(o, imgs) {
     rest.stage = "pedido_abw";
   }
   PRIVATE_ORDER_FIELDS.forEach((k) => delete rest[k]);
+  // Guía guardada hasta que pague el envío que falta: todavía no la ve.
+  if (o.guiaRetenida) {
+    ["trackingNumber", "carrier", "shippedAt", "guiasExtra"].forEach((k) => delete rest[k]);
+    if (STAGE_ORDER.indexOf(rest.stage) >= 3) rest.stage = "llego";
+  }
   return {
     ...rest,
     items: (o.items || []).map(({ costoUSD, ...it }) => {

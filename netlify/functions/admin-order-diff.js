@@ -13,6 +13,8 @@
 const { getOrder, updateOrderFields } = require("./lib/blob-store.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const { avisarPedido, numeroPedido, fmtMXN } = require("./lib/order-notify.js");
+const { avisarPedidoEnviado, deudaDeCaja } = require("./lib/aviso-envio.js");
+const { listOrders } = require("./lib/blob-store.js");
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return { statusCode: 405, body: "Method Not Allowed" };
@@ -42,7 +44,19 @@ exports.handler = async (event) => {
         asunto: `Recibimos tu pago de ${fmtMXN(debe)} (pedido ${n}) ✅`,
         texto: `recibimos tu pago de ${fmtMXN(debe)} de la diferencia de tu pedido ${n}. ¡Ya quedó todo pagado! Te seguimos avisando cómo va`,
       });
-      return json(200, { orders: [saved] });
+      // Su caja ya tenía guía guardada esperando este pago: ahora sí se le manda.
+      let guiaEnviada = false;
+      if (saved && saved.guiaRetenida && saved.trackingNumber) {
+        const caja = saved.envioJunto
+          ? (await listOrders()).filter((o) => o.id === saved.id || (o.envioJunto === saved.envioJunto && o.guiaRetenida))
+          : [saved];
+        if (!(deudaDeCaja(caja.map((o) => (o.id === saved.id ? saved : o))).total > 0.5)) {
+          for (const o of caja) await updateOrderFields(o.id, { guiaRetenida: false });
+          await avisarPedidoEnviado(saved);
+          guiaEnviada = true;
+        }
+      }
+      return json(200, { orders: [saved], guiaEnviada });
     }
 
     // Mae ya le devolvió a la clienta lo que se le quitó al pedido (por

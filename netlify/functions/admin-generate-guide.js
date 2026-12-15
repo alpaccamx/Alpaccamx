@@ -27,6 +27,7 @@ const { getCustomerByPhone } = require("./lib/customer-store.js");
 const { cuentaDelPedido } = require("./lib/order-notify.js");
 const { sendEmail, orderShippedEmailHTML } = require("./lib/email.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
+const { avisarPedidoEnviado, deudaDeCaja, avisarCobroCaja } = require("./lib/aviso-envio.js");
 const { randomUUID } = require("crypto");
 const { getRecord, mutateRecord, saveRecord, nextFolio } = require("./lib/swm-store.js");
 const { avisar, cotizarEnvio, marcarOrdenesDeCaja, marcarParcialDeCaja, textoEnCamino } = require("./lib/swm-core.js");
@@ -323,15 +324,17 @@ exports.handler = async (event) => {
       const aps = apartadoIds.length ? await marcarApartadosEnviados(apartadoIds, carrierLabel, trackingNumber, false) : [];
       return jsonResponse(200, { order, whatsappSent: false, ligados, apartados: aps, guiaPendiente, skydropxId });
     }
-    const customer = await cuentaDelPedido(order);
-    if (customer?.email) {
-      await sendEmail({
-        to: customer.email,
-        subject: "Tu pedido de Alpacca ya va en camino 📦",
-        html: orderShippedEmailHTML(order),
-      });
+    // Falta pagar envío en la caja: le llega el aviso de pago y la guía se
+    // guarda hasta que Mae apruebe su pago (admin-order-diff.js se la manda).
+    const deuda = deudaDeCaja([order, ...ligados]);
+    if (deuda.total > 0.5) {
+      const caja = [order, ...ligados];
+      for (const o of caja) await updateOrderFields(o.id, { guiaRetenida: true });
+      await avisarCobroCaja(deuda).catch((err) => console.error("aviso de cobro de caja:", err));
+      const aps = apartadoIds.length ? await marcarApartadosEnviados(apartadoIds, carrierLabel, trackingNumber, false) : [];
+      return jsonResponse(200, { order: { ...order, guiaRetenida: true }, whatsappSent: false, ligados, apartados: aps, guiaRetenida: true, debe: deuda.total });
     }
-    const whatsappSent = await notifyCustomerOrderShipped(order);
+    const whatsappSent = await avisarPedidoEnviado(order);
     const aps = apartadoIds.length ? await marcarApartadosEnviados(apartadoIds, carrierLabel, trackingNumber) : [];
 
     return jsonResponse(200, { order, whatsappSent, ligados, apartados: aps });

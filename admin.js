@@ -1404,6 +1404,12 @@
         return;
       }
 
+      if (data.guiaRetenida) {
+        if (waWindow) waWindow.close();
+        await fetchOrders();
+        setStatus(`✅ Guía ${data.order.trackingNumber} generada. Falta pagar ${formatPrice(data.debe)} de envío: le llegó el aviso de pago y la guía le llega cuando apruebes su pago.`);
+        return;
+      }
       const trackingNumber = data.order.trackingNumber;
       const carrier = data.order.carrier;
       const waNumber = phoneDigits.length === 10 ? "521" + phoneDigits : phoneDigits;
@@ -1634,7 +1640,7 @@
     const btn = ok || no;
     if (!btn) return;
     let body;
-    if (ok) { if (!confirm("¿Ya te pagó la diferencia? Le llega el aviso de que quedó todo pagado.")) return; body = { orderId: ok.dataset.diffPagado, pagado: true }; }
+    if (ok) { if (!confirm("¿Ya te pagó la diferencia? Le llega el aviso de que quedó todo pagado (y su guía, si ya estaba hecha).")) return; body = { orderId: ok.dataset.diffPagado, pagado: true }; }
     else { const motivo = prompt("¿Por qué lo rechazas? (se lo mandamos a la clienta)", "No encontramos tu transferencia, revisa el comprobante."); if (motivo == null) return; body = { orderId: no.dataset.diffRechazar, rechazar: true, motivo }; }
     btn.disabled = true;
     try {
@@ -1642,7 +1648,7 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No se pudo guardar.");
       (data.orders || []).forEach((u) => { const i = allOrders.findIndex((x) => x.id === u.id); if (i >= 0) allOrders[i] = u; });
-      showToast(ok ? "✅ Diferencia marcada como pagada." : "Comprobante rechazado; ya le avisé.");
+      showToast(ok ? (data.guiaEnviada ? "✅ Diferencia pagada y ya le llegó su guía." : "✅ Diferencia marcada como pagada.") : "Comprobante rechazado; ya le avisé.");
       applyFilters();
       refrescarInicio();
     } catch (err) { alert(err.message); btn.disabled = false; }
@@ -6817,6 +6823,7 @@ ${itemLines}
       if (!res.ok) throw new Error(data.error || "No se pudo generar la guía.");
       if (data.error) alert(data.error);
       else if (data.guiaPendiente) alert("La guía sí se hizo, pero Skydropx todavía no da el número. En un minuto toca \"🔄 Buscar número de guía\" en su envío/pedido. Todavía no le avisé a la clienta.");
+      else if (kindKey !== "envioId" && data.guiaRetenida) showToast(`✅ Guía ${data.order.trackingNumber} generada. Falta pagar ${formatPrice(data.debe)} de envío: le llegó el aviso de pago y su guía le llega cuando apruebes el pago.`);
       else if (kindKey !== "envioId") showToast(`✅ Guía ${(data.order || data).trackingNumber} generada: todo marcado enviado`);
       else if (data.cajaExtra && data.aparte) showToast(`✅ Guía de la otra caja lista: ${data.guia}. Le llegó un cobro aparte de ${formatPrice(data.cobro)} (${(data.envioCobro && data.envioCobro.folio) || "envío nuevo"}); cuando lo pague, sale esta caja.`);
       else if (data.cajaExtra) showToast(`✅ Guía de la otra caja lista: ${data.guia}${data.cobro ? `. Se le sumó ${formatPrice(data.cobro)} a su cobro (total ${formatPrice(data.envio.cotizacion.total)})` : ""}.`);
