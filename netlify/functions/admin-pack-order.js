@@ -11,6 +11,7 @@
 //           al stock (no existen); con restarStock, además resta esas
 //           piezas de "Piezas Disponibles" (el stock decía que había más de
 //           las que de verdad hay).
+//        También en pedidos por confirmar con comprobante (antes de "Ya me pagó").
 //   POST { orderId, reembolsado: true } -> ya se hizo el reembolso
 //   POST { cotizarEnvio: { orderIds, kg, alto?, ancho?, largo? } }
 //        -> cuánto cobrarle de envío por la caja (tabla nacional − lo que
@@ -19,7 +20,7 @@
 //        -> suma ese cobro al primer pedido (le sale "Te falta pagar" en
 //           Mis pedidos) y le avisa. Monto 0 quita el cobro.
 
-const { getOrder, updateOrderFields } = require("./lib/blob-store.js");
+const { getOrder, updateOrderFields, reserveOrderStock } = require("./lib/blob-store.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const { avisarPedido, numeroPedido, fmtMXN, esc, conDetalle, WHATSAPP_MAE, avisarMae } = require("./lib/order-notify.js");
 const { applySheetStockDelta } = require("./lib/google-sheets.js");
@@ -63,7 +64,10 @@ exports.handler = async (event) => {
     }
 
     if (Array.isArray(b.faltantes)) {
-      if (order.status !== "paid") return json(400, { error: "Solo se puede en pedidos pagados." });
+      // También antes de confirmar el pago, si ya subió su comprobante (lo que
+      // pagó es el total que tenía el pedido).
+      const porConfirmar = order.status === "pending" && order.hasPaymentProof;
+      if (order.status !== "paid" && !porConfirmar) return json(400, { error: "Solo se puede en pedidos pagados o con comprobante." });
       const quitar = new Map();
       for (const f of b.faltantes) {
         const i = Number(f.i);
@@ -115,6 +119,9 @@ exports.handler = async (event) => {
         editedAt: at,
       });
 
+      // Por confirmar: lo apartado sigue a lo que quedó en el pedido.
+      if (porConfirmar) await reserveOrderStock(saved).catch((err) => console.error("admin-pack-order apartado:", err));
+
       // Restar del stock de la tienda lo que en realidad no hay (solo
       // productos de stock).
       let stockAjustado = false;
@@ -136,8 +143,8 @@ exports.handler = async (event) => {
       await avisarPedido(saved, {
         asunto: `Tu pedido ${n}: se nos agotó un producto y te lo reembolsamos`,
         titulo: "Se nos agotó un producto de tu pedido 🙏",
-        texto: [`al armar tu pedido ${n} nos dimos cuenta de que ya no teníamos: ${lista.join(", ")}. Perdón por el inconveniente`, `Te reembolsamos ${fmtMXN(reembolso)}`, comoReembolso, seguir].filter(Boolean).join(" · "),
-        intro: `<p style="font-size:15px;margin:0 0 12px;">Al armar tu pedido nos dimos cuenta de que ya no teníamos:</p>
+        texto: [`al ${porConfirmar ? "revisar" : "armar"} tu pedido ${n} nos dimos cuenta de que ya no teníamos: ${lista.join(", ")}. Perdón por el inconveniente`, `Te reembolsamos ${fmtMXN(reembolso)}`, comoReembolso, seguir].filter(Boolean).join(" · "),
+        intro: `<p style="font-size:15px;margin:0 0 12px;">Al ${porConfirmar ? "revisar" : "armar"} tu pedido nos dimos cuenta de que ya no teníamos:</p>
           <ul style="font-size:15px;margin:0 0 12px;padding-left:20px;">${lista.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
           <p style="font-size:15px;margin:0 0 12px;">Perdón por el inconveniente. <b>Te reembolsamos ${esc(fmtMXN(reembolso))}</b>.${seguir ? ` ${esc(seguir)}.` : ""}</p>`,
         html: tarjeta

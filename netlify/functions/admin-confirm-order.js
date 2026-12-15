@@ -40,7 +40,7 @@ exports.handler = async (event) => {
   }
 
   const { orderId, action } = body;
-  if (!orderId || !["confirm", "cancel", "cancel_paid"].includes(action)) {
+  if (!orderId || !["confirm", "cancel", "cancel_paid", "cancel_reembolso"].includes(action)) {
     return jsonResponse(400, { error: "Faltan orderId o action ('confirm'/'cancel')." });
   }
 
@@ -62,7 +62,8 @@ exports.handler = async (event) => {
       const { order, transitioned } = await transitionOrder(orderId, "paid", {
         paidAt: new Date().toISOString(),
         confirmedBy: "admin",
-        montoPagado: before ? Number(before.grandTotal) || 0 : undefined,
+        // Si antes de confirmar se quitó algo (se agotó), lo que pagó ya quedó apuntado.
+        montoPagado: before ? (before.montoPagado != null ? Number(before.montoPagado) : Number(before.grandTotal) || 0) : undefined,
       });
       if (!order) return jsonResponse(404, { error: "Pedido no encontrado." });
       if (transitioned) {
@@ -87,6 +88,26 @@ exports.handler = async (event) => {
         pasos.forEach((p, i) => { if (p.status === "rejected") console.error(`Confirmar ${orderId}: falló ${nombres[i]}:`, p.reason); });
       }
       console.log(`Confirmar ${orderId}: ${Date.now() - t0} ms`);
+      return jsonResponse(200, { order });
+    }
+
+    // Por confirmar, pero ya subió su comprobante (sí pagó) y Mae ya no tiene
+    // nada: se cancela todo y se le avisa que se le reembolsa lo que pagó.
+    if (action === "cancel_reembolso") {
+      const antes = await getOrder(orderId);
+      if (!antes) return jsonResponse(404, { error: "Pedido no encontrado." });
+      if (antes.status !== "pending") return jsonResponse(409, { error: "Ese pedido ya no está por confirmar." });
+      const pagado = antes.montoPagado != null ? Number(antes.montoPagado) : Number(antes.grandTotal) || 0;
+      const at = new Date().toISOString();
+      const { order, transitioned } = await transitionOrderFrom(orderId, "pending", "cancelled", {
+        cancelledAt: at,
+        cancelledAfterPayment: true,
+        montoPagado: pagado,
+        reembolso: { monto: Math.round((pagado - ((antes.reembolso && antes.reembolso.status === "hecho" && Number(antes.reembolso.monto)) || 0)) * 100) / 100, status: "pendiente", at },
+      });
+      if (!order || !transitioned) return jsonResponse(409, { error: "Ese pedido ya no está por confirmar." });
+      await releaseOrderStock(orderId).catch((err) => console.error("No se pudieron liberar las piezas:", err));
+      await avisarPedido(order, avisoCancelacionPagada({ ...order, items: await conDetalle(order.items) }));
       return jsonResponse(200, { order });
     }
 

@@ -751,6 +751,12 @@
     ordersEl.querySelectorAll("[data-cancel]").forEach((btn) => {
       btn.addEventListener("click", () => confirmOrCancel(btn.dataset.cancel, "cancel"));
     });
+    ordersEl.querySelectorAll("[data-cancel-reembolso]").forEach((btn) => {
+      btn.addEventListener("click", () => confirmOrCancel(btn.dataset.cancelReembolso, "cancel_reembolso"));
+    });
+    ordersEl.querySelectorAll("[data-quitar-item]").forEach((btn) => {
+      btn.addEventListener("click", () => quitarItemPorConfirmar(btn));
+    });
     ordersEl.querySelectorAll("[data-mp-check]").forEach((btn) => {
       btn.addEventListener("click", () => revisarMercadoPago(btn.dataset.mpCheck, btn));
     });
@@ -1515,8 +1521,9 @@
 
   function itemsListHTML(o) {
     const term = currentSearchTerm;
+    const quitable = o.status === "pending" && o.hasPaymentProof && (o.items || []).length > 1;
     return (o.items || [])
-      .map((it) => {
+      .map((it, idx) => {
         const marca = itemMarca(it);
         const precio = itemPrecioTransferencia(it);
         const isMatch = Boolean(term) && (
@@ -1524,7 +1531,7 @@
           (it.nombre && it.nombre.toLowerCase().includes(term))
         );
         const marcaHTML = marca ? `<strong>${highlightMatch(marca, term)}</strong> — ` : "";
-        return `<li${isMatch ? ' class="item-hit"' : ""}>${marcaHTML}${highlightMatch(it.nombre, term)} x${it.qty}${it.enStock ? " · en stock" : ""}${it.preorden ? ` · ⏳ preorden (${escapeHtml(String(it.preordenDias || "21").replace("-", " a "))} días)` : ""} <span class="unit-price">(${formatPrice(precio)} c/u)</span> — ${formatPrice(precio * it.qty)}</li>`;
+        return `<li${isMatch ? ' class="item-hit"' : ""}>${marcaHTML}${highlightMatch(it.nombre, term)} x${it.qty}${it.enStock ? " · en stock" : ""}${it.preorden ? ` · ⏳ preorden (${escapeHtml(String(it.preordenDias || "21").replace("-", " a "))} días)` : ""} <span class="unit-price">(${formatPrice(precio)} c/u)</span> — ${formatPrice(precio * it.qty)}${quitable ? ` <button type="button" class="btn-secondary" data-quitar-item="${o.id}" data-quitar-i="${idx}" style="padding:2px 10px;font-size:13px;margin-left:6px;" title="Ya no lo tienes: se quita del pedido y le avisamos que se le reembolsa">✕ Cancelar (reembolso)</button>` : ""}</li>`;
       })
       .join("");
   }
@@ -2238,7 +2245,10 @@ ${itemLines}
           <div class="actions primary-actions">
             <button class="btn-primary" data-confirm="${o.id}" title="Esto resta las piezas vendidas del stock automáticamente">✅ Ya me pagó</button>
             <button class="btn-danger" data-cancel="${o.id}">✕ No pagó / Cancelar</button>
+            ${o.hasPaymentProof && o.source !== "mercadopago" ? `<button class="btn-danger" data-cancel-reembolso="${o.id}" title="Sí pagó, pero ya no tienes nada: se cancela todo y le avisamos de su reembolso">✕ Cancelar todo (sí pagó · reembolso)</button>` : ""}
           </div>
+          ${o.hasPaymentProof && o.source !== "mercadopago" && (o.items || []).length > 1 ? `<div class="meta" style="margin-top:4px;">¿Se agotó algo? Toca “✕ Cancelar (reembolso)” junto al producto antes de confirmar: se quita del pedido y le avisamos de su reembolso.</div>` : ""}
+          ${reembolsoHTML(o)}
           ${o.source === "mercadopago" ? `<div class="meta" style="margin-top:6px;">💳 Eligió pagar con tarjeta: este pedido se confirma solo cuando Mercado Pago aprueba el pago. Si sigue aquí, puede que no haya terminado de pagar o que le rechazaran la tarjeta.</div>
           <div class="actions"><button class="btn-secondary" data-mp-check="${o.id}">🔎 Revisar en Mercado Pago</button></div><div class="meta" data-mp-result="${o.id}"></div>` : ""}
           ${editBlockHTML(o)}
@@ -3731,11 +3741,47 @@ ${itemLines}
     return `<div style="background:#fff3cd;border:1px solid #f0c36d;color:#6b4a00;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px;">⚠️ <b>Zona extendida:</b> este código postal le cuesta más a ${escapeHtml(quien)}${ext.some((r) => r.zonaExtendidaCargo) ? " (el cargo extra sale junto a cada opción)" : ""}. ${normales.length ? `Sin cargo extra: ${escapeHtml([...new Set(normales.map((r) => r.carrier || r.label))].join(", "))}.` : "Todas las paqueterías lo marcan como zona extendida."} El envío también puede tardar más.</div>`;
   }
 
+  /* Pedido por confirmar con comprobante: se agotó un producto. Se quita del
+     pedido, se apunta el reembolso y le avisamos (admin-pack-order.js). */
+  async function quitarItemPorConfirmar(btn) {
+    const o = allOrders.find((x) => x.id === btn.dataset.quitarItem);
+    const i = Number(btn.dataset.quitarI);
+    const it = o && (o.items || [])[i];
+    if (!it) return;
+    let qty = it.qty;
+    if (it.qty > 1) {
+      const r = prompt(`¿Cuántas piezas de "${it.nombre}" cancelas? (pidió ${it.qty})`, String(it.qty));
+      if (r == null) return;
+      qty = Math.min(it.qty, Math.max(0, Math.floor(Number(r) || 0)));
+      if (!qty) return;
+    }
+    const monto = itemPrecioTransferencia(it) * qty;
+    if (!confirm(`¿Cancelar ${qty} × ${it.nombre}?\n\nSe quita del pedido y le avisamos por correo y WhatsApp que se agotó y que le reembolsas ${formatPrice(monto)}. El reembolso lo haces tú.`)) return;
+    const restarStock = it.enStock && it.sku ? confirm(`¿También lo quito del stock de la página? (Acéptalo si ya no lo tienes físicamente.)`) : false;
+    btn.disabled = true;
+    try {
+      const res = await fetch("/.netlify/functions/admin-pack-order", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+        body: JSON.stringify({ orderId: o.id, faltantes: [{ i, qty }], restarStock }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "No se pudo cancelar el producto.");
+      showToast(`✅ Cancelado y avisado. Reembolso pendiente: ${formatPrice(data.reembolso)}. Ya puedes confirmar el resto con “Ya me pagó”.`);
+      await fetchOrders();
+    } catch (err) { alert(err.message); btn.disabled = false; }
+  }
+
   async function confirmOrCancel(orderId, action, forzar = false) {
     if (action === "cancel") {
       const o = allOrders.find((x) => x.id === orderId);
       const who = o && o.customer && o.customer.name ? ` de ${o.customer.name}` : "";
       if (!window.confirm(`¿Cancelar el pedido${who}? Se marcará como NO pagado.`)) return;
+    }
+    if (action === "cancel_reembolso") {
+      const o = allOrders.find((x) => x.id === orderId);
+      const who = o && o.customer && o.customer.name ? ` de ${o.customer.name}` : "";
+      const pagado = o ? (o.montoPagado != null ? o.montoPagado : o.grandTotal) : 0;
+      if (!window.confirm(`¿Cancelar TODO el pedido${who}? Ya subió su comprobante de ${formatPrice(pagado)}: le avisamos por correo y WhatsApp que se cancela y que te escriba para su reembolso. Las piezas apartadas se liberan. El reembolso lo haces tú.`)) return;
     }
     if (action === "cancel_paid") {
       const o = allOrders.find((x) => x.id === orderId);
@@ -4038,7 +4084,7 @@ ${itemLines}
     const base = waLinkFromPhone(o.customer && o.customer.phone, o.customer && o.customer.phoneCountry);
     return `<div style="background:#fff3f3;border:1px solid #f3c9c9;border-radius:12px;padding:10px 12px;margin:10px 0;">
       <div style="font-weight:700;font-size:14px;">💸 Reembolso pendiente: ${formatPrice(r.monto)}</div>
-      <div class="meta">Faltó al armar: ${escapeHtml(falt.join(", "))}. ${o.source === "mercadopago" ? `Pagó con tarjeta: en Mercado Pago entra a Actividad, abre el pago${o.paymentId ? ` #${escapeHtml(String(o.paymentId))}` : ""}, toca "Devolver dinero" y haz una devolución parcial de ${formatPrice(r.monto)}.` : "Pagó por transferencia: pídele su CLABE y transfiérele."}</div>
+      <div class="meta">${o.status === "cancelled" ? "Se canceló todo el pedido." : `${o.status === "pending" ? "Se agotó" : "Faltó al armar"}: ${escapeHtml(falt.join(", "))}.`} ${o.source === "mercadopago" ? `Pagó con tarjeta: en Mercado Pago entra a Actividad, abre el pago${o.paymentId ? ` #${escapeHtml(String(o.paymentId))}` : ""}, toca "Devolver dinero" y haz una devolución parcial de ${formatPrice(r.monto)}.` : "Pagó por transferencia: pídele su CLABE y transfiérele."}</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         ${base ? `<a class="btn-secondary" style="text-decoration:none;" target="_blank" rel="noopener" href="${escapeHtml(`${base}?text=${encodeURIComponent(packWaText(o, falt, r.monto))}`)}">💬 Escribirle por WhatsApp</a>` : ""}
         <button type="button" class="btn-secondary" data-reembolsado="${o.id}">✅ Ya le reembolsé</button>
