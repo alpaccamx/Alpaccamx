@@ -7,6 +7,7 @@
 // Requiere el header "x-admin-key".
 // Body: { origen: {nombre, telefono, calle, numero, colonia, cp, referencias?},
 //         destino: {igual}, cajas: [{largo, ancho, alto, peso}],
+//         (origen o destino pueden ser "mae" = la dirección de Mae)
 //         courier, service, nota? }
 
 const { getStore } = require("@netlify/blobs");
@@ -34,6 +35,17 @@ function persona(p, correo) {
   };
 }
 
+function maePersona(o) {
+  return {
+    ...o,
+    company: t(o.company || o.name, 35),
+    name: t(o.name, 35),
+    phone: dig(o.phone).slice(-10),
+    zipCode: dig(o.zipCode).slice(0, 5),
+    references: t(o.references, 25) || "Sin referencias",
+  };
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return json(405, { error: "Method Not Allowed" });
   const auth = checkAdminKey(event);
@@ -49,8 +61,13 @@ exports.handler = async (event) => {
 
   let correo = "";
   try { correo = enviosPerros.defaultOrigin().email || ""; } catch (err) { /* sin correo */ }
-  const origin = persona(body.origen, correo);
-  const destination = persona(body.destino);
+  // origen o destino = "mae": la dirección de Mae (ej. guía de retorno de una clienta).
+  let mae = null;
+  if (body.origen === "mae" || body.destino === "mae") {
+    try { mae = maePersona(enviosPerros.defaultOrigin()); } catch (err) { return json(500, { error: err.message }); }
+  }
+  const origin = body.origen === "mae" ? mae : persona(body.origen, correo);
+  const destination = body.destino === "mae" ? mae : persona(body.destino);
   for (const [k, p] of [["remitente", origin], ["destinatario", destination]]) {
     if (!p.name || !p.street || !p.neighborhood || p.zipCode.length !== 5) return json(400, { error: `Faltan datos del ${k}.` });
     if (p.phone.length !== 10) return json(400, { error: `Falta el teléfono (10 dígitos) del ${k}.` });
