@@ -10,6 +10,7 @@
 //     items: [{ sku, nombre, marca, qty, precio, enStock }],
 //     shippingMXN, grandTotal,
 //     avisar?   // false = guarda sin avisarle a la clienta (Mae le escribe ella)
+//     montoPagado? // lo que de verdad pagó (corrige el registro; solo pedidos pagados)
 //   }
 //
 // "items[].precio" aquí SIEMPRE es el precio de TRANSFERENCIA (el mismo
@@ -131,6 +132,8 @@ exports.handler = async (event) => {
       editedAt: new Date().toISOString(),
       // Lo que pagó queda fijo (para saber si hay que reembolsar o cobrar).
       ...(order.status === "paid" && order.montoPagado == null ? { montoPagado: Number(order.grandTotal) || 0 } : {}),
+      // Mae corrige lo que de verdad pagó (ej. el comprobante no traía el envío).
+      ...(order.status === "paid" && body.montoPagado != null && Number(body.montoPagado) >= 0 ? { montoPagado: Number(body.montoPagado) } : {}),
     });
     if (!updated) return jsonResponse(404, { error: "Pedido no encontrado." });
     // Pedido por transferencia aún sin confirmar: lo apartado sigue a los productos nuevos.
