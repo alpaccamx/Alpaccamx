@@ -12,6 +12,9 @@
 //           piezas de "Piezas Disponibles" (el stock decía que había más de
 //           las que de verdad hay).
 //        También en pedidos por confirmar con comprobante (antes de "Ya me pagó").
+//   POST { orderId, deshacerFaltantes: true, regresarStock? } -> se equivocó: lo
+//        último que marcó como faltante regresa al pedido, sin aviso.
+//   (faltantes acepta avisar: false para no avisarle a la clienta)
 //   POST { orderId, reembolsado: true } -> ya se hizo el reembolso
 //   POST { cotizarEnvio: { orderIds, kg, alto?, ancho?, largo? } }
 //        -> cuánto cobrarle de envío por la caja (tabla nacional − lo que
@@ -133,6 +136,8 @@ exports.handler = async (event) => {
         }
       }
 
+      if (b.avisar === false) return json(200, { orders: [saved], reembolso, stockAjustado });
+
       // Aviso a la clienta.
       const n = numeroPedido(order);
       const conNombre = await conDetalle(faltan).catch(() => faltan);
@@ -161,6 +166,47 @@ exports.handler = async (event) => {
         : `reembolso pendiente de ${fmtMXN(reembolso)} a ${quien} (pedido ${n}). Pagó por transferencia: te va a escribir con su cuenta. Luego toca "Ya le reembolsé" en el admin`);
 
       return json(200, { orders: [saved], reembolso, lista, stockAjustado });
+    }
+
+    // Mae se equivocó al marcar lo que faltó: las piezas del último grupo que
+    // marcó regresan al pedido (y su reembolso se quita). Sin aviso a la
+    // clienta. Con regresarStock, también regresan al stock de la tienda
+    // (si al marcarlas se restaron).
+    if (b.deshacerFaltantes) {
+      const falt = order.faltantes || [];
+      if (!falt.length) return json(400, { error: "Este pedido no tiene productos marcados como faltantes." });
+      const ultimo = falt.reduce((m, f) => (String(f.at || "") > m ? String(f.at || "") : m), "");
+      const regresan = falt.filter((f) => String(f.at || "") === ultimo);
+      const quedan = falt.filter((f) => String(f.at || "") !== ultimo);
+      const nuevos = items.map((it) => ({ ...it }));
+      let monto = 0;
+      for (const f of regresan) {
+        monto += (Number(f.precio) || 0) * (Number(f.qty) || 0);
+        const ya = nuevos.find((it) => f.sku && it.sku === f.sku && Number(it.precio) === Number(f.precio));
+        if (ya) ya.qty = (Number(ya.qty) || 0) + (Number(f.qty) || 0);
+        else nuevos.push({ sku: f.sku || "", nombre: f.nombre, marca: f.marca || "", qty: f.qty, precio: f.precio, precioBase: f.precio, enStock: !!f.sku && /^STOCK-/i.test(f.sku) });
+      }
+      monto = r2(monto);
+      const r = order.reembolso || null;
+      const at = new Date().toISOString();
+      const resto = r ? r2((Number(r.monto) || 0) - monto) : 0;
+      const saved = await updateOrderFields(order.id, {
+        items: nuevos,
+        subtotal: r2((Number(order.subtotal) || 0) + monto),
+        ...(order.subtotalBase != null ? { subtotalBase: r2(Number(order.subtotalBase) + monto) } : {}),
+        grandTotal: r2((Number(order.grandTotal) || 0) + monto),
+        faltantes: quedan,
+        reembolso: r && r.status === "pendiente" && resto > 0.5 ? { ...r, monto: resto } : (r && r.status === "pendiente" ? null : r),
+        editedAt: at,
+      });
+      if (order.status === "pending") await reserveOrderStock(saved).catch((err) => console.error("admin-pack-order apartado:", err));
+      let stockRegresado = false;
+      if (b.regresarStock) {
+        const delta = {};
+        regresan.filter((f) => f.sku).forEach((f) => { delta[f.sku] = (delta[f.sku] || 0) - (Number(f.qty) || 0); });
+        if (Object.keys(delta).length) stockRegresado = await applySheetStockDelta(delta).then(() => true).catch((err) => { console.error("admin-pack-order deshacer stock:", err); return false; });
+      }
+      return json(200, { orders: [saved], regresaron: regresan, monto, stockRegresado });
     }
 
     if (b.reembolsado) {
