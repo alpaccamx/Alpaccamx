@@ -4088,6 +4088,7 @@ ${itemLines}
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         ${base ? `<a class="btn-secondary" style="text-decoration:none;" target="_blank" rel="noopener" href="${escapeHtml(`${base}?text=${encodeURIComponent(packWaText(o, falt, r.monto))}`)}">💬 Escribirle por WhatsApp</a>` : ""}
         <button type="button" class="btn-secondary" data-reembolsado="${o.id}">✅ Ya le reembolsé</button>
+        ${(o.faltantes || []).length && o.status !== "cancelled" ? `<button type="button" class="btn-secondary" data-deshacer-faltantes="${o.id}" title="Lo último que marcaste como faltante regresa al pedido (sin avisarle)">↩️ Me equivoqué, deshacer</button>` : ""}
       </div>
     </div>`;
   }
@@ -4768,6 +4769,28 @@ ${itemLines}
     const t = e.target;
     const open = t.closest("[data-armar]");
     if (open) { packOpen(open.dataset.armar); return; }
+    const desh = t.closest("[data-deshacer-faltantes]");
+    if (desh) {
+      const o = allOrders.find((x) => x.id === desh.dataset.deshacerFaltantes);
+      const falt = (o && o.faltantes) || [];
+      const ultimo = falt.reduce((m, f) => (String(f.at || "") > m ? String(f.at || "") : m), "");
+      const lista = falt.filter((f) => String(f.at || "") === ultimo).map((f) => `• ${f.nombre}${f.qty > 1 ? ` ×${f.qty}` : ""}`).join("\n");
+      if (!confirm(`¿Regresar al pedido lo último que marcaste como faltante?\n\n${lista}\n\nSe quita ese reembolso. A la clienta no le llega aviso (escríbele tú).`)) return;
+      const regresarStock = confirm("¿Al marcarlos también los restaste del stock de la tienda? Si sí, toca Aceptar y los regreso al stock.");
+      desh.disabled = true;
+      try {
+        const res = await fetch("/.netlify/functions/admin-pack-order", {
+          method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ orderId: o.id, deshacerFaltantes: true, regresarStock }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "No se pudo deshacer.");
+        (data.orders || []).forEach((u) => { const k = allOrders.findIndex((x) => x.id === u.id); if (k >= 0) allOrders[k] = u; });
+        showToast(`↩️ Listo: regresaron ${data.regresaron.length} producto(s) al pedido${data.stockRegresado ? " y al stock" : ""}.`);
+        applyFilters();
+        renderHome();
+      } catch (err) { alert(err.message); desh.disabled = false; }
+      return;
+    }
     const reemb = t.closest("[data-reembolsado]");
     if (reemb) {
       if (!confirm("¿Ya le hiciste su reembolso?")) return;
