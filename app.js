@@ -2266,6 +2266,7 @@ function getMenuItems() {
     ["direccion", "Cómo usar tu dirección americana"],
     ["compra", "Que Mae compre por mí"],
     ["envivo", "Compras en vivo en tiendas de EE.UU."],
+    ["stock", "Cómo pedir lo que ya está en México (stock)"],
   ] });
 
   return items;
@@ -3713,6 +3714,7 @@ const HOWTO_VIDEOS = {
   direccion: { src: "./assets/video/direccion-americana.mp4", poster: "./assets/video/direccion-americana.webp", label: "Video: cómo usar tu dirección americana" },
   compra: { src: "./assets/video/compra-por-mi.mp4", poster: "./assets/video/compra-por-mi.webp", label: "Video: que Mae compre por ti" },
   envivo: { src: "./assets/video/compras-en-vivo.mp4", poster: "./assets/video/compras-en-vivo.webp", label: "Video: compras en vivo en tiendas de EE.UU." },
+  stock: { src: "./assets/video/como-comprar-stock.mp4", poster: "./assets/video/como-comprar-stock.webp", label: "Video: cómo pedir lo que ya está en México" },
 };
 function openHowToVideo(kind = "corea") {
   const v = HOWTO_VIDEOS[kind] || HOWTO_VIDEOS.corea;
@@ -3738,6 +3740,8 @@ function openHowToVideo(kind = "corea") {
     const ver = new URLSearchParams(location.search).get("ver");
     if (ver === "como-comprar") {
       try { history.replaceState(history.state, "", location.pathname); } catch (err) { /* nada */ }
+    } else if (ver === "como-comprar-stock") {
+      try { history.replaceState(history.state, "", `${location.pathname}?ver=stock`); } catch (err) { /* nada */ }
     } else if (ver === "personal-shopper-en-usa") {
       try { history.replaceState(history.state, "", `${location.pathname}?ver=personal-shopper&tipo=en-tienda`); } catch (err) { /* nada */ }
     }
@@ -4911,6 +4915,7 @@ function setRouteMeta(r) {
   else if (r.ver === "shopwithmae" || r.ver === "direccion-americana") { title = "Dirección americana para comprar en EE.UU. y recibir en México · Alpacca"; canonical += "?ver=direccion-americana"; }
   else if (r.ver === "tipo-de-piel") { title = "Test de tipo de piel: arma tu rutina coreana — Alpacca"; canonical += "?ver=tipo-de-piel"; }
   else if (r.ver === "como-comprar") { title = "Cómo comprar en Alpacca (video de 1 minuto)"; canonical += "?ver=como-comprar"; }
+  else if (r.ver === "como-comprar-stock") { title = "Cómo pedir lo que ya está en México: Stock en México (video de 1 minuto) · Alpacca"; canonical += "?ver=como-comprar-stock"; }
   else if (r.ver === "personal-shopper") { title = r.tipo === "en-tienda" ? "Personal shopper: compras en vivo en tiendas de EE.UU. · Alpacca" : r.tipo === "en-linea" ? "Personal shopper: yo compro en línea por ti en EE.UU. · Alpacca" : "Personal shopper en EE.UU. · Alpacca"; canonical += "?ver=personal-shopper"; }
   else if (r.ver === "cotizador") { title = "Cotizador: cuánto te sale en pesos tu compra en EE.UU. · Alpacca"; canonical += "?ver=cotizador"; }
   else if (r.ver === "kits") { title = r.tipo === "maquillaje" ? "Kits de maquillaje coreano para emprender · Alpacca" : "Kits de skincare coreano para emprender · Alpacca"; canonical += "?ver=kits"; }
@@ -4953,6 +4958,7 @@ function openRouteView(params, restore) {
   else if (ver === "favoritos") openWishlistSection();
   else if (ver === "tipo-de-piel") openSkinQuiz({ restore });
   else if (ver === "como-comprar") { showHomeView("home", { ver }); openHowToVideo(); }
+  else if (ver === "como-comprar-stock") { openStockSection({ restore }); openHowToVideo("stock"); }
   else if (ver === "personal-shopper-en-usa" && typeof openPsSection === "function") { openPsSection("tienda", { restore }); openHowToVideo("envivo"); }
   else if (ver === "cotizador" && typeof openPsCalc === "function") openPsCalc({ restore });
   else if (ver === "personal-shopper" && typeof openPsSection === "function") openPsSection({ "en-linea": "linea", "en-tienda": "tienda" }[params.get("tipo")] || "", { restore });
