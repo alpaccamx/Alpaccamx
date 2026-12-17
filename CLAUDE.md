@@ -13,3 +13,12 @@
 - Precios en números enteros, redondeados hacia arriba.
 - Precio con tarjeta = precio × 1.06, redondeado hacia arriba.
 - No inventar promociones.
+
+## Mensajes para clientas (WhatsApp)
+- **Nunca uses la palabra "late"** (ni "te late", ni "si te late"). Di "si estás de acuerdo", "si te interesa", etc.
+- No digas "brumas": di "mist".
+- No empieces con "Hola" si ya hay una conversación en curso.
+- No pongas fechas en los mensajes a clientas. En entregas di que es aproximada.
+- En mensajes para el grupo no pongas datos personales (nombre de la clienta ni número de pedido).
+- No digas "tienes razón" si Mae todavía no ha hablado con la clienta.
+- Antes de dar un mensaje o link, revisa que no tenga ninguna de estas palabras.
