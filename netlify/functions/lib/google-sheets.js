@@ -65,6 +65,9 @@ const PESO_ALIASES = ["peso", "peso (kg)", "peso kg", "weight", "pesokg"];
 // la primera vez que se guarda una (ver ensureStockColumn).
 const IMAGEN_GENERAL_ALIASES = ["imagen general", "foto general"];
 const IMAGEN_GENERAL_HEADER = "Imagen general (opcional, URL)";
+// Fotos extra de la tarjeta (ej. la foto real con la talla): URLs separadas por "|".
+const IMAGENES_EXTRA_ALIASES = ["fotos extra", "imagenes extra", "imágenes extra"];
+const IMAGENES_EXTRA_HEADER = "Fotos extra (URLs separadas por |)";
 // Precio de antes (tachado en la tienda, junto al precio rebajado).
 const PRECIO_ANTES_ALIASES = ["precio antes", "precio anterior", "precio antes mxn"];
 const PRECIO_ANTES_HEADER = "Precio antes (opcional, tachado)";
@@ -278,6 +281,7 @@ async function appendStockProduct(fields) {
     return { ok: false, error: "No se pudo conectar con tu Google Sheet (revisa la configuración de Google Sheets)." };
   }
   if (fields.imagenGeneral) await ensureStockColumn(sheet, IMAGEN_GENERAL_ALIASES, IMAGEN_GENERAL_HEADER);
+  if (fields.imagenesExtra) await ensureStockColumn(sheet, IMAGENES_EXTRA_ALIASES, IMAGENES_EXTRA_HEADER);
   const { spreadsheetId, tab, token, headers, rows } = sheet;
 
   const iSku = findColumnIndex(headers, SKU_ALIASES);
@@ -308,6 +312,7 @@ async function appendStockProduct(fields) {
     [findColumnIndex(headers, CATEGORIA_ALIASES)]: fields.categoria || "",
     [findColumnIndex(headers, PESO_ALIASES)]: fields.peso || "",
     [findColumnIndex(headers, IMAGEN_GENERAL_ALIASES)]: fields.imagenGeneral || "",
+    [findColumnIndex(headers, IMAGENES_EXTRA_ALIASES)]: fields.imagenesExtra || "",
   };
   delete columnValues["-1"]; // columnas que no existen en esta pestaña -- se ignoran
 
@@ -408,6 +413,7 @@ async function listStockProducts() {
   const iCategoria = findColumnIndex(headers, CATEGORIA_ALIASES);
   const iPeso = findColumnIndex(headers, PESO_ALIASES);
   const iImagenGeneral = findColumnIndex(headers, IMAGEN_GENERAL_ALIASES);
+  const iImagenesExtra = findColumnIndex(headers, IMAGENES_EXTRA_ALIASES);
 
   const get = (row, i) => (i >= 0 && row[i] != null ? String(row[i]).trim() : "");
   const products = [];
@@ -427,6 +433,7 @@ async function listStockProducts() {
       imagen: get(row, iImagen),
       descripcion: get(row, iDescripcion),
       imagenGeneral: get(row, iImagenGeneral),
+      imagenesExtra: get(row, iImagenesExtra),
     });
   });
   return { ok: true, products };
@@ -442,6 +449,7 @@ async function updateStockProductFields(sku, fields) {
   const sheet = await readStockTab();
   if (!sheet) return { ok: false, error: "No se pudo conectar con tu Google Sheet (revisa la configuración de Google Sheets)." };
   if (fields.imagenGeneral) await ensureStockColumn(sheet, IMAGEN_GENERAL_ALIASES, IMAGEN_GENERAL_HEADER);
+  if (fields.imagenesExtra) await ensureStockColumn(sheet, IMAGENES_EXTRA_ALIASES, IMAGENES_EXTRA_HEADER);
   if (fields.precioAntes != null) await ensureStockColumn(sheet, PRECIO_ANTES_ALIASES, PRECIO_ANTES_HEADER);
   const { spreadsheetId, tab, token, headers, rows } = sheet;
 
@@ -462,6 +470,7 @@ async function updateStockProductFields(sku, fields) {
     categoria: findColumnIndex(headers, CATEGORIA_ALIASES),
     peso: findColumnIndex(headers, PESO_ALIASES),
     imagenGeneral: findColumnIndex(headers, IMAGEN_GENERAL_ALIASES),
+    imagenesExtra: findColumnIndex(headers, IMAGENES_EXTRA_ALIASES),
     precioAntes: findColumnIndex(headers, PRECIO_ANTES_ALIASES),
   };
 

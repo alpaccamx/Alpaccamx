@@ -65,6 +65,7 @@ exports.handler = async (event) => {
     peso: body.peso ? Number(body.peso) : "",
     imagen: String(body.imagen || "").trim(),
     imagenGeneral: String(body.imagenGeneral || "").trim(),
+    imagenesExtra: String(body.imagenesExtra || "").trim(),
   };
 
   const result = await appendStockProduct(fields);
