@@ -6787,7 +6787,22 @@ ${itemLines}
         if (!rates.length) { ratesEl.textContent = ""; errEl.textContent = "No hay una paquetería que sirva para todas las cajas."; return; }
         const tablas = porCaja.map((d) => (d.tabla != null ? Number(d.tabla) : null));
         const data = { rates, tabla: tablas.every((x) => x != null) ? tablas.reduce((a, b) => a + b, 0) : null };
-        swmGuiaState[id] = { rates, selected: null, tabla: data.tabla, pesos, cotizables };
+        // Pedidos de la tienda: la misma tabla del checklist ("Cobro de envío de la caja"),
+        // para no trabajar en dos lugares: tabla − lo que ya pagó (+ consolidación).
+        let cot = null;
+        const ordenIds = kindKey === "orderId" && !(card.dataset.apartadoIds || "") ? (card.dataset.orderIds || "").split(",").filter(Boolean) : [];
+        if (ordenIds.length) {
+          try {
+            const rc = await fetch("/.netlify/functions/admin-pack-order", {
+              method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+              body: JSON.stringify({ cotizarEnvio: { orderIds: ordenIds, apartados: 0, kg: weight, alto: dd ? dd.alto : 0, ancho: dd ? dd.ancho : 0, largo: dd ? dd.largo : 0 } }),
+            });
+            const dc = await rc.json().catch(() => ({}));
+            if (rc.ok && dc && dc.costo != null) cot = dc;
+          } catch (err) { /* sin cobro automático: queda como antes */ }
+        }
+        if (cot) data.tabla = (Number(cot.costo) || 0) + (Number(cot.consolidacion) || 0);
+        swmGuiaState[id] = { rates, selected: null, tabla: data.tabla, pesos, cotizables, cot, ordenIds };
         const kgTxt = (k) => (cotizables[k] > pesos[k] ? `${cotizables[k]} kg volumétricos, en báscula ${pesos[k]} kg,` : `${pesos[k]} kg`);
         const nota = card.querySelector("[data-guia-tabla]");
         if (kindKey !== "envioId") {
@@ -6884,9 +6899,22 @@ ${itemLines}
       return;
     }
     try {
+      // Caja de pedidos con cobro pendiente: se pone el cobro (sin avisar; el aviso de pago
+      // lo manda la guía) y la guía se queda guardada hasta que Mae apruebe el pago.
+      if (kindKey === "orderId" && st.cot && (st.ordenIds || []).length) {
+        const monto = Math.ceil(Math.max(0, Number(g("cobrar")) || 0));
+        const dc = st.cot;
+        const rc = await fetch("/.netlify/functions/admin-pack-order", {
+          method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+          body: JSON.stringify({ cobrarEnvio: { orderIds: st.ordenIds, monto, kg: weight, alto: (cajaDimsDe(card) || {}).alto || 0, ancho: (cajaDimsDe(card) || {}).ancho || 0, largo: (cajaDimsDe(card) || {}).largo || 0, desglose: dc, avisar: false } }),
+        });
+        const dj = await rc.json().catch(() => ({}));
+        if (!rc.ok && !/ya está puesto/i.test(dj.error || "")) throw new Error(dj.error || "No se pudo poner el cobro de envío.");
+        (dj.orders || []).forEach((u) => { const k = allOrders.findIndex((x) => x.id === u.id); if (k >= 0) allOrders[k] = u; });
+      }
       const res = await fetch("/.netlify/functions/admin-generate-guide", {
         method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-        body: JSON.stringify({ [kindKey]: id, cajaExtra: kindKey === "envioId" && !!t.closest("[data-caja-extra]"), faltanPiezas: faltanPzs > 0, apartadoIds: kindKey === "envioId" ? [] : (card.dataset.apartadoIds || "").split(",").filter(Boolean), weight, kgTotal: weight, dims: cajaDimsDe(card), total: r.total, cobrarEnvio: g("cobrar") !== "" ? Number(g("cobrar")) : null, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: r.provider, courier: r.carrier, service: r.service, quotationId: r.quotationId, rateId: r.rateId, carrierSlug: r.carrierSlug, serviceCode: r.serviceCode, destination }),
+        body: JSON.stringify({ [kindKey]: id, cajaExtra: kindKey === "envioId" && !!t.closest("[data-caja-extra]"), faltanPiezas: faltanPzs > 0, apartadoIds: kindKey === "envioId" ? [] : (card.dataset.apartadoIds || "").split(",").filter(Boolean), weight, kgTotal: weight, dims: cajaDimsDe(card), total: r.total, cobrarEnvio: kindKey === "orderId" ? null : g("cobrar") !== "" ? Number(g("cobrar")) : null, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: r.provider, courier: r.carrier, service: r.service, quotationId: r.quotationId, rateId: r.rateId, carrierSlug: r.carrierSlug, serviceCode: r.serviceCode, destination }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "No se pudo generar la guía.");
@@ -7229,7 +7257,7 @@ ${itemLines}
     const nCaja = c.orderIds.length + (c.apartadoIds || []).length;
     const soloApartados = !c.orderId;
     const primario = c.orderId || c.apartadoId;
-    return `<div class="swm-card" data-swm-id="${escapeHtml(primario)}" data-kind="orden" data-guia-kind="${soloApartados ? "apartado" : "orden"}" data-apartado-ids="${escapeHtml((c.apartadoIds || []).join(","))}" data-pm-key="${escapeHtml(g.id)}" data-pm-pagado="${c.pagadoEnvio || 0}" style="margin-top:10px;border:2px solid #f0d5e0;">
+    return `<div class="swm-card" data-swm-id="${escapeHtml(primario)}" data-kind="orden" data-guia-kind="${soloApartados ? "apartado" : "orden"}" data-apartado-ids="${escapeHtml((c.apartadoIds || []).join(","))}" data-pm-key="${escapeHtml(g.id)}" data-pm-pagado="${c.pagadoEnvio || 0}" data-order-ids="${escapeHtml((c.orderIds || []).join(","))}" style="margin-top:10px;border:2px solid #f0d5e0;">
       <h4><span>📦 Caja con ${nCaja} ${(c.apartadoIds || []).length && !c.orderIds.length ? "apartado" : "pedido"}${nCaja === 1 ? "" : "s"}${(c.apartadoIds || []).length && c.orderIds.length ? ` (${(c.apartadoIds || []).length} del Sephora Sale)` : ""}</span><button type="button" class="btn-secondary" data-pm-cancelar style="padding:4px 10px;font-size:12px;">Cerrar</button></h4>
       <div class="meta">Su envío ya está pagado. Al hacer la guía, todo se marca enviado junto y se le avisa.</div>
       ${pmParaHTML(c.dir, g)}
@@ -8779,7 +8807,33 @@ ${itemLines}
      al escribir en "Cóbrale de envío" o al marcar la lealtad. */
   // Caja de pedidos ya pagados: cuánto pagó de envío, cuánto cuesta la guía
   // elegida y cuánto le queda a Mae.
+  /* Cobro de la caja de pedidos: lo que debe pagar en total es lo mayor entre
+     la tabla (+ consolidación) y la guía + $100; se le cobra lo que le falta. */
+  function cobroOrdenCalc(card, rate) {
+    const st = swmGuiaState[card.dataset.swmId];
+    const cot = st && st.cot;
+    if (!cot || !rate) return null;
+    const guia = Number(rate.total) || 0;
+    const pagado = Number(cot.pagado) || 0;
+    const tablaTotal = (Number(cot.costo) || 0) + (Number(cot.consolidacion) || 0);
+    const necesario = Math.max(tablaTotal, Math.ceil(guia + 100));
+    const falta = Math.max(0, necesario - pagado);
+    return { guia, pagado, tablaTotal, necesario, falta, gan: Math.round((pagado + falta - guia) * 100) / 100, consolidacion: Number(cot.consolidacion) || 0, kg: cot.kg, kgVol: cot.kgVol, kgReal: cot.kgReal };
+  }
   function pagoOrdenTexto(card, tabla, rate) {
+    const calc = cobroOrdenCalc(card, rate);
+    const stCot = swmGuiaState[card.dataset.swmId];
+    if (stCot && stCot.cot && !rate) {
+      const c0 = stCot.cot;
+      return `🧾 Según tu tabla, esta caja es <b>${formatPrice((Number(c0.costo) || 0) + (Number(c0.consolidacion) || 0))}</b>${c0.consolidacion ? ` (con consolidación ${formatPrice(c0.consolidacion)})` : ""} · ya pagó <b>${formatPrice(Number(c0.pagado) || 0)}</b>. Elige la paquetería.`;
+    }
+    if (calc) {
+      const porGuia = calc.necesario > calc.tablaTotal;
+      return `🧾 Según tu tabla, esta caja es <b>${formatPrice(calc.tablaTotal)}</b> (${calc.kg} kg cobrables${calc.consolidacion ? `, con consolidación ${formatPrice(calc.consolidacion)}` : ""}) · ya pagó <b>${formatPrice(calc.pagado)}</b>.
+        <br>Guía: <b>${formatPrice(calc.guia)}</b>${porGuia ? ` · la tabla no alcanza para tus $100 de ganancia, así que debe pagar <b>${formatPrice(calc.necesario)}</b> en total` : ""}
+        <br>${calc.falta > 0 ? `Le faltan <b style="color:#b33660;">${formatPrice(calc.falta)}</b>` : `<b style="color:#17803d;">No le falta nada</b>`} · Te queda: <b style="color:${calc.gan >= 100 ? "#17803d" : "#b33660"};">${formatPrice(calc.gan)}</b>${calc.gan < 100 ? " ⚠️ menos de $100" : ""}
+        <br><label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-weight:600;">💲 Cóbrale de envío <input data-g="cobrar" type="number" min="0" step="1" value="${calc.falta}" style="width:110px;padding:6px 8px;"> <span style="font-weight:400;color:#6b6370;">(al hacer la guía se le cobra y le llega el aviso de pago; la guía le llega cuando apruebes su pago)</span></label>`;
+    }
     const pagado = Number(card.dataset.pmPagado) || 0;
     const guia = rate ? Number(rate.total) || 0 : null;
     let t = `🧾 Su envío ya lo pagó en sus pedidos: <b>pagó ${formatPrice(pagado)}</b>.`;
