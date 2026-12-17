@@ -190,6 +190,10 @@ async function listingMeta(q) {
     const image = await ogImage("ver", "como-comprar");
     return { title: "Cómo comprar en Alpacca · Video de 1 minuto", desc: "Skincare coreano por mayoreo para emprendedoras, directo de nuestra bodega en Corea: busca, agrega al carrito, paga y recíbelo en tu casa.", url: `${SITE}/?ver=como-comprar`, image, ogSize: Boolean(image) };
   }
+  if (q.ver === "como-comprar-stock") {
+    const image = await ogImage("ver", "como-comprar-stock");
+    return { title: "Cómo pedir lo que ya está en México · Video de 1 minuto", desc: "Stock en México paso a paso: elige tu producto, pon tu dirección, paga, sube tu comprobante y recibe tu guía.", url: `${SITE}/?ver=como-comprar-stock`, image, ogSize: Boolean(image) };
+  }
   if (q.ver === "kits") {
     const image = await ogImage("ver", "kits");
     return { title: "Kit Emprende · Skincare y maquillaje coreano para surtir tu negocio · Alpacca", desc: "Kits armados con lo más vendido de Corea y México, en tres presupuestos. Ve cuánto te sale cada pieza con envío y en cuánto venderla.", url: `${SITE}/?ver=kits`, image, ogSize: Boolean(image) };
