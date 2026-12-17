@@ -1630,6 +1630,8 @@ function csvToStockData(text) {
   const iImagenGeneral = findCol(headers, ["imagen general", "foto general"]);
   // Precio de antes: si es mayor que el precio, sale tachado junto al rebajado.
   const iPrecioAntes = findCol(headers, ["precio antes", "precio anterior", "precio antes mxn"]);
+  // Fotos extra de la tarjeta (ej. la foto real con la talla): URLs separadas por "|".
+  const iImagenesExtra = findCol(headers, ["fotos extra", "imagenes extra", "imágenes extra"]);
   if (iSku < 0) return map;
 
   rows.slice(1).forEach((r) => {
@@ -1651,6 +1653,7 @@ function csvToStockData(text) {
         marca: get(iMarca),
         imagen: get(iImagen),
         imagenGeneral: get(iImagenGeneral),
+        imagenesExtra: get(iImagenesExtra).split("|").map((u) => u.trim()).filter(Boolean),
         descripcion: get(iDescripcion),
         categoria: normalizeCategoria(get(iCategoria)),
         pais: get(iPais),
@@ -1714,6 +1717,7 @@ function applyStockData() {
       }
       if (entry.imagen) clone.imagen = entry.imagen;
       clone.imagenGeneral = entry.imagenGeneral || "";
+      clone.imagenesExtra = entry.imagenesExtra || [];
       if (entry.descripcion) clone.descripcion = entry.descripcion;
       clone.precio = entry.precioMXN || original.precio;
       clone.precioTarjeta = entry.precioTarjetaMXN || tarjetaAuto(clone.precio);
@@ -1738,6 +1742,7 @@ function applyStockData() {
       if (entry.marca) existingStockOnly.marca = entry.marca;
       if (entry.imagen) existingStockOnly.imagen = entry.imagen;
       existingStockOnly.imagenGeneral = entry.imagenGeneral || "";
+      existingStockOnly.imagenesExtra = entry.imagenesExtra || [];
       if (entry.descripcion) existingStockOnly.descripcion = entry.descripcion;
       if (entry.pesoKg) existingStockOnly.peso = entry.pesoKg;
       if (entry.pais) existingStockOnly.pais = entry.pais;
@@ -1757,6 +1762,7 @@ function applyStockData() {
       presentacion: "",
       imagen: entry.imagen,
       imagenGeneral: entry.imagenGeneral || "",
+      imagenesExtra: entry.imagenesExtra || [],
       descripcion: entry.descripcion,
       disponible: true,
       destacado: [],
@@ -2448,6 +2454,7 @@ function productCardHTML(p, { rank } = {}) {
         ${rank ? `<span class="absolute top-0 left-0 z-10 min-w-[1.5rem] h-6 px-1.5 bg-ink text-cream text-xs font-semibold flex items-center justify-center rounded-br-md tabular-nums">${rank}</span>` : ""}
         <img data-card-img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" loading="lazy"
           class="w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
+        ${cardGalleryHTML(p, hasVariants)}
         <div data-card-badge class="absolute top-2 ${rank ? "right-2" : "left-2"}">${cardBadgeHTML(p)}</div>
         ${wishlistButtonHTML(p.id)}
       </div>
@@ -2495,6 +2502,54 @@ function productCardHTML(p, { rank } = {}) {
       </div>
     </div>`;
 }
+
+/* Fotos extra de un producto (ej. la foto real con la talla): flechitas en la
+   tarjeta y miniaturas en la ficha. La columna "Fotos extra" del Stock. */
+function galeriaFotos(p, principal) {
+  const extra = (p && Array.isArray(p.imagenesExtra) ? p.imagenesExtra : []).filter(Boolean);
+  return extra.length ? [principal || p.imagen || "", ...extra].filter(Boolean) : [];
+}
+function cardGalleryHTML(p, hasVariants) {
+  if (hasVariants) return "";
+  const fotos = galeriaFotos(p, p.imagen);
+  if (fotos.length < 2) return "";
+  const btn = "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 text-ink text-lg leading-none flex items-center justify-center shadow";
+  return `<span data-card-gal-box data-fotos="${escapeAttr(JSON.stringify(fotos))}" data-i="0">
+      <button type="button" data-card-gal="-1" aria-label="Foto anterior" class="${btn} left-1.5">‹</button>
+      <button type="button" data-card-gal="1" aria-label="Foto siguiente" class="${btn} right-1.5">›</button>
+      <span data-card-gal-dots class="absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 flex gap-1">${fotos.map((_, i) => `<i class="block w-1.5 h-1.5 rounded-full ${i === 0 ? "bg-ink" : "bg-ink/30"}"></i>`).join("")}</span>
+    </span>`;
+}
+function sheetThumbsHTML(p, principal) {
+  const fotos = galeriaFotos(p, p.imagen);
+  if (fotos.length < 2) return "";
+  return `<div class="flex gap-2 mt-2 overflow-x-auto">${fotos.map((u, i) => `<button type="button" data-sheet-thumb="${escapeAttr(u)}" aria-label="Foto ${i + 1}" class="shrink-0 w-14 h-14 rounded-md bg-pill overflow-hidden border-2 ${u === principal ? "border-ink" : "border-transparent"}"><img src="${escapeAttr(u)}" alt="" loading="lazy" class="w-full h-full object-contain" /></button>`).join("")}</div>`;
+}
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-card-gal]");
+  if (g) {
+    e.preventDefault(); e.stopPropagation();
+    const box = g.closest("[data-card-gal-box]");
+    const holder = box && box.parentElement;
+    const img = holder && holder.querySelector("[data-card-img]");
+    if (!box || !img) return;
+    let fotos = [];
+    try { fotos = JSON.parse(box.dataset.fotos || "[]"); } catch (err) { fotos = []; }
+    if (fotos.length < 2) return;
+    const i = (Number(box.dataset.i || 0) + Number(g.dataset.cardGal) + fotos.length) % fotos.length;
+    box.dataset.i = String(i);
+    img.src = fotos[i];
+    box.querySelectorAll("[data-card-gal-dots] i").forEach((d, k) => { d.className = `block w-1.5 h-1.5 rounded-full ${k === i ? "bg-ink" : "bg-ink/30"}`; });
+    return;
+  }
+  const t = e.target.closest("[data-sheet-thumb]");
+  if (t) {
+    const main = document.querySelector("[data-sheet-main-img]");
+    if (main) main.src = t.dataset.sheetThumb;
+    t.parentElement.querySelectorAll("[data-sheet-thumb]").forEach((b) => b.classList.toggle("border-ink", b === t));
+    t.parentElement.querySelectorAll("[data-sheet-thumb]").forEach((b) => b.classList.toggle("border-transparent", b !== t));
+  }
+});
 
 function agotadoBadgeHTML() {
   return `<span class="bg-ink/85 text-cream text-xs font-semibold px-2 py-0.5 rounded-sm">Agotado</span>`;
@@ -2854,10 +2909,13 @@ function renderProductSheet(p) {
   document.getElementById("product-crumb").textContent = [p.categoria, p.marca].filter(Boolean).join(" · ");
   document.getElementById("product-body").innerHTML = `
     <div class="grid gap-5 sm:grid-cols-2 sm:gap-8">
+      <div class="min-w-0">
       <div class="relative aspect-square w-full max-w-[min(100%,34vh)] mx-auto sm:max-w-full rounded-xl overflow-hidden ${isCajaPresentacion(p) ? "bg-lilac/15 border-2 border-lilac/70" : "bg-pill"}">
-        <img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" class="w-full h-full object-contain" />
+        <img data-sheet-main-img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" class="w-full h-full object-contain" />
         <div class="absolute top-2 left-2">${cardBadgeHTML(p)}</div>
         ${wishlistButtonHTML(p.id)}
+      </div>
+      ${sheetThumbsHTML(p, img)}
       </div>
       <div class="flex flex-col gap-4 min-w-0">
         <div>
@@ -3019,6 +3077,7 @@ function retryProductLink() {
 
 function initProductSheet() {
   document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-card-gal]")) return;
     const opener = e.target.closest("[data-open-product]");
     if (!opener || opener.closest("#product-overlay")) return;
     // Si la tarjeta tiene tonos y ya eligieron uno, se abre ese.
