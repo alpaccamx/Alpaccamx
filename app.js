@@ -2513,11 +2513,11 @@ function cardGalleryHTML(p, hasVariants) {
   if (hasVariants) return "";
   const fotos = galeriaFotos(p, p.imagen);
   if (fotos.length < 2) return "";
-  const btn = "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 text-ink text-lg leading-none flex items-center justify-center shadow";
+  const btn = "absolute z-10 w-8 h-8 rounded-full bg-white/90 text-ink text-lg leading-none flex items-center justify-center shadow";
   return `<span data-card-gal-box data-fotos="${escapeAttr(JSON.stringify(fotos))}" data-i="0">
-      <button type="button" data-card-gal="-1" aria-label="Foto anterior" class="${btn} left-1.5">‹</button>
-      <button type="button" data-card-gal="1" aria-label="Foto siguiente" class="${btn} right-1.5">›</button>
-      <span data-card-gal-dots class="absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 flex gap-1">${fotos.map((_, i) => `<i class="block w-1.5 h-1.5 rounded-full ${i === 0 ? "bg-ink" : "bg-ink/30"}"></i>`).join("")}</span>
+      <button type="button" data-card-gal="-1" aria-label="Foto anterior" class="${btn}" style="top:50%;transform:translateY(-50%);left:6px">‹</button>
+      <button type="button" data-card-gal="1" aria-label="Foto siguiente" class="${btn}" style="top:50%;transform:translateY(-50%);right:6px">›</button>
+      <span data-card-gal-dots class="absolute z-10 flex gap-1" style="bottom:6px;left:50%;transform:translateX(-50%)">${fotos.map((_, i) => `<i class="block w-1.5 h-1.5 rounded-full ${i === 0 ? "bg-ink" : "bg-ink/30"}"></i>`).join("")}</span>
     </span>`;
 }
 function sheetThumbsHTML(p, principal) {
