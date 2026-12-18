@@ -21,8 +21,8 @@ module.exports = {
         // crema, y hover de botones: 5.7:1).
         rose: {
           DEFAULT: "#ee6c92",
-          deep: "#b62d65",
-          ink: "#9d2457",
+          deep: "#c13d80",
+          ink: "#a52d6c",
         },
         // Lilac: DEFAULT para tintes, bordes y el anillo de foco; "band"
         // para las franjas con texto crema encima (4.6:1); "ink" para

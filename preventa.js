@@ -535,7 +535,7 @@ function pvCheckoutHTML() {
   const cuenta = typeof myAccountCache !== "undefined" && myAccountCache ? myAccountCache : {};
   const pct = (pv.config && pv.config.anticipoPct) || 50;
   const opt = (v, t, desc) => `<label class="flex items-center gap-3 rounded-xl border-2 border-ink/15 bg-white px-3 py-2.5 cursor-pointer has-[:checked]:border-rose-deep has-[:checked]:bg-blush/20">
-      <input type="radio" name="pv-entrega" value="${v}" ${pv.entrega === v ? "checked" : ""} data-pv-entrega class="accent-[#b62d65] w-5 h-5 shrink-0"><span><b class="block text-sm">${t}</b><span class="block text-xs text-ink/70">${desc}</span></span></label>`;
+      <input type="radio" name="pv-entrega" value="${v}" ${pv.entrega === v ? "checked" : ""} data-pv-entrega class="accent-[#c13d80] w-5 h-5 shrink-0"><span><b class="block text-sm">${t}</b><span class="block text-xs text-ink/70">${desc}</span></span></label>`;
   return `<form data-pv-form class="mt-6 rounded-3xl border border-ink/10 p-5 space-y-4" novalidate>
     <div class="flex items-center justify-between gap-3"><h3 class="font-display text-lg">Tu apartado</h3><button type="button" data-pv-cerrar class="text-xs underline text-ink/70">Seguir eligiendo</button></div>
     <ul class="divide-y divide-ink/10 text-sm">${items.map((x) => `<li class="flex gap-3 py-2.5">
@@ -555,15 +555,15 @@ function pvCheckoutHTML() {
     </div>
     <fieldset class="space-y-2"><legend class="text-sm font-semibold mb-1">¿Cómo quieres pagar?</legend>
       <label class="flex items-center gap-3 rounded-xl border-2 border-ink/15 bg-white px-3 py-2.5 cursor-pointer has-[:checked]:border-rose-deep has-[:checked]:bg-blush/20">
-        <input type="radio" name="pv-pago" value="anticipo" ${completo ? "" : "checked"} data-pv-pago class="accent-[#b62d65] w-5 h-5 shrink-0"><span><b class="block text-sm">💗 Apartar con el ${pct}%: ${pvMXN(anticipoPct)}</b><span class="block text-xs text-ink/70">El resto (${pvMXN(total - anticipoPct)}) lo pagas cuando llegue.</span></span></label>
+        <input type="radio" name="pv-pago" value="anticipo" ${completo ? "" : "checked"} data-pv-pago class="accent-[#c13d80] w-5 h-5 shrink-0"><span><b class="block text-sm">💗 Apartar con el ${pct}%: ${pvMXN(anticipoPct)}</b><span class="block text-xs text-ink/70">El resto (${pvMXN(total - anticipoPct)}) lo pagas cuando llegue.</span></span></label>
       <label class="flex items-center gap-3 rounded-xl border-2 border-ink/15 bg-white px-3 py-2.5 cursor-pointer has-[:checked]:border-rose-deep has-[:checked]:bg-blush/20">
-        <input type="radio" name="pv-pago" value="completo" ${completo ? "checked" : ""} data-pv-pago class="accent-[#b62d65] w-5 h-5 shrink-0"><span><b class="block text-sm">💳 Pagar todo ahora: ${pvMXN(total)}</b><span class="block text-xs text-ink/70">Te olvidas de pagos después${pv.entrega === "envio" ? "; al llegar solo pagas el envío" : ""}.</span></span></label>
+        <input type="radio" name="pv-pago" value="completo" ${completo ? "checked" : ""} data-pv-pago class="accent-[#c13d80] w-5 h-5 shrink-0"><span><b class="block text-sm">💳 Pagar todo ahora: ${pvMXN(total)}</b><span class="block text-xs text-ink/70">Te olvidas de pagos después${pv.entrega === "envio" ? "; al llegar solo pagas el envío" : ""}.</span></span></label>
     </fieldset>
     <fieldset class="space-y-2"><legend class="text-sm font-semibold mb-1">¿Cómo vas a pagar hoy?</legend>
       <label class="flex items-center gap-3 rounded-xl border-2 border-ink/15 bg-white px-3 py-2.5 cursor-pointer has-[:checked]:border-rose-deep has-[:checked]:bg-blush/20">
-        <input type="radio" name="pv-metodo" value="tr" ${pv.metodo === "mp" ? "" : "checked"} data-pv-metodo class="accent-[#b62d65] w-5 h-5 shrink-0"><span><b class="block text-sm">🏦 Transferencia o depósito</b><span class="block text-xs text-ink/70">Transfieres y subes aquí la captura (es obligatoria para apartar).</span></span></label>
+        <input type="radio" name="pv-metodo" value="tr" ${pv.metodo === "mp" ? "" : "checked"} data-pv-metodo class="accent-[#c13d80] w-5 h-5 shrink-0"><span><b class="block text-sm">🏦 Transferencia o depósito</b><span class="block text-xs text-ink/70">Transfieres y subes aquí la captura (es obligatoria para apartar).</span></span></label>
       <label class="flex items-center gap-3 rounded-xl border-2 border-ink/15 bg-white px-3 py-2.5 cursor-pointer has-[:checked]:border-rose-deep has-[:checked]:bg-blush/20">
-        <input type="radio" name="pv-metodo" value="mp" ${pv.metodo === "mp" ? "checked" : ""} data-pv-metodo class="accent-[#b62d65] w-5 h-5 shrink-0"><span><b class="block text-sm">💳 Tarjeta (Mercado Pago)</b><span class="block text-xs text-ink/70">Pagas en línea, sin subir comprobante.</span></span></label>
+        <input type="radio" name="pv-metodo" value="mp" ${pv.metodo === "mp" ? "checked" : ""} data-pv-metodo class="accent-[#c13d80] w-5 h-5 shrink-0"><span><b class="block text-sm">💳 Tarjeta (Mercado Pago)</b><span class="block text-xs text-ink/70">Pagas en línea, sin subir comprobante.</span></span></label>
       <div data-pv-metodo-box="tr" class="rounded-xl bg-pill p-3 text-sm space-y-2 ${pv.metodo === "mp" ? "hidden" : ""}">
         <p><b>1.</b> Transfiere exactamente <b>${pvMXN(anticipo)}</b></p>
         ${pvBancoHTML()}
@@ -621,7 +621,7 @@ function pvPagoHTML(a) {
     s.bankAccount && `<div>Cuenta: <b>${escapeHtml(s.bankAccount)}</b> ${copiar(s.bankAccount)}</div>`].filter(Boolean).join("");
   const k = escapeHtml(a.id);
   const opt = (v, t, d) => `<label class="flex items-center gap-3 rounded-xl border-2 border-ink/15 bg-white px-3 py-2.5 cursor-pointer has-[:checked]:border-rose-deep has-[:checked]:bg-blush/20">
-      <input type="radio" name="pv-pm-${k}" value="${v}" data-pv-pm="${k}" ${v === "tr" ? "checked" : ""} class="accent-[#b62d65] w-5 h-5 shrink-0"><span><b class="block text-sm">${t}</b><span class="block text-xs text-ink/70">${d}</span></span></label>`;
+      <input type="radio" name="pv-pm-${k}" value="${v}" data-pv-pm="${k}" ${v === "tr" ? "checked" : ""} class="accent-[#c13d80] w-5 h-5 shrink-0"><span><b class="block text-sm">${t}</b><span class="block text-xs text-ink/70">${d}</span></span></label>`;
   return `<div class="mt-3 rounded-xl bg-pill p-3 space-y-2">
     <b class="block text-sm">${titulo}</b>
     ${p.rechazo ? `<p class="text-xs text-sale">${escapeHtml(p.rechazo)}</p>` : ""}
@@ -988,7 +988,7 @@ async function pvIrAPagar(id) {
   openPreventa();
   if (!pv.lista) await new Promise((r) => { const t = setInterval(() => { if (pv.lista || pv.error) { clearInterval(t); r(); } }, 150); });
   const card = document.querySelector(`[data-pv-ap="${CSS.escape(id)}"]`);
-  if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); card.style.outline = "3px solid #b62d65"; setTimeout(() => { card.style.outline = ""; }, 3000); }
+  if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); card.style.outline = "3px solid #c13d80"; setTimeout(() => { card.style.outline = ""; }, 3000); }
 }
 
 document.addEventListener("click", async (e) => {
