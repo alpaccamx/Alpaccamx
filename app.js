@@ -7042,7 +7042,7 @@ function renderDireccionForm(d = {}) {
       <div class="grid grid-cols-2 gap-3">${inp("ciudad", "Municipio o ciudad *", 'maxlength="80" autocomplete="address-level2"')}${inp("cp", "Código postal *", 'maxlength="5" inputmode="numeric" autocomplete="postal-code"')}</div>
       <label class="block text-xs font-semibold text-ink/75">Estado *<select data-af="estado" class="mt-1 w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 text-base sm:text-sm font-normal"><option value=""${d.estado ? "" : " selected"} disabled>Selecciona tu estado</option>${estados}</select></label>
       ${inp("referencias", "Referencias (opcional)", 'maxlength="200" placeholder="Entre calles, color de fachada…"')}
-      ${d.principal ? "" : '<label class="flex items-center gap-2 text-sm"><input type="checkbox" data-af="principal" class="accent-[#c13d80]" /> Usarla como mi dirección principal</label>'}
+      ${d.principal ? "" : '<label class="flex items-center gap-2 text-sm"><input type="checkbox" data-af="principal" class="accent-[#cc3f77]" /> Usarla como mi dirección principal</label>'}
       <p data-addr-err role="alert" class="hidden text-xs text-rose-ink"></p>
       <div class="flex gap-2"><button type="submit" class="rounded-full bg-rose-deep px-5 py-2.5 text-sm font-semibold text-cream hover:bg-rose-ink disabled:opacity-50">Guardar dirección</button>
         <button type="button" data-addr-cancel class="rounded-full px-4 py-2.5 text-sm font-semibold text-ink/70">Cancelar</button></div>
