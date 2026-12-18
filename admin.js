@@ -6899,7 +6899,7 @@ ${itemLines}
       if (!b || b === "enviado" || b === "entregado") return;
       if (b === "por_abw") return E({ ...base, estado: "falta", nota: "🇰🇷 hay que pedirlo a Corea" });
       if (b === "esperando_abw") return E({ ...base, estado: "falta", nota: "🇰🇷 viene de Corea" });
-      if (isEntregaPersonal(o)) return E({ ...base, estado: "falta", nota: "📍 se lo entregas en persona (Juárez)" });
+      if (isEntregaPersonal(o)) return E({ ...base, estado: "personal", nota: "📍 se lo entregas en persona (Juárez)" });
       if (o.cajaEnvioId) return E({ ...base, estado: "proceso", nota: (D.envios.find((x) => x.id === o.cajaEnvioId) || {}).faltaCaja ? `⚠️ falta hacer la guía de la otra caja del envío ${folioEnvio(o.cajaEnvioId)} (ábrelo y toca “No cupo todo”)` : `📦 ya va en la caja del envío ${folioEnvio(o.cajaEnvioId)}` });
       if (b === "guardado") return E({ ...base, estado: "guardado", nota: o.enEspera && o.enEspera.nota ? `🧺 ${o.enEspera.nota}` : "🧺 pidió que no se lo mandes todavía" });
       E({ ...base, estado: "listo" });
@@ -6960,7 +6960,7 @@ ${itemLines}
       if (a.status === "nuevo") return E({ ...base, estado: "falta", nota: "💳 falta que pague su anticipo" });
       if (a.status === "apartado") return E({ ...base, estado: "falta", nota: "🛍️ apartado: esperando a que llegue la mercancía" });
       if (a.status === "llego") return E({ ...base, estado: "falta", nota: `📦 ya llegó: falta que pague ${formatPrice(a.resto ? a.resto.monto : 0)}` });
-      if (a.entrega === "personal") return E({ ...base, estado: "falta", nota: "📍 se lo entregas en persona (Juárez)" });
+      if (a.entrega === "personal") return E({ ...base, estado: "personal", nota: "📍 se lo entregas en persona (Juárez)" });
       if (a.cajaEnvioId) { const ea = D.envios.find((x) => x.id === a.cajaEnvioId) || {}; return E({ ...base, estado: "proceso", nota: ea.faltaCaja ? `⚠️ falta hacer la guía de la otra caja del envío ${ea.folio || ""} (ábrelo y toca “No cupo todo”)` : `📦 ya va en la caja del envío ${ea.folio || ""}` }); }
       E({ ...base, estado: "listo" });
     });
@@ -7008,7 +7008,7 @@ ${itemLines}
       g.casillero = g.email && D.casilleros ? D.casilleros[g.email] || "" : "";
       // Pidió "mándame todo junto" desde su cuenta.
       g.pidio = g.dirKey && !g.dirBase ? null : (D.juntar || []).find((j) => j.email === g.email && j.status === "pendiente") || null;
-      ["listo", "guardado", "falta", "proceso"].forEach((s) => { g[s] = g.entradas.filter((x) => x.estado === s); });
+      ["listo", "guardado", "personal", "falta", "proceso"].forEach((s) => { g[s] = g.entradas.filter((x) => x.estado === s); });
       return g;
     });
   }
@@ -7073,13 +7073,14 @@ ${itemLines}
 
   function pmFila(x, { check = false, marcada = true, dir = false } = {}) {
     const dd = dir ? pmDirDe(x) : null;
-    const color = { listo: "#17803d", guardado: "#6a45b8", falta: "#8a5a00", proceso: "#1b6fb3" }[x.estado];
+    const color = { listo: "#17803d", guardado: "#6a45b8", personal: "#9b2c4f", falta: "#8a5a00", proceso: "#1b6fb3" }[x.estado];
     return `<div data-pm-fila style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid #f6eef2;">
       ${check ? `<input type="checkbox" data-pm-chk="${x.tipo}:${escapeHtml(x.id)}" ${marcada ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none;accent-color:#c4466e;">` : ""}
       <div style="flex:1;min-width:0;font-size:14px;"><b>${escapeHtml(x.titulo)}</b> <span class="meta">${escapeHtml(x.detalle || "")}${x.kg ? ` · ${x.kg.toFixed(x.kg < 1 ? 2 : 1)} kg` : ""}${pmFechaCorta(x.fecha) ? ` · 📅 ${x.tipo === "paquete" && x.p && x.p.origen !== "compra" ? "registrado" : "pidió"} el ${pmFechaCorta(x.fecha)}` : ""}</span>
         ${x.nota ? `<div style="color:${color};font-size:13px;">${escapeHtml(x.nota)}</div>` : ""}
         ${dir ? `<div style="font-size:13px;color:#9a3412;margin-top:2px;">📍 ${dd ? escapeHtml(dd.txt) : "sin dirección en este pedido"}</div>` : ""}</div>
       <div style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end;">
+        ${x.estado === "personal" && x.tipo === "pedido" ? `<button type="button" class="btn-primary" data-pm-entregado="${escapeHtml(x.id)}" style="padding:4px 10px;font-size:12px;">🎁 Ya se lo entregué</button>` : ""}
         ${x.estado === "guardado" && x.tipo === "pedido" ? `<button type="button" class="btn-secondary" data-pm-ya="${escapeHtml(x.id)}" style="padding:4px 10px;font-size:12px;">▶️ Ya puede salir</button>` : ""}
         ${pmProductos(x) ? `<button type="button" class="btn-secondary" data-pm-ver="${x.tipo}:${escapeHtml(x.id)}" aria-expanded="${pmAbiertos.has(`${x.tipo}:${x.id}`)}" style="padding:4px 10px;font-size:12px;">${pmAbiertos.has(`${x.tipo}:${x.id}`) ? "Ocultar ▴" : "Ver productos ▾"}</button>`
           : x.go ? `<button type="button" class="btn-secondary" data-global-go="${x.go.go}" data-global-q="${escapeHtml(x.go.q)}"${x.go.first ? ` data-global-first="${escapeHtml(x.go.first)}"` : ""} style="padding:4px 10px;font-size:12px;">Abrir</button>` : ""}
@@ -7220,7 +7221,7 @@ ${itemLines}
     const envCajas = pmEnviosEnCajas(g);
     const idsEnCajas = new Set(envCajas.map((e) => e.id));
     const fueraDeCajas = (x) => !(x.tipo === "envio" && idsEnCajas.has(x.id)) && !(x.tipo === "pedido" && idsEnCajas.has(x.o.cajaEnvioId)) && !(x.tipo === "apartado" && idsEnCajas.has(x.a.cajaEnvioId));
-    const chips = [g.listo.length ? `✅ ${g.listo.length} lista${g.listo.length === 1 ? "" : "s"}` : "", g.guardado.length ? `🧺 ${g.guardado.length} guardada${g.guardado.length === 1 ? "" : "s"}` : "", (g.falta.length + g.proceso.length) ? `⏳ ${g.falta.length + g.proceso.length} en proceso` : ""].filter(Boolean).join(" · ");
+    const chips = [g.listo.length ? `✅ ${g.listo.length} lista${g.listo.length === 1 ? "" : "s"}` : "", g.guardado.length ? `🧺 ${g.guardado.length} guardada${g.guardado.length === 1 ? "" : "s"}` : "", g.personal.length ? `📍 ${g.personal.length} entrega personal` : "", (g.falta.length + g.proceso.length) ? `⏳ ${g.falta.length + g.proceso.length} en proceso` : ""].filter(Boolean).join(" · ");
     const wa = waLinkFromPhone(g.tel);
     const abierta = pmCaja && pmCaja.key === g.id;
     const varias = pmVariasDirs(g);
@@ -7237,6 +7238,7 @@ ${itemLines}
         ${abierta ? "" : `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-armar="${escapeHtml(g.id)}" ${sel.length ? "" : "disabled"}>📦 Armar caja con lo marcado (${sel.length})</button>${g.listo.some((x) => x.tipo === "paquete") && g.email ? `<button type="button" class="btn-secondary" data-pm-personal="${escapeHtml(g.id)}">📍 Se lo entregué en persona</button>` : ""}</div>`}` : ""}
       ${envCajas.map(pmCajasEnvioHTML).join("")}
       ${pmCajaHTML(g)}
+      ${g.personal.length ? `<div style="margin-top:10px;font-weight:700;color:#9b2c4f;font-size:14px;">📍 Entrega personal <span class="meta" style="font-weight:400;">(se la das en persona en Juárez, no lleva guía)</span></div>${g.personal.map((x) => pmFila(x)).join("")}` : ""}
       ${g.guardado.length ? `<div style="margin-top:10px;font-weight:700;color:#6a45b8;font-size:14px;">🧺 No mandar todavía</div>${g.guardado.map((x) => pmFila(x, { dir: varias })).join("")}` : ""}
       ${[...g.proceso, ...g.falta].filter(fueraDeCajas).length ? `<div style="margin-top:10px;font-weight:700;color:#8a5a00;font-size:14px;">⏳ Todavía falta / en proceso</div>${[...g.proceso, ...g.falta].filter(fueraDeCajas).map((x) => pmFila(x, { dir: varias })).join("")}` : ""}
     </div>`;
@@ -7269,6 +7271,7 @@ ${itemLines}
     const todos = pmGrupos();
     const FILTROS = [
       ["listas", "✅ Listas para mandar", (g) => g.listo.length || g.pidio],
+      ["personal", "📍 Entrega personal", (g) => g.personal.length],
       ["guardadas", "🧺 No mandar todavía", (g) => g.guardado.length],
       ["faltan", "⏳ Todavía falta algo", (g) => g.falta.length || g.proceso.length],
       ["todas", "Todas", () => true],
@@ -7281,7 +7284,7 @@ ${itemLines}
     const fn = FILTROS.find(([k]) => k === pmFiltro)[2];
     let lista = todos.filter((g) => (q ? pmBuscar(g, q) : fn(g)) || (pmCaja && pmCaja.key === g.id));
     lista = ordenarCon("pm", lista, PM_ORDEN, "prioridad");
-    const vacio = { listas: "Nada listo por ahora 🎉. Cuando una clienta tenga algo para mandar, aparece aquí.", guardadas: "Nadie te pidió que le guardes su pedido.", faltan: "No hay nada en proceso.", todas: "Todavía no hay nada." }[pmFiltro];
+    const vacio = { listas: "Nada listo por ahora 🎉. Cuando una clienta tenga algo para mandar, aparece aquí.", personal: "No tienes entregas personales pendientes.", guardadas: "Nadie te pidió que le guardes su pedido.", faltan: "No hay nada en proceso.", todas: "Todavía no hay nada." }[pmFiltro];
     document.getElementById("swm-empty").style.display = "none";
     const aviso = pmAviso ? `<div style="background:#eaf8f0;border:1px solid #bfe6cf;border-radius:14px;padding:12px;margin:10px 0;">
       <div style="font-weight:700;">${pmAviso.html}</div>
@@ -7549,6 +7552,14 @@ ${itemLines}
       e.stopPropagation();
       at.disabled = true;
       try { await pmApi("admin-swm", { accion: "juntar_atendida", email: at.dataset.pmAtendida }); await loadSwm({ quiet: true }); } catch (err) { alert(err.message); }
+      renderSwmAdmin();
+      return;
+    }
+    const entr = t.closest("[data-pm-entregado]");
+    if (entr) { e.stopPropagation();
+      if (!confirm("¿Ya se lo entregaste en persona? Se marca como entregado.")) return;
+      entr.disabled = true;
+      await updateStage([entr.dataset.pmEntregado], "entregado");
       renderSwmAdmin();
       return;
     }
