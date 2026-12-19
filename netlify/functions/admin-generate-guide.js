@@ -18,7 +18,7 @@
 // pero el admin puede corregirlo antes de mandarlo (ej. número exterior
 // que no venía en el pedido).
 
-const { getOrder, updateOrderFields } = require("./lib/blob-store.js");
+const { getOrder, updateOrderFields, listOrders } = require("./lib/blob-store.js");
 const { propagarEnvioJunto } = require("./lib/envio-junto.js");
 const enviosPerros = require("./lib/enviosperros.js");
 const skydropx = require("./lib/skydropx.js");
@@ -85,6 +85,18 @@ exports.handler = async (event) => {
   } else if (orderId) {
     const existing = await getOrder(orderId);
     if (!existing) return jsonResponse(404, { error: "Pedido no encontrado." });
+    // Pedidos con SEGURO adicional (casilla del checkout): la guía se hace a
+    // mano en la paquetería para poder contratar el seguro, así que aquí no
+    // se genera -- para que no se le pase a Mae. Aplica también a los
+    // pedidos que van en la misma caja (envioJunto).
+    const grupoJunto = existing.envioJunto ? (await listOrders().catch(() => [])).filter((x) => x.envioJunto === existing.envioJunto) : [];
+    const conSeguro = [existing, ...grupoJunto].filter((x, i, a) => x && x.extras && x.extras.seguro && x.status === "paid" && a.findIndex((y) => y.id === x.id) === i);
+    if (conSeguro.length) {
+      return jsonResponse(409, {
+        error: `🛡️ ${conSeguro.map((x) => `#${String(x.id).slice(0, 8).toUpperCase()}`).join(", ")} lleva${conSeguro.length > 1 ? "n" : ""} SEGURO adicional: la guía se hace A MANO en la paquetería para contratar el seguro (no desde aquí). Luego pega el número de guía en el pedido.`,
+        conSeguro: true,
+      });
+    }
     correoClienta = existing.customerEmail || (existing.customer && existing.customer.email) || "";
     // Pedidos viejos (sep-oct) no guardaban el correo: se busca su cuenta por teléfono.
     if (!correoClienta && existing.customer && existing.customer.phone) {
