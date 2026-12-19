@@ -1021,7 +1021,10 @@
       subtotal += qty * precio;
     });
     const shipping = Number(shippingInput?.value) || 0;
-    computedEl.textContent = formatPrice(subtotal + shipping);
+    // Embalaje extra / seguro que marcó en el checkout (ya estaban en el total).
+    const ord = (allOrders || []).find((x) => x.id === orderId);
+    const extras = ord && ord.extras ? (Number(ord.extras.embalajeMXN) || 0) + (Number(ord.extras.seguroMXN) || 0) : 0;
+    computedEl.textContent = formatPrice(subtotal + shipping + extras);
   }
 
   /* Pedido ya pagado: cuánto hay que reembolsarle o cuánto le falta pagar
@@ -1548,7 +1551,9 @@
     const shippingMXN = o.shippingMXNBase != null ? o.shippingMXNBase : (o.shippingMXN || 0);
     const shippingKoreaMXN = o.shippingKoreaMXN || 0;
     const shippingNacionalMXN = o.shippingNacionalMXN || 0;
-    const cardFeeMXN = o.source === "mercadopago" ? Math.max(0, (o.grandTotal || 0) - subtotal - shippingMXN) : 0;
+    const ex = o.extras || {};
+    const extrasBase = (Number(ex.embalajeMXNBase) || 0) + (Number(ex.seguroMXNBase) || 0);
+    const cardFeeMXN = o.source === "mercadopago" ? Math.max(0, (o.grandTotal || 0) - subtotal - shippingMXN - extrasBase) : 0;
     return { subtotal, shippingMXN, shippingKoreaMXN, shippingNacionalMXN, cardFeeMXN };
   }
 
@@ -1565,6 +1570,12 @@
       if (shippingNacionalMXN > 0) rows.push(`<div class="row"><span>🚚 Envío nacional</span><span>${formatPrice(shippingNacionalMXN)}</span></div>`);
     } else if (shippingMXN > 0) {
       rows.push(`<div class="row"><span>Envío</span><span>${formatPrice(shippingMXN)}</span></div>`);
+    }
+    if (o.extras && o.extras.embalajeMXNBase > 0) {
+      rows.push(`<div class="row"><span>📦 Embalaje extra</span><span>${formatPrice(o.extras.embalajeMXNBase)}</span></div>`);
+    }
+    if (o.extras && o.extras.seguroMXNBase > 0) {
+      rows.push(`<div class="row"><span>🛡️ Seguro adicional (de la paquetería): pídelo al hacer su guía</span><span>${formatPrice(o.extras.seguroMXNBase)}</span></div>`);
     }
     if (cardFeeMXN > 0.5) {
       rows.push(`<div class="row fee"><span>💳 Comisión por pago con tarjeta</span><span>${formatPrice(cardFeeMXN)}</span></div>`);
@@ -2165,6 +2176,8 @@ ${itemLines}
     const extra = [bucketChipHTML(o)];
     if (isEntregaPersonal(o)) extra.push(`<span class="badge" style="background:#fde7ee;color:#9b2c4f;">📍 Entrega personal</span>`);
     if (o.pedidoCompartido) extra.push(`<span class="badge" style="background:#ede7fb;color:#5b3fa0;">👯 Compartido ${escapeHtml(o.cupon || "")}</span>`);
+    if (o.extras && o.extras.embalaje) extra.push(`<span class="badge" style="background:#fff1d8;color:#8a5a00;">📦 Embalaje extra</span>`);
+    if (o.extras && o.extras.seguro) extra.push(`<span class="badge" style="background:#e2f0fb;color:#0b5a99;">🛡️ Con seguro (${formatPrice(o.extras.seguroMXNBase)})</span>`);
     const junto = pedidosJuntos(o);
     if (junto.length) extra.push(`<span class="badge" style="background:#e2f0fb;color:#0b5a99;">🔗 Envío junto con ${junto.map((x) => "#" + orderNumber(x)).join(", ")}</span>`);
     else if (otrosAbiertos(o).length) extra.push(`<span class="badge" style="background:#fff1d8;color:#8a5a00;">⚠️ Tiene otro pedido abierto</span>`);
@@ -6891,7 +6904,7 @@ ${itemLines}
       const base = {
         tipo: "pedido", id: o.id, o, email: pmEmail(o.customerEmail), tel: pmTel(c.phone), nombre: c.name || "", kg: kgOrden(o), fecha: o.createdAt,
         titulo: `🧾 Pedido #${orderNumber(o)}`,
-        detalle: `${piezas} pieza${piezas === 1 ? "" : "s"} · ${(o.items || []).slice(0, 2).map((it) => it.nombre).join(", ")}${(o.items || []).length > 2 ? "…" : ""}`,
+        detalle: `${piezas} pieza${piezas === 1 ? "" : "s"} · ${(o.items || []).slice(0, 2).map((it) => it.nombre).join(", ")}${(o.items || []).length > 2 ? "…" : ""}${o.extras && o.extras.embalaje ? " · 📦 EMBALAJE EXTRA" : ""}${o.extras && o.extras.seguro ? " · 🛡️ CON SEGURO (aségurala al hacer la guía)" : ""}`,
         go: { go: pedidoTipo(o) === "corea" ? "corea" : "pedidos", q: `#${orderNumber(o)}` },
       };
       if (o.status === "pending") return E({ ...base, estado: "falta", nota: `💳 falta su pago (${formatPrice(o.grandTotal)})` });

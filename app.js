@@ -5871,14 +5871,77 @@ async function applyCartCoupon() {
   }
 }
 
+/* Extras opcionales del checkout (casillas):
+   - Embalaje extra: $50.
+   - Seguro adicional en la guía (lo da la paquetería, no Alpacca): 10% del
+     valor de los productos + $50.
+   Con tarjeta llevan la misma comisión que todo (precio x 1.06, hacia
+   arriba). Es la misma cuenta que extrasCargos() en
+   netlify/functions/lib/pricing.js: si cambia una, hay que cambiar la otra. */
+const EMBALAJE_EXTRA_MXN = 50;
+const SEGURO_PCT = 10;
+const SEGURO_FIJO_MXN = 50;
+
+function cartExtrasChecked() {
+  const emb = document.getElementById("extra-embalaje");
+  const seg = document.getElementById("extra-seguro");
+  return { embalaje: !!(emb && emb.checked), seguro: !!(seg && seg.checked) };
+}
+
+function cartExtrasMXN() {
+  const x = cartExtrasChecked();
+  const seguroBaseSiMarca = Math.ceil((cartTotal() * SEGURO_PCT) / 100) + SEGURO_FIJO_MXN;
+  const embalajeBase = x.embalaje ? EMBALAJE_EXTRA_MXN : 0;
+  const seguroBase = x.seguro ? seguroBaseSiMarca : 0;
+  const conTarjeta = (n) => (n > 0 ? ceilTo(n * (1 + (shippingSettings.transferDiscountPct || 0) / 100), 1) : 0);
+  return {
+    ...x,
+    embalajeBase, seguroBase, seguroBaseSiMarca,
+    embalajeCard: conTarjeta(embalajeBase), seguroCard: conTarjeta(seguroBase),
+    totalBase: embalajeBase + seguroBase,
+    totalCard: conTarjeta(embalajeBase) + conTarjeta(seguroBase),
+  };
+}
+
+/* Lo que se manda al servidor (create-order.js) de las casillas. */
+function cartExtrasParaEnviar() {
+  const x = cartExtrasChecked();
+  return x.embalaje || x.seguro ? x : undefined;
+}
+
+/* Renglones de embalaje y seguro en el resumen del carrito, y cuánto
+   costaría el seguro (para que lo vea antes de marcarlo). */
+function renderExtrasUI() {
+  const e = cartExtrasMXN();
+  const card = selectedPayMethod() === "card";
+  const emb = document.getElementById("cart-extra-embalaje-row");
+  const seg = document.getElementById("cart-extra-seguro-row");
+  if (emb) {
+    emb.classList.toggle("hidden", !e.embalaje);
+    document.getElementById("cart-extra-embalaje").textContent = formatPrice(card ? e.embalajeCard : e.embalajeBase);
+  }
+  if (seg) {
+    seg.classList.toggle("hidden", !e.seguro);
+    document.getElementById("cart-extra-seguro").textContent = formatPrice(card ? e.seguroCard : e.seguroBase);
+  }
+  const monto = document.getElementById("extra-seguro-monto");
+  if (monto) {
+    const has = Object.keys(cart).length > 0;
+    const cobro = card ? ceilTo(e.seguroBaseSiMarca * (1 + (shippingSettings.transferDiscountPct || 0) / 100), 1) : e.seguroBaseSiMarca;
+    monto.textContent = has ? `En este pedido costaría ${formatPrice(cobro)}.` : "";
+  }
+}
+
 /* Total a pagar con cada forma de pago (productos + envío, si ya se
-   puede calcular con el CP). Con tarjeta se usa el "Precio Tarjeta". */
+   puede calcular con el CP, más los extras que marcó). Con tarjeta se usa
+   el "Precio Tarjeta". */
 function cartPayTotals() {
   const cp = document.getElementById("customer-cp").value.trim();
   const shipping = cartShippingEstimate(cp);
+  const ex = cartExtrasMXN();
   return {
-    transfer: cartTotal() - couponDiscount(cartTotal()) + (shipping ? shipping.totalMXN : 0),
-    card: cartTotalTarjeta() - couponDiscount(cartTotalTarjeta()) + (shipping ? shipping.totalMXNTarjeta : 0),
+    transfer: cartTotal() - couponDiscount(cartTotal()) + (shipping ? shipping.totalMXN : 0) + ex.totalBase,
+    card: cartTotalTarjeta() - couponDiscount(cartTotalTarjeta()) + (shipping ? shipping.totalMXNTarjeta : 0) + ex.totalCard,
   };
 }
 
@@ -5889,6 +5952,7 @@ function updateTransferNote() {
   if (oldNote) oldNote.classList.add("hidden");
   const has = Object.keys(cart).length > 0;
   const t = cartPayTotals();
+  renderExtrasUI();
   const save = t.card - t.transfer;
   document.getElementById("pay-opt-transfer-total").textContent = has ? formatPrice(t.transfer) : "";
   document.getElementById("pay-opt-card-total").textContent = has ? formatPrice(t.card) : "";
@@ -5913,6 +5977,7 @@ function renderGrandTotal() {
   const m = selectedPayMethod();
   document.getElementById("cart-grand-total-label").textContent = m === "card" ? "Total con tarjeta" : m === "transfer" ? "Total por transferencia" : "Total estimado";
   document.getElementById("cart-grand-total").textContent = formatPrice(m === "card" ? t.card : t.transfer);
+  renderExtrasUI();
   renderCouponUI();
   actualizarReventa();
 }
@@ -6524,7 +6589,8 @@ function recordTransferOrder(proof) {
     const shipping = cartShippingEstimate(c.cp);
     const shippingMXN = shipping ? shipping.totalMXN : 0;
 
-    const fingerprint = JSON.stringify({ source: "transferencia", c, items, subtotal, shippingMXN, weight });
+    const extrasMarcados = cartExtrasParaEnviar();
+    const fingerprint = JSON.stringify({ source: "transferencia", c, items, subtotal, shippingMXN, weight, extras: extrasMarcados || null });
     return fetch("/.netlify/functions/create-order", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${getCustomerToken()}` },
@@ -6541,8 +6607,10 @@ function recordTransferOrder(proof) {
         // cobrado es el mismo que el base.
         subtotalBase: subtotal,
         shippingMXNBase: shippingMXN,
-        grandTotal: subtotal - couponDiscount(subtotal) + shippingMXN,
+        grandTotal: subtotal - couponDiscount(subtotal) + shippingMXN + cartExtrasMXN().totalBase,
         coupon: cartCouponParaEnviar(subtotal),
+        // Casillas de embalaje extra / seguro adicional (ya van en grandTotal).
+        extras: extrasMarcados,
         // Desglose de envío y peso, para que /admin.html pueda mostrarlos
         // sin tener que volver a adivinar el peso de cada producto.
         shippingKoreaMXN: shipping ? shipping.coreaMXN : 0,
@@ -6756,7 +6824,8 @@ async function payWithMercadoPago() {
     const shippingMXNBase = shipping ? shipping.totalMXN : 0;
     const subtotalBase = cartTotal();
 
-    const mpFingerprint = JSON.stringify({ source: "mercadopago", c, items: cartItemsForOrder({ useTarjetaPrice: true }), subtotal, shippingMXN, weight });
+    const extrasMarcados = cartExtrasParaEnviar();
+    const mpFingerprint = JSON.stringify({ source: "mercadopago", c, items: cartItemsForOrder({ useTarjetaPrice: true }), subtotal, shippingMXN, weight, extras: extrasMarcados || null });
     const res = await fetch("/.netlify/functions/create-order", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${getCustomerToken()}` },
@@ -6769,8 +6838,10 @@ async function payWithMercadoPago() {
         shippingMXN,
         subtotalBase,
         shippingMXNBase,
-        grandTotal: subtotal - couponDiscount(subtotal) + shippingMXN,
+        grandTotal: subtotal - couponDiscount(subtotal) + shippingMXN + cartExtrasMXN().totalCard,
         coupon: cartCouponParaEnviar(subtotal),
+        // Casillas de embalaje extra / seguro adicional (ya van en grandTotal).
+        extras: extrasMarcados,
         // Desglose de envío a precio de transferencia (igual que
         // shippingMXNBase), para que /admin.html pueda mostrarlo tal cual
         // siempre cobra Mae internamente, y también a precio de tarjeta
@@ -7756,6 +7827,8 @@ function myOrderCardHTML(o) {
         <div class="text-xs text-ink/75 space-y-0.5 pt-2 border-t border-ink/10">
           <div class="flex justify-between"><span>Subtotal</span><span>${formatPrice(subtotal)}</span></div>
           ${shippingMXN > 0 ? `<div class="flex justify-between"><span>Envío</span><span>${formatPrice(shippingMXN)}</span></div>` : ""}
+          ${o.extras && o.extras.embalajeMXN > 0 ? `<div class="flex justify-between"><span>📦 Embalaje extra</span><span>${formatPrice(o.extras.embalajeMXN)}</span></div>` : ""}
+          ${o.extras && o.extras.seguroMXN > 0 ? `<div class="flex justify-between"><span>🛡️ Seguro adicional del envío</span><span>${formatPrice(o.extras.seguroMXN)}</span></div>` : ""}
           <div class="flex justify-between text-ink font-bold text-sm pt-1"><span>Total</span><span>${formatPrice(o.grandTotal)}</span></div>
         </div>
         ${orderAddressHTML(o)}
@@ -8167,6 +8240,20 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("americano-quote-form").addEventListener("input", () => clearCartError("americano-cart-error"));
   document.getElementById("login-form").addEventListener("input", () => document.getElementById("login-notice").classList.add("hidden"));
   document.getElementById("pay-mercadopago").addEventListener("click", payWithMercadoPago);
+  // Casillas de extras: recalculan totales; el "?" explica el embalaje extra.
+  ["extra-embalaje", "extra-seguro"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", () => { renderGrandTotal(); updateTransferNote(); });
+  });
+  const embInfo = document.getElementById("extra-embalaje-info");
+  const embModal = document.getElementById("embalaje-info-modal");
+  if (embInfo && embModal) {
+    const cerrarEmb = () => { embModal.classList.add("hidden"); embInfo.focus(); };
+    embInfo.addEventListener("click", () => { embModal.classList.remove("hidden"); document.getElementById("embalaje-info-close").focus(); });
+    document.getElementById("embalaje-info-close").addEventListener("click", cerrarEmb);
+    embModal.addEventListener("click", (e) => { if (e.target === embModal) cerrarEmb(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !embModal.classList.contains("hidden")) cerrarEmb(); });
+  }
   document.getElementById("cart-coupon-apply").addEventListener("click", applyCartCoupon);
   document.getElementById("cart-coupon-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); applyCartCoupon(); } });
   document.querySelectorAll('input[name="pay-method"]').forEach((r) => r.addEventListener("change", updatePayMethodUI));

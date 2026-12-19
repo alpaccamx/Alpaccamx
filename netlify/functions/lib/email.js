@@ -129,6 +129,8 @@ function orderBreakdownRowsHTML(order) {
   } else if (shippingMXN > 0) {
     rows.push(row("Envío", shippingMXN));
   }
+  if (order.extras && Number(order.extras.embalajeMXN) > 0) rows.push(row("📦 Embalaje extra", Number(order.extras.embalajeMXN)));
+  if (order.extras && Number(order.extras.seguroMXN) > 0) rows.push(row("🛡️ Seguro adicional del envío (de la paquetería)", Number(order.extras.seguroMXN)));
   if (order.pedidoCompartido) {
     rows.push(`<div style="display:flex;justify-content:space-between;font-size:14px;padding:2px 0;color:#5b3fa0;"><span>👯 Pedido compartido de Corea (${order.cupon || ""})</span><span>Sin mínimo</span></div>`);
   }
