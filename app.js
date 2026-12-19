@@ -6246,6 +6246,9 @@ const DIALOGS = [
   { panel: "review-overlay", close: "review-close", closedClass: "opacity-0" },
   { panel: "reviews-list-overlay", close: "reviews-list-close", closedClass: "opacity-0" },
   { panel: "shipping-times-overlay", close: "shipping-times-close", closedClass: "opacity-0" },
+  // Ventana "¿Qué es el embalaje extra?" del carrito: tiene que estar aquí
+  // para que, con el carrito abierto, no quede inert (sin poder tocarse).
+  { panel: "embalaje-info-modal", close: "embalaje-info-close", closedClass: "hidden" },
 ];
 
 // Pila de paneles abiertos; el último es el que está hasta arriba.
@@ -8252,7 +8255,6 @@ document.addEventListener("DOMContentLoaded", () => {
     embInfo.addEventListener("click", () => { embModal.classList.remove("hidden"); document.getElementById("embalaje-info-close").focus(); });
     document.getElementById("embalaje-info-close").addEventListener("click", cerrarEmb);
     embModal.addEventListener("click", (e) => { if (e.target === embModal) cerrarEmb(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !embModal.classList.contains("hidden")) cerrarEmb(); });
   }
   document.getElementById("cart-coupon-apply").addEventListener("click", applyCartCoupon);
   document.getElementById("cart-coupon-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); applyCartCoupon(); } });
