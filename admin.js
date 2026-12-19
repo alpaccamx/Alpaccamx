@@ -2072,8 +2072,20 @@ ${itemLines}
   /* Solo en pedidos pagados: botón para generar la guía real con Envíos
      Perros (cotiza, tú eliges la paquetería y se genera + avisa por
      WhatsApp). Caja fija 2x2x2 cm, solo el peso lo escribes tú. */
+  /* Pedidos con SEGURO adicional (casilla del checkout): la guía se hace A
+     MANO en la paquetería para contratar el seguro. Aquí no se genera. */
+  const conSeguro = (o) => !!(o && o.extras && o.extras.seguro);
+  function avisoSeguroHTML(os) {
+    const lista = os.map((o) => `#${orderNumber(o)} (seguro ${formatPrice(o.extras.seguroMXNBase || o.extras.seguroMXN || 0)})`).join(", ");
+    return `<div style="background:#e8f2fc;border:2px solid #7fb2e5;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;">
+      <b>🛡️ ${os.length > 1 ? "Estos pedidos llevan" : "Este pedido lleva"} SEGURO: ${escapeHtml(lista)}</b>
+      <div style="margin-top:4px;">⚠️ <b>La guía la tienes que hacer A MANO</b> en la paquetería (contratando el seguro por el valor del pedido). <b>Aquí no se puede generar.</b> Cuando la tengas, pega el número de guía en el pedido.</div>
+    </div>`;
+  }
+
   function guideBlockHTML(o) {
     if (o.status !== "paid" || isEntregaPersonal(o)) return "";
+    if (conSeguro(o) && !o.trackingNumber) return avisoSeguroHTML([o]);
     const c = o.customer || {};
     return `
       <div class="guide-block">
@@ -6904,7 +6916,7 @@ ${itemLines}
       const base = {
         tipo: "pedido", id: o.id, o, email: pmEmail(o.customerEmail), tel: pmTel(c.phone), nombre: c.name || "", kg: kgOrden(o), fecha: o.createdAt,
         titulo: `🧾 Pedido #${orderNumber(o)}`,
-        detalle: `${piezas} pieza${piezas === 1 ? "" : "s"} · ${(o.items || []).slice(0, 2).map((it) => it.nombre).join(", ")}${(o.items || []).length > 2 ? "…" : ""}${o.extras && o.extras.embalaje ? " · 📦 EMBALAJE EXTRA" : ""}${o.extras && o.extras.seguro ? " · 🛡️ CON SEGURO (aségurala al hacer la guía)" : ""}`,
+        detalle: `${piezas} pieza${piezas === 1 ? "" : "s"} · ${(o.items || []).slice(0, 2).map((it) => it.nombre).join(", ")}${(o.items || []).length > 2 ? "…" : ""}${o.extras && o.extras.embalaje ? " · 📦 EMBALAJE EXTRA" : ""}${o.extras && o.extras.seguro ? " · 🛡️ CON SEGURO: guía A MANO, no desde aquí" : ""}`,
         go: { go: pedidoTipo(o) === "corea" ? "corea" : "pedidos", q: `#${orderNumber(o)}` },
       };
       if (o.status === "pending") return E({ ...base, estado: "falta", nota: `💳 falta su pago (${formatPrice(o.grandTotal)})` });
@@ -7135,16 +7147,28 @@ ${itemLines}
   function pmCajaHTML(g) {
     const c = pmCaja;
     if (!c || c.key !== g.id) return "";
+    // Pedidos de esta caja que llevan SEGURO: su guía se hace a mano.
+    const segs = (c.orderIds || []).map((id) => allOrders.find((x) => x.id === id)).filter((o) => o && conSeguro(o));
     if (c.paso === "dir") {
       const d = c.dir;
       const inp = (k, l, v, extra = "") => `<label>${l}<input data-pmf="${k}" type="text" value="${escapeHtml(v || "")}" ${extra}></label>`;
       return `<div style="background:#fdf6f9;border:2px solid #f0d5e0;border-radius:14px;padding:12px;margin-top:10px;">
         <div style="font-weight:700;">📦 Armar la caja: ${c.paqueteIds.length ? `${c.paqueteIds.length} paquete${c.paqueteIds.length > 1 ? "s" : ""}` : ""}${c.paqueteIds.length && c.orderIds.length ? " + " : ""}${c.orderIds.length ? `${c.orderIds.length} pedido${c.orderIds.length > 1 ? "s" : ""}` : ""}${(c.apartadoIds || []).length ? ` + ${c.apartadoIds.length} del Sephora Sale` : ""}</div>
         <div class="meta">¿A dónde va? Revisa la dirección; en el siguiente paso eliges paquetería y se hace la guía.</div>
+        ${segs.length ? avisoSeguroHTML(segs) : ""}
         <button type="button" class="btn-primary" data-pm-checklist style="padding:6px 12px;font-size:13px;margin:6px 0;">✅ Checklist para armar la caja</button>
         <div class="grid" style="margin-top:8px;">${inp("nombre", "Nombre de quien recibe", d.nombre)}${inp("telefono", "Teléfono", d.telefono)}${inp("calle", "Calle y número", d.calle)}${inp("colonia", "Colonia", d.colonia)}${inp("ciudad", "Ciudad", d.ciudad)}${inp("estado", "Estado", d.estado)}${inp("cp", "Código postal", d.cp, 'maxlength="5" inputmode="numeric"')}${inp("referencias", "Referencias", d.referencias)}</div>
         <div data-pm-err style="color:#b33660;font-size:13px;margin-top:6px;"></div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-dir-seguir>Seguir: elegir paquetería ›</button><button type="button" class="btn-secondary" data-pm-cancelar>Cancelar</button></div>
+      </div>`;
+    }
+    // Con seguro no se hace la guía aquí: se hace a mano y se pega el número.
+    if (segs.length) {
+      return `<div style="background:#fdf6f9;border:2px solid #f0d5e0;border-radius:14px;padding:12px;margin-top:10px;">
+        <div style="font-weight:700;">📦 Armar la caja</div>
+        ${avisoSeguroHTML(segs)}
+        <div class="meta">Arma la caja con el checklist si quieres, y haz la guía en la paquetería. Después, en la tarjeta del pedido, pega el número de guía y se marca como enviado.</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-checklist style="padding:6px 12px;font-size:13px;">✅ Checklist para armar la caja</button><button type="button" class="btn-secondary" data-pm-cancelar>Cerrar</button></div>
       </div>`;
     }
     // paso "guia": mismo formulario de guía de Dirección americana.
