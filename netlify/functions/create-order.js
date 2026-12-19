@@ -206,6 +206,8 @@ exports.handler = async (event) => {
       source, items: requested, customer, soldMap,
       sinMinimo: !!(couponDoc && couponDoc.sinMinimo),
       koreaPorKgMXN: couponDoc && couponDoc.sinMinimo ? Number(couponDoc.envioKg) || 0 : 0,
+      // Casillas opcionales del checkout: { embalaje: true, seguro: true }.
+      extras: body.extras,
     });
   } catch (err) {
     console.error("No se pudieron cargar precios y envíos:", err);
@@ -303,6 +305,9 @@ exports.handler = async (event) => {
     shippingMXNBase: priced.shippingMXNBase,
     cardFeeMXN: priced.cardFeeMXN,
     grandTotal: priced.grandTotal,
+    // Embalaje extra y/o seguro adicional que marcó en el checkout (ya van
+    // sumados en grandTotal). Mae los ve en /admin.html.
+    ...(priced.extras && (priced.extras.embalaje || priced.extras.seguro) ? { extras: priced.extras } : {}),
     ...(cupon ? { cupon, descuento } : {}),
     ...(couponDoc && couponDoc.sinMinimo ? { pedidoCompartido: true, ...(couponDoc.envioKg > 0 ? { envioKgCompartido: Number(couponDoc.envioKg) } : {}) } : {}),
     shippingKoreaMXN: priced.shippingKoreaMXN,
@@ -405,6 +410,11 @@ exports.handler = async (event) => {
       unit_price: order.shippingMXN,
       currency_id: "MXN",
     });
+  }
+  // Embalaje extra / seguro: con cupón ya van dentro del renglón del total.
+  if (order.extras && !(order.descuento > 0)) {
+    if (order.extras.embalajeMXN > 0) mpItems.push({ title: "Embalaje extra", quantity: 1, unit_price: order.extras.embalajeMXN, currency_id: "MXN" });
+    if (order.extras.seguroMXN > 0) mpItems.push({ title: "Seguro adicional del envío (paquetería)", quantity: 1, unit_price: order.extras.seguroMXN, currency_id: "MXN" });
   }
 
   const preferenceBody = {

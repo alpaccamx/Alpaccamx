@@ -461,7 +461,33 @@ const round2 = (n) => Math.round(n * 100) / 100;
    items: [{ sku, qty, enStock }] tal como los manda el navegador (solo se
    usan sku, qty y enStock; el precio y el peso se buscan aquí).
    soldMap: Map(sku -> piezas vendidas) para descontar del stock. */
-async function priceOrder({ source, items, customer, soldMap, sinMinimo = false, koreaPorKgMXN = 0 }) {
+/* Extras opcionales del checkout:
+   - Embalaje extra: $50.
+   - Seguro adicional en la guía (lo da la paquetería, no Alpacca): 10% del
+     valor de los productos del pedido + $50.
+   A precio de tarjeta se les suma la misma comisión que a todo lo demás
+   (precio x 1.06, redondeado hacia arriba). app.js tiene la misma cuenta
+   (cartExtrasMXN): si cambia una, hay que cambiar la otra. */
+const EMBALAJE_EXTRA_MXN = 50;
+const SEGURO_PCT = 10;
+const SEGURO_FIJO_MXN = 50;
+
+function extrasCargos(extras, { subtotalBase, tarjetaPct = 0, useTarjeta = false } = {}) {
+  const e = extras && typeof extras === "object" ? extras : {};
+  const embalajeBase = e.embalaje === true ? EMBALAJE_EXTRA_MXN : 0;
+  const seguroBase = e.seguro === true ? Math.ceil(((Number(subtotalBase) || 0) * SEGURO_PCT) / 100) + SEGURO_FIJO_MXN : 0;
+  const conTarjeta = (n) => (n > 0 ? ceilTo(n * (1 + (tarjetaPct || 0) / 100), 1) : 0);
+  return {
+    embalaje: e.embalaje === true,
+    seguro: e.seguro === true,
+    embalajeMXNBase: embalajeBase,
+    seguroMXNBase: seguroBase,
+    embalajeMXN: useTarjeta ? conTarjeta(embalajeBase) : embalajeBase,
+    seguroMXN: useTarjeta ? conTarjeta(seguroBase) : seguroBase,
+  };
+}
+
+async function priceOrder({ source, items, customer, soldMap, sinMinimo = false, koreaPorKgMXN = 0, extras = null }) {
   const { catalog, stock, state } = await loadPricingData();
   const useTarjeta = source === "mercadopago";
 
@@ -569,6 +595,9 @@ async function priceOrder({ source, items, customer, soldMap, sinMinimo = false,
   }
   const shippingMXN = shipping ? (useTarjeta ? shipping.totalMXNTarjeta : shipping.totalMXN) : 0;
   const shippingMXNBase = shipping ? shipping.totalMXN : 0;
+  const extrasCobro = extrasCargos(extras, { subtotalBase, tarjetaPct: state.settings.transferDiscountPct || 0, useTarjeta });
+  const extrasTotal = extrasCobro.embalajeMXN + extrasCobro.seguroMXN;
+  const extrasTotalBase = extrasCobro.embalajeMXNBase + extrasCobro.seguroMXNBase;
 
   return {
     ok: true,
@@ -577,7 +606,8 @@ async function priceOrder({ source, items, customer, soldMap, sinMinimo = false,
     subtotalBase: round2(subtotalBase),
     shippingMXN: round2(shippingMXN),
     shippingMXNBase: round2(shippingMXNBase),
-    grandTotal: round2(subtotal + shippingMXN),
+    grandTotal: round2(subtotal + shippingMXN + extrasTotal),
+    extras: extrasCobro,
     entregaPersonal,
     juntarPendiente,
     exchangeRate: state.settings.exchangeRate || 0,
@@ -591,7 +621,7 @@ async function priceOrder({ source, items, customer, soldMap, sinMinimo = false,
     // Cuántos envíos desde Corea se cotizaron (cada caja va aparte).
     shippingKoreaEnvios: shipping ? shipping.coreaEnvios : 0,
     weightKg: round2(weight),
-    cardFeeMXN: round2(Math.max(0, (subtotal - subtotalBase) + (shippingMXN - shippingMXNBase))),
+    cardFeeMXN: round2(Math.max(0, (subtotal - subtotalBase) + (shippingMXN - shippingMXNBase) + (extrasTotal - extrasTotalBase))),
   };
 }
 
@@ -609,6 +639,10 @@ function matchesClientTotals(priced, client) {
 module.exports = {
   isJuarezAddress,
   priceOrder,
+  extrasCargos,
+  EMBALAJE_EXTRA_MXN,
+  SEGURO_PCT,
+  SEGURO_FIJO_MXN,
   matchesClientTotals,
   loadPricingData,
   // Expuestos para la prueba de paridad con app.js.

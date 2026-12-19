@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261218c">
+<link rel="stylesheet" href="./styles.css?v=20261219a">
 <!-- Precargas: el navegador empieza a bajar estos archivos de inmediato,
      sin esperar a que corra app.js (que es quien pinta el banner).
      OJO: si cambias el PRIMER slide de CONFIG.HERO_SLIDES en app.js,
@@ -933,6 +933,14 @@
         <span id="cart-shipping-nacional-label">🚚 Envío nacional (estimado)</span>
         <span id="cart-shipping-nacional" class="text-right">$0.00</span>
       </div>
+      <div id="cart-extra-embalaje-row" class="hidden flex items-center justify-between gap-x-2 flex-wrap font-semibold text-ink">
+        <span>📦 Embalaje extra</span>
+        <span id="cart-extra-embalaje" class="text-right">$0.00</span>
+      </div>
+      <div id="cart-extra-seguro-row" class="hidden flex items-center justify-between gap-x-2 flex-wrap font-semibold text-ink">
+        <span>🛡️ Seguro adicional del envío</span>
+        <span id="cart-extra-seguro" class="text-right">$0.00</span>
+      </div>
       <div id="cart-coupon-row" class="hidden flex items-center justify-between font-semibold text-rose-ink">
         <span id="cart-coupon-label">🎟️ Cupón</span>
         <span id="cart-coupon-amount" class="text-right"></span>
@@ -1077,6 +1085,22 @@
         <textarea id="customer-notes" rows="2" placeholder="Color, talla, comentarios..."
           class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac"></textarea>
       </div>
+      <fieldset class="pt-3 space-y-2" aria-label="Extras opcionales para tu envío">
+        <legend class="text-xs font-semibold text-ink/75 mb-1">Extras para tu envío (opcional)</legend>
+        <div class="flex items-start gap-2">
+          <input id="extra-embalaje" type="checkbox" class="mt-1 h-4 w-4 shrink-0" />
+          <label for="extra-embalaje" class="text-xs text-ink/85 flex-1">📦 Quiero <b>embalaje extra</b> para mi pedido <b>(+$50)</b></label>
+          <button type="button" id="extra-embalaje-info" aria-label="¿Qué es el embalaje extra?" aria-haspopup="dialog"
+            class="tap shrink-0 w-5 h-5 rounded-full border border-ink/30 text-[11px] font-bold leading-none text-ink/70 hover:bg-ink/5">?</button>
+        </div>
+        <div>
+          <div class="flex items-start gap-2">
+            <input id="extra-seguro" type="checkbox" class="mt-1 h-4 w-4 shrink-0" />
+            <label for="extra-seguro" class="text-xs text-ink/85 flex-1">🛡️ Quiero <b>seguro adicional</b> en la guía de mi pedido <b>(10% del costo de mi pedido + $50)</b></label>
+          </div>
+          <p class="text-[11px] text-ink/65 ml-6 mt-0.5">Este seguro lo da la <b>paquetería</b>, no Alpacca. <span id="extra-seguro-monto"></span></p>
+        </div>
+      </fieldset>
       <div class="flex items-start gap-2 pt-3">
         <input id="customer-consent" required type="checkbox"
           class="mt-1 h-4 w-4 shrink-0" />
@@ -1086,7 +1110,7 @@
           <a href="./reembolsos.html" target="_blank" rel="noopener" class="text-rose-ink underline">Política de Reembolsos<span class="sr-only"> (se abre en una pestaña nueva)</span></a>, y entiendo que en
           <a href="./terminos.html#temporada-alta" target="_blank" rel="noopener" class="text-rose-ink underline">temporada alta<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
           (Buen Fin, Navidad, Reyes, ventas especiales, etc.) los tiempos de preparación y de la paquetería pueden alargarse, y que un retraso o que la respuesta a mis mensajes no sea inmediata no es motivo de cancelación ni de reembolso (los avisos generales se dan en el grupo de WhatsApp y es mi responsabilidad estar al pendiente de ellos). También entiendo que las guías de envío
-          <a href="./terminos.html#seguro" target="_blank" rel="noopener" class="text-rose-ink underline">no incluyen seguro<span class="sr-only"> (se abre en una pestaña nueva)</span></a>, y que si quiero asegurar mi paquete debo pedirlo antes de que se genere mi guía, con costo adicional. *
+          <a href="./terminos.html#seguro" target="_blank" rel="noopener" class="text-rose-ink underline">no incluyen seguro<span class="sr-only"> (se abre en una pestaña nueva)</span></a> a menos que yo marque la casilla de seguro adicional de este formulario: sin esa casilla, mi paquete viaja sin seguro; si la marco, el seguro es de la paquetería (no de Alpacca) y se cobra junto con mi pedido. *
         </label>
       </div>
 
@@ -1593,9 +1617,19 @@
      cambiada, límite de piezas). Se llena desde announce() en app.js. -->
 <div id="live-region" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="./app.js?v=20261218c"></script>
+<script src="./app.js?v=20261219a"></script>
 <script src="./swm.js?v=20261213b"></script>
-<script src="./preventa.js?v=20261218c"></script>
+<script src="./preventa.js?v=20261219a"></script>
 <script src="./kits.js"></script>
+
+<div id="embalaje-info-modal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true" aria-labelledby="embalaje-info-title">
+  <div class="relative w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+    <h2 id="embalaje-info-title" class="font-display text-lg font-bold text-ink">📦 ¿Qué es el embalaje extra?</h2>
+    <p class="mt-2 text-sm text-ink/85">Es una protección adicional para tu pedido: lo envolvemos con material extra (por ejemplo, emplayado y relleno) para que viaje más protegido, sobre todo si llevas líquidos, vidrio o productos delicados.</p>
+    <p class="mt-2 text-sm text-ink/85">Tiene un costo de <b>$50</b> por pedido y se suma al total.</p>
+    <p class="mt-2 text-xs text-ink/65">No es un seguro: reduce el riesgo de que algo se maltrate, pero no lo elimina. Si quieres protección en caso de pérdida o daño, puedes marcar también la casilla de seguro adicional.</p>
+    <button type="button" id="embalaje-info-close" class="tap mt-4 w-full rounded-full bg-rose-deep px-5 py-2.5 text-sm font-semibold text-cream hover:bg-rose-ink transition">Entendido</button>
+  </div>
+</div>
 </body>
 </html>
