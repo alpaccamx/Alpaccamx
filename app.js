@@ -4517,8 +4517,14 @@ function compareByMarcaThenNombre(a, b) {
   if (marcaA && !marcaB) return -1;
   const marcaCompare = marcaA.localeCompare(marcaB, "es", { sensitivity: "base" });
   if (marcaCompare !== 0) return marcaCompare;
+  // La colección Fruit Fusion de Bath & Body Works va junta (antes quedaba
+  // regada entre los demás mist por orden alfabético).
+  const fa = FRUIT_FUSION_RE.test(a.nombre || "") ? 0 : 1;
+  const fb = FRUIT_FUSION_RE.test(b.nombre || "") ? 0 : 1;
+  if (fa !== fb) return fa - fb;
   return (a.nombre || "").localeCompare(b.nombre || "", "es", { sensitivity: "base" });
 }
+const FRUIT_FUSION_RE = /^body mist\b[^()]*?(?:#|·\s*)(berry bliss|cherry crush|watermelon whirl|tangerine twirl|plum please)\s*$|body mist.*\(#(berry bliss|cherry crush|watermelon whirl|tangerine twirl|plum please)\)/i;
 
 function renderStockGrid(restore = true) {
   // Lo agotado no se muestra en Stock en México (regresa solo cuando Mae le
