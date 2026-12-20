@@ -1796,9 +1796,15 @@ async function loadSoldStock() {
   }
 }
 
+/* Estado de la carga del stock: mientras baja la tabla (o si falla), la
+   sección "Stock en México" no debe decir "no hay productos" -- eso
+   confundía a las clientas cuando solo estaba cargando. */
+let stockLoadState = "loading"; // "loading" | "ok" | "error"
+let stockLoadRetried = false;
+
 async function loadStockData() {
   const isPlaceholder = !CONFIG.STOCK_CSV_URL || CONFIG.STOCK_CSV_URL.includes("PEGA_AQUI");
-  if (isPlaceholder) return;
+  if (isPlaceholder) { stockLoadState = "ok"; return; }
   try {
     // Primero desde alpacca.mx (más rápido y confiable en celular); si
     // fallara, directo de Google Sheets.
@@ -1811,6 +1817,7 @@ async function loadStockData() {
     }
     await loadSoldStock();
     stockData = csvToStockData(text);
+    stockLoadState = "ok";
     applyStockData();
     syncCartWithProducts();
     renderAll();
@@ -1818,6 +1825,14 @@ async function loadStockData() {
     retryProductLink();
   } catch (err) {
     console.warn("No se pudo cargar la tabla de stock:", err);
+    // Un reintento automático; si también falla, la sección lo dice.
+    if (!stockLoadRetried) {
+      stockLoadRetried = true;
+      setTimeout(loadStockData, 3000);
+    } else {
+      stockLoadState = "error";
+      refreshCurrentView();
+    }
   }
 }
 
@@ -4876,6 +4891,11 @@ function renderListing(key) {
   wireVariantSelectors(grid);
   if (empty) {
     empty.classList.toggle("hidden", items.length > 0);
+    if (key === "stock" && !items.length && !st.raw.length) {
+      empty.textContent = stockLoadState === "loading" ? "Cargando los productos en stock…"
+        : stockLoadState === "error" ? "No pudimos cargar el stock en este momento. Recarga la página para intentar de nuevo."
+        : "Por el momento no hay productos en stock para entrega inmediata.";
+    }
     if (!items.length && st.raw.length) {
       empty.textContent = st.filters.disp && listingItems(key, { keepFiltersExceptDisp: true }).length
         ? "No hay productos disponibles con esos filtros. Desmarca \u201cSolo disponibles\u201d para ver los agotados."
