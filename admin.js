@@ -6625,6 +6625,7 @@ ${itemLines}
     return `<div data-swm-registro data-reg="${escapeHtml(reg)}" data-cargo="${cargo}" style="margin-top:8px;background:#f4f8ff;border-radius:10px;padding:8px 10px;">
       <div class="meta">📝 Ella registró este paquete: <b>${escapeHtml(swmFechaHora(reg) || "—")}</b></div>
       <label>Llegó a la dirección americana (fecha y hora, según la paquetería)<input data-reg-llego type="datetime-local" value="${escapeHtml(swmLocalInput(p.llegoDireccionAt))}"></label>
+      ${p.llegoAuto ? `<div class="meta" style="color:#2f6f4f;">🤖 La hora de llegada la detectó el sistema con la paquetería (revísala).${p.registroTardioAuto ? ` <b>El cargo de ${formatPrice(p.cargoSinRegistro || cargo)} se puso solo:</b> si está mal, quita la casilla y toca Guardar.` : ""}</div>` : ""}
       <div class="meta" data-reg-veredicto style="margin:6px 0;">${swmVeredictoRegistro(reg, p.llegoDireccionAt, cargo)}</div>
       <label style="display:block;"><input data-reg-cobrar type="checkbox" ${p.registroTardio || tarde ? "checked" : ""} style="width:auto;display:inline-block;margin:0 6px 0 0;vertical-align:middle;">Cobrar ${formatPrice(cargo)} por registrar la guía después de que llegó (se suma a su envío)</label>
       <div style="margin-top:8px;"><button type="button" class="btn-secondary" data-swm-reg-guardar style="padding:6px 12px;font-size:13px;">💾 Guardar</button>${p.registroTardio ? ` <span class="meta">✅ Ya tiene el cargo de ${formatPrice(p.cargoSinRegistro || cargo)}</span>` : ""}</div>

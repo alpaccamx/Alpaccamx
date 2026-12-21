@@ -22,6 +22,12 @@
 [functions."check-deliveries-scheduled"]
   schedule = "0 15 * * *"
 
+# Cada 3 horas: ¿ya llegaron a la dirección americana los paquetes que las
+# clientas registraron? Si los registraron después de que llegaron, se les pone
+# el cargo de $80 -- ver netlify/functions/swm-arrival-scheduled.js.
+[functions."swm-arrival-scheduled"]
+  schedule = "0 */3 * * *"
+
 # "Candados" de navegador estándar -- protegen contra que alguien
 # incruste el sitio en otra página (clickjacking), fuerzan HTTPS, y
 # limitan de dónde se puede cargar código/estilos/imágenes (CSP). Todos

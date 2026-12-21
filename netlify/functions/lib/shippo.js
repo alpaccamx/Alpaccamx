@@ -61,4 +61,38 @@ async function getTrackingStatus(carrierLabel, trackingNumber) {
   }
 }
 
-module.exports = { getTrackingStatus, carrierTokenFor };
+/* Igual que getTrackingStatus pero regresa también CUÁNDO se entregó (hora
+   que marca la paquetería). Regresa { status, deliveredAt } o null. */
+async function getTrackingDetails(carrierLabel, trackingNumber) {
+  const apiKey = process.env.SHIPPO_API_KEY;
+  const carrier = carrierTokenFor(carrierLabel);
+  if (!apiKey || !carrier || !trackingNumber) return null;
+  try {
+    const res = await fetch(`${SHIPPO_API}/tracks/${carrier}/${encodeURIComponent(trackingNumber)}/`, {
+      headers: { Authorization: `ShippoToken ${apiKey}` },
+    });
+    if (!res.ok) {
+      console.error("Error consultando el rastreo en Shippo:", res.status, await res.text());
+      return null;
+    }
+    return detallesDeRastreo(await res.json());
+  } catch (err) {
+    console.error("Error de red consultando Shippo:", err);
+    return null;
+  }
+}
+
+/* De la respuesta de Shippo: estatus y hora de entrega (la última vez que
+   la paquetería marcó DELIVERED). */
+function detallesDeRastreo(data) {
+  const ts = (data && data.tracking_status) || {};
+  const status = ts.status || null;
+  const entregas = ((data && data.tracking_history) || []).filter((h) => h && h.status === "DELIVERED" && h.status_date);
+  let deliveredAt = null;
+  if (entregas.length) deliveredAt = entregas.map((h) => h.status_date).sort().pop();
+  else if (status === "DELIVERED" && ts.status_date) deliveredAt = ts.status_date;
+  if (deliveredAt && isNaN(new Date(deliveredAt).getTime())) deliveredAt = null;
+  return { status, deliveredAt };
+}
+
+module.exports = { getTrackingStatus, getTrackingDetails, detallesDeRastreo, carrierTokenFor };

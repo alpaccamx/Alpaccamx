@@ -171,6 +171,8 @@ exports.handler = async (event) => {
         const cobrar = b.cobrar === true;
         const rec = await mutateRecord("paquete", id, (p) => {
           if (["cancelado", "enviado", "entregado"].includes(p.status)) return p;
+          // Si Mae lo guarda a mano, ya no cuenta como "detectado automáticamente".
+          delete p.llegoAuto; delete p.registroTardioAuto;
           if (llego) p.llegoDireccionAt = llego.toISOString(); else delete p.llegoDireccionAt;
           // Si ya estaba recibido, la hora de llegada también corrige "llegó".
           if (llego && p.status === "recibido" && !p.enMexicoAt) p.receivedAt = p.llegoDireccionAt;
