@@ -5,7 +5,10 @@
 // GET ?archivo=<key>  → el archivo (foto de paquete, comprobante o factura de un paquete)
 // GET ?buscarClienta=<texto> → { clientas: [{ email, name, phone, casillero }] }  (acepta "ALP-ANA L")
 // POST { accion, ... }:
-//   recibir_paquete   { id, kg, alto, ancho, largo, fotos?: [{ dataBase64, contentType }], notaClienta?, enUSA? }
+//   recibir_paquete   { id, kg, alto, ancho, largo, fotos?: [{ dataBase64, contentType }], notaClienta?, enUSA?, llegoAt?, cobrarTarde? }
+//                     (llegoAt = fecha/hora en que llegó a la dirección; si la clienta registró la guía
+//                     después, se cobran $80. cobrarTarde true/false lo decide Mae)
+//   registro_tarde    { id, llegoAt, cobrar }  (corregir hora de llegada y poner/quitar los $80 de un paquete ya recibido)
 //                     (enUSA: llegó a la dirección americana pero todavía no cruza;
 //                      después se marca con paquete_en_mexico y ahí se arma su envío)
 //   sin_registrar     { email?, etiqueta, tienda?, rastreo?, kg, alto, ancho, largo, fotos?, notaClienta? }
@@ -60,7 +63,7 @@ const { REVISION_FOTOS, pesoCobrable, crucePorComision, CARGO_SIN_REGISTRO, DIAS
 const { getCustomerByEmail, searchCustomers } = require("./lib/customer-store.js");
 const { getCoupon, discountFor } = require("./lib/coupons.js");
 const { ponerCruceAnticipado, valorEnPesos } = require("./lib/swm-core.js");
-const { soltarNoAsignados, ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, cotizacionSugerida, cotizarEnvio, despacharConGuia, envioAutomatico, aplicarPago, avisar, textoEnCamino, formatPriceMXN, tiposDeCambio, lealtadDe } = require("./lib/swm-core.js");
+const { soltarNoAsignados, ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, cotizacionSugerida, cotizarEnvio, refrescarConsolidacion, despacharConGuia, envioAutomatico, aplicarPago, avisar, textoEnCamino, formatPriceMXN, tiposDeCambio, lealtadDe } = require("./lib/swm-core.js");
 
 const num = (v) => Math.max(0, parseFloat(v) || 0);
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
@@ -68,6 +71,28 @@ const now = () => new Date().toISOString();
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const KINDS = ["paquete", "compra", "envio"];
 const push = (r, status, extra) => { r.history = [...(r.history || []), { at: now(), status, ...(extra || {}) }]; };
+
+/* Fecha y hora en que el paquete llegó a la dirección americana (la que dice
+   la paquetería). Si no viene o no es válida, ahora. No se acepta en el futuro. */
+function leerLlegada(v) {
+  const t = Date.parse(String(v || ""));
+  if (!Number.isFinite(t)) return now();
+  return new Date(Math.min(t, Date.now())).toISOString();
+}
+
+/* ¿La clienta registró su guía después de que el paquete llegó? Entonces se
+   cobra el cargo de paquete sin registrar ($80). Solo para paquetes que
+   registró ella (no compras de Mae ni los que ya llegaron "sin registro").
+   cobrar: true/false lo decide Mae; si no viene, se cobra si fue tarde. */
+function aplicarRegistroTarde(p, llegoAt, cobrar) {
+  if (p.origen !== "propio") return p;
+  p.llegoDireccionAt = llegoAt;
+  const tarde = !!p.createdAt && String(p.createdAt) > String(llegoAt);
+  p.registroTarde = tarde;
+  if (cobrar === true || (cobrar == null && tarde)) p.cargoSinRegistro = CARGO_SIN_REGISTRO;
+  else delete p.cargoSinRegistro;
+  return p;
+}
 
 /* Correos de un paquete: llegó al almacén y ya cruzó a México (aquí empieza
    a contar el almacenaje gratis). Regresan [asunto, html]. */
@@ -77,6 +102,7 @@ function correoLlego(rec, yaEstaba, nFotos, envio) {
     <h2 style="margin:0 0 8px;font-size:20px;">${yaEstaba ? "Actualicé tu paquete" : usa ? "¡Tu paquete llegó a la dirección americana! 🇺🇸" : "¡Tu paquete llegó a nuestro almacén!"}</h2>
     <p style="font-size:14px;">${esc([rec.tienda, rec.rastreo && `rastreo ${rec.rastreo}`].filter(Boolean).join(" · "))}${rec.cobrable ? ` · ${rec.cobrable} kg` : ""}.${nFotos ? ` Te adjuntamos ${nFotos === 1 ? "la foto" : `las ${nFotos} fotos`} de tu paquete (también las ves en tu casillero).` : ""}</p>
     ${rec.notaClienta ? `<p style="font-size:14px;background:#fdf2f6;border-radius:10px;padding:10px 12px;">${esc(rec.notaClienta)}</p>` : ""}
+    ${!yaEstaba && rec.origen === "propio" && rec.cargoSinRegistro ? `<p style="font-size:14px;">⏰ Registraste tu guía después de que tu paquete llegó a la dirección, así que se suma un cargo de <b>${formatPriceMXN(rec.cargoSinRegistro)}</b> a tu envío.</p>` : ""}
     <p style="font-size:14px;">${yaEstaba ? "" : usa ? "Ya lo tenemos en Estados Unidos. Te aviso en cuanto cruce a México 🇲🇽." : envio ? "Ya está en México 🇲🇽 y ya estoy preparando tu envío a casa. En cuanto tenga tu guía te llega lo que tienes que pagar." : "Ya está en México 🇲🇽. Para mandártelo, pon tu dirección de envío en tu casillero."}</p>`];
 }
 
@@ -146,7 +172,9 @@ exports.handler = async (event) => {
           // Recibir = cruzar (ya cuenta como en México), salvo que Mae diga
           // que apenas llegó a la dirección americana.
           if (p.status === "registrado") {
-            p.status = "recibido"; p.receivedAt = now();
+            const llego = leerLlegada(b.llegoAt);
+            p.status = "recibido"; p.receivedAt = llego;
+            aplicarRegistroTarde(p, llego, typeof b.cobrarTarde === "boolean" ? b.cobrarTarde : null);
             if (b.enUSA) push(p, "recibido_usa");
             else { p.enMexicoAt = p.enMexicoAt || now(); push(p, "recibido"); }
           }
@@ -166,12 +194,35 @@ exports.handler = async (event) => {
         const rec = await mutateRecord("paquete", id, (p) => {
           if (p.status !== "recibido" || p.enMexicoAt) return p;
           p.status = "registrado"; delete p.receivedAt;
+          if (p.origen === "propio") { delete p.llegoDireccionAt; delete p.registroTarde; delete p.cargoSinRegistro; }
           push(p, "recibido_deshecho");
           return p;
         });
         if (!rec) return json(404, { error: "No existe ese paquete." });
         if (rec.status !== "registrado") return json(409, { error: "Ese paquete ya cruzó a México o ya va en un envío: no se puede regresar." });
         return json(200, { paquete: rec });
+      }
+
+      // Corregir a qué hora llegó a la dirección y si se cobran los $80 por
+      // registrar la guía tarde (paquete ya recibido y sin envío pagado).
+      case "registro_tarde": {
+        const antes = await getRecord("paquete", id);
+        if (!antes) return json(404, { error: "No existe ese paquete." });
+        if (antes.origen !== "propio") return json(409, { error: "Este cargo solo aplica a paquetes que registró la clienta." });
+        if (!["recibido", "en_envio", "en_mexico"].includes(antes.status)) return json(409, { error: "Ese paquete todavía no llega o ya se envió." });
+        const envio = antes.envioId ? await getRecord("envio", antes.envioId) : null;
+        if (envio && ((envio.pago && envio.pago.status === "pagado") || ["enviado", "entregado"].includes(envio.status))) return json(409, { error: `Su envío ${envio.folio} ya está pagado: el cargo ya no se puede cambiar desde aquí.` });
+        const llego = leerLlegada(b.llegoAt);
+        const rec = await mutateRecord("paquete", id, (p) => {
+          aplicarRegistroTarde(p, llego, typeof b.cobrar === "boolean" ? b.cobrar : null);
+          p.receivedAt = llego;
+          push(p, "llegada_corregida", { llegoAt: llego, cargo: p.cargoSinRegistro || 0 });
+          return p;
+        });
+        // Si su envío todavía no se cotiza, el cobro sugerido se actualiza solo.
+        if (envio) await refrescarConsolidacion(envio.id);
+        const yaCotizado = !!(envio && envio.status === "cotizado");
+        return json(200, { paquete: rec, yaCotizado, envioFolio: envio ? envio.folio : "" });
       }
       case "sin_registrar": {
         let dueña = null;
