@@ -555,6 +555,7 @@ function swmPaqueteCardHTML(p) {
       ? swmEditarFormHTML(p)
       : `<button type="button" data-swm-editar-toggle="${escapeHtml(p.id)}" class="mt-2 mr-3 text-xs font-semibold text-rose-ink underline">✏️ Editar mis datos</button>`) : ""}
     ${p.status === "registrado" && p.origen !== "compra" ? `<button type="button" data-swm-cancel="paquete:${escapeHtml(p.id)}" class="mt-2 text-xs text-ink/60 underline">Cancelar registro</button>` : ""}
+    ${p.registroTardio && !p.datosPendientes ? `<p class="mt-3 rounded-xl bg-sale/[0.06] border border-sale/30 p-3 text-sm">⚠️ Este paquete se registró después de que ya había llegado a la dirección. Se suma un cargo de <b>${swmMXN(p.cargoSinRegistro || 80)}</b> a tu envío.</p>` : ""}
     ${p.datosPendientes ? `<form data-swm-completar="${escapeHtml(p.id)}" class="mt-3 rounded-xl bg-sale/[0.06] border border-sale/30 p-3 space-y-2" novalidate>
       <p class="text-sm"><b>⚠️ Este paquete llegó sin registrar.</b> Sube las capturas de tu compra y dime cuánto costó para poder enviártelo. Se suma un cargo de <b>${swmMXN(p.cargoSinRegistro || 80)}</b> a tu envío.</p>
       ${swmDeclaracionHTML()}
