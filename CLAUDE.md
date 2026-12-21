@@ -22,3 +22,4 @@
 - En mensajes para el grupo no pongas datos personales (nombre de la clienta ni número de pedido).
 - No digas "tienes razón" si Mae todavía no ha hablado con la clienta.
 - Antes de dar un mensaje o link, revisa que no tenga ninguna de estas palabras.
+- **Referencias:** siempre que una clienta pida referencias, dale este link (historia destacada de Instagram): https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MTA4OTEwNTg1ODQ0MjA0?story_media_id=3972647563868665130&avpt=MTBvbm5vZWVwc2c0bQ==
