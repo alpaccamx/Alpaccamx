@@ -6596,6 +6596,47 @@ ${itemLines}
     return kg <= 15 ? SWM_TARIFA[kg] : SWM_TARIFA[15] + (kg - 15) * 120;
   }
   const swmFecha = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) : "");
+  // Fecha con hora (para saber si registró la guía antes o después de que llegó).
+  const swmFechaHora = (iso) => (iso ? new Date(iso).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
+  // Valor para un <input type="datetime-local"> en la hora de esta computadora.
+  const swmLocalInput = (iso) => { const d = iso ? new Date(iso) : new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+  // "2 h 15 min" / "3 días" entre dos fechas.
+  const swmDuracion = (ms) => { const m = Math.round(Math.abs(ms) / 60000); if (m < 60) return `${m} min`; const h = Math.floor(m / 60); if (h < 48) return `${h} h${m % 60 ? ` ${m % 60} min` : ""}`; return `${Math.floor(h / 24)} días`; };
+  /* ¿Registró a tiempo? Compara la hora de registro con la de llegada. */
+  function swmTardeTexto(p, llegoIso) {
+    if (!p.createdAt || !llegoIso) return "";
+    const dif = new Date(p.createdAt) - new Date(llegoIso);
+    return dif > 0
+      ? `<b style="color:#b33660;">⏰ Registró la guía ${swmDuracion(dif)} después de que llegó → se cobran ${formatPrice(swmData.cargoSinRegistro || 80)}</b>`
+      : `<b style="color:#2f7a4c;">✅ Registró a tiempo</b> (${swmDuracion(dif)} antes de que llegara)`;
+  }
+  /* Línea del card: cuándo registró, cuándo llegó y si se cobran los $80.
+     Más un plegable para corregir la hora de llegada o quitar/poner el cargo. */
+  function swmRegistroHTML(p) {
+    if (p.origen !== "propio" || !p.createdAt) return "";
+    const llego = p.llegoDireccionAt || "";
+    let html = `<div class="meta">📝 Registró su guía: <b>${swmFechaHora(p.createdAt)}</b>${llego ? ` · 📦 Llegó a la dirección: <b>${swmFechaHora(llego)}</b>` : ""}${llego ? `<br>${swmTardeTexto(p, llego)}${p.registroTarde && !p.cargoSinRegistro ? " · <i>(le perdonaste el cargo)</i>" : !p.registroTarde && p.cargoSinRegistro ? ` · <i>(cargo de ${formatPrice(p.cargoSinRegistro)} puesto a mano)</i>` : ""}` : ""}</div>`;
+    const envio = p.envioId ? swmData.envios.find((e) => e.id === p.envioId) : null;
+    const bloqueado = envio && ((envio.pago && envio.pago.status === "pagado") || ["enviado", "entregado"].includes(envio.status));
+    if (["recibido", "en_envio", "en_mexico"].includes(p.status) && !bloqueado) {
+      html += `<details style="margin-top:4px;"><summary style="cursor:pointer;font-size:13px;color:#6b6370;">⏰ ${llego ? "Corregir hora de llegada / cargo de " : "Anotar hora de llegada / cobrar "}${formatPrice(swmData.cargoSinRegistro || 80)}</summary>
+        ${swmLlegadaCampos(p, llego || p.receivedAt)}
+        <button type="button" class="btn-secondary" data-swm-registro-tarde style="margin-top:8px;padding:6px 12px;font-size:13px;">💾 Guardar</button>
+      </details>`;
+    }
+    return html;
+  }
+  /* Campos: fecha/hora en que llegó a la dirección + casilla de los $80
+     (se palomea sola si la hora de llegada es antes de que registrara). */
+  function swmLlegadaCampos(p, iso) {
+    const tarde = p.createdAt && iso && new Date(p.createdAt) > new Date(iso);
+    const cobrar = p.llegoDireccionAt ? !!p.cargoSinRegistro : tarde;
+    return `<div class="grid" style="grid-template-columns:1fr;">
+        <label>📦 Llegó a la dirección (fecha y hora que marca la paquetería)<input data-f="llegoAt" type="datetime-local" value="${swmLocalInput(iso)}" data-registro="${escapeHtml(p.createdAt || "")}"></label>
+      </div>
+      <div class="meta" data-swm-tarde>${swmTardeTexto(p, iso || new Date().toISOString())}</div>
+      <label style="display:flex;flex-direction:row;gap:8px;align-items:center;font-size:13px;margin-top:4px;"><input data-f="cobrarTarde" type="checkbox" style="width:auto;margin:0;flex:none;"${cobrar ? " checked" : ""}> Cobrar ${formatPrice(swmData.cargoSinRegistro || 80)} por registrar la guía después de que llegó (se suma a su envío)</label>`;
+  }
   const swmPorRevisar = () => [...swmData.compras.map((r) => ["compra", r]), ...swmData.envios.map((r) => ["envio", r]), ...swmData.paquetes.map((r) => ["paquete", r])]
     .filter(([k, r]) => r.pago && r.pago.status === "revision" && (k === "paquete" ? !r.crucePagado : r.status === "cotizado"));
 
@@ -6919,6 +6960,8 @@ ${itemLines}
     const s = { ...((e && e.sugerido) || {}) };
     const paqs = ((e && e.paqueteIds) || []).map((id) => swmData.paquetes.find((p) => p.id === id)).filter(Boolean);
     if (paqs.length) s.extras = paqs.reduce((t, p) => t + (p.cargos || []).reduce((u, c) => u + (Number(c.monto) || 0), 0), 0);
+    // Cargo de $80 por paquete sin registrar o registrado tarde (al día con los paquetes).
+    if (paqs.length) s.sinRegistro = paqs.reduce((t, p) => t + (Number(p.cargoSinRegistro) || 0), 0);
     return s;
   }
 
@@ -8227,6 +8270,7 @@ ${itemLines}
         ${swmContenidoHTML(p)}
         ${(p.facturas || []).length ? `<br>${p.facturas.map((f, i) => `<button type="button" class="btn-secondary" data-swm-file="factura/paquete/${escapeHtml(p.id)}/${Number(f.n ?? i)}" style="padding:4px 10px;font-size:12px;margin:2px 4px 2px 0;">📄 ${f.tipo === "application/pdf" ? "PDF" : "Captura"} ${i + 1}</button>`).join("")}` : ""}
         ${p.receivedAt ? `<br>Llegó ${swmFecha(p.receivedAt)}${p.enMexicoAt ? ` · en México desde ${swmFecha(p.enMexicoAt)} · almacenaje gratis ${vence > 0 ? `${vence} días más` : "<b style='color:#b33660'>vencido</b>"}` : ""}` : ""}</div>
+      ${swmRegistroHTML(p)}
       ${fotos ? `<div style="margin-top:6px;">${fotos}</div>` : ""}
       ${p.status === "recibido" && p.phone ? `<div style="margin-top:8px;"><a class="btn-primary" href="${escapeHtml(swmPaqueteWa(p))}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;padding:8px 16px;font-size:13px;background:#25D366;border-radius:999px;color:#fff;font-weight:600;">💬 Avisar por WhatsApp (y mandarle las fotos)</a></div>` : ""}
       ${swmCorreccionAdmin(p)}
@@ -8249,6 +8293,7 @@ ${itemLines}
         <label>Largo (cm)<input data-f="largo" type="number" min="0" value="${p.largo || ""}"></label>
       </div>
       <div class="meta" data-swm-calc>${p.cobrable ? swmPesoTexto(p, p.cobrable) : ""}</div>
+      ${p.status === "registrado" && p.origen === "propio" ? swmLlegadaCampos(p, "") : ""}
       <div class="grid" style="grid-template-columns:1fr 1fr;">
         <label>Fotos (opcional)<input data-f="fotos" type="file" accept="image/*" multiple></label>
         <label>Nota para la clienta<input data-f="notaClienta" type="text" value="${escapeHtml(p.notaClienta || "")}"></label>
@@ -9215,9 +9260,21 @@ ${itemLines}
       const fotos = (await Promise.all([...(input.files || [])].slice(0, 6).map(swmResize))).filter(Boolean);
       const enUSA = !!t.closest("[data-usa]");
       const nuevo = !enUSA && t.closest("[data-swm-recibir]").textContent.includes("Recibido en México");
-      const data = await swmAct({ accion: "recibir_paquete", id, kg: v("kg"), alto: v("alto"), ancho: v("ancho"), largo: v("largo"), notaClienta: v("notaClienta"), fotos, enUSA }, btn);
+      // Hora en que llegó a la dirección y si se cobran los $80 (solo al marcar que llegó).
+      const llegoEl = card.querySelector('[data-f="llegoAt"]');
+      const chkTarde = card.querySelector('[data-f="cobrarTarde"]');
+      const llegada = enUSA && llegoEl && llegoEl.value ? { llegoAt: new Date(llegoEl.value).toISOString(), cobrarTarde: !!(chkTarde && chkTarde.checked) } : {};
+      const data = await swmAct({ accion: "recibir_paquete", id, kg: v("kg"), alto: v("alto"), ancho: v("ancho"), largo: v("largo"), notaClienta: v("notaClienta"), fotos, enUSA, ...llegada }, btn);
+      if (data && llegada.cobrarTarde) showToast(`⏰ Se le sumaron ${formatPrice(swmData.cargoSinRegistro || 80)} por registrar la guía tarde (van en su envío).`);
       if (data && enUSA) showToast("🇺🇸 Listo: quedó en la dirección americana y ya le avisé. Cuando lo cruces toca \"🇲🇽 Cruzado a México\" y su envío se arma solo.");
       if (data && nuevo) showToast(data.envio ? `✅ Recibido. Su envío ${data.envio.folio} ya está en "Envíos por cotizar": haz la guía y cóbrale.` : "✅ Recibido. Todavía no tiene su dirección guardada; le pedí que la ponga y su envío se arma solo.");
+    } else if (t.closest("[data-swm-registro-tarde]")) {
+      const box = t.closest("details");
+      const el = box.querySelector('[data-f="llegoAt"]');
+      if (!el || !el.value) { alert("Pon la fecha y hora en que llegó a la dirección."); return; }
+      const cobrar = !!box.querySelector('[data-f="cobrarTarde"]').checked;
+      const data = await swmAct({ accion: "registro_tarde", id, llegoAt: new Date(el.value).toISOString(), cobrar }, btn);
+      if (data && data.yaCotizado) alert(`Ojo: su envío ${data.envioFolio} ya estaba cotizado. Vuelve a mandarle la cotización para que ${cobrar ? "incluya" : "ya no incluya"} los ${formatPrice(swmData.cargoSinRegistro || 80)}.`);
     } else if (t.closest("[data-swm-cruzar]")) {
       if (!(parseFloat(v("kg")) > 0)) { alert("Pon el peso del paquete para poder armar su envío."); return; }
       if (!confirm("¿Ya lo cruzaste a México? Le aviso a la clienta y se arma su envío a casa.")) return;
@@ -9271,6 +9328,10 @@ ${itemLines}
 
   let swmBuscarTimer = null;
   const swmBuscados = {};
+  // iPhone a veces solo avisa "change" al elegir fecha/hora: lo pasamos como input.
+  document.getElementById("swm-panel").addEventListener("change", (e) => {
+    if (e.target.dataset && e.target.dataset.f === "llegoAt") e.target.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   document.getElementById("swm-panel").addEventListener("input", (e) => {
     const nc = e.target.closest("[data-swm-nc]");
     if (nc && !e.target.matches("[data-swm-buscar]")) { swmNcTotal(nc); return; }
@@ -9300,6 +9361,18 @@ ${itemLines}
       return;
     }
     const card = e.target.closest('[data-kind="paquete"]');
+    // Cambió la hora de llegada: ¿registró antes o después? Palomea solo los $80.
+    if (card && e.target.dataset.f === "llegoAt") {
+      const p = swmData.paquetes.find((x) => x.id === card.dataset.swmId) || {};
+      const t = new Date(e.target.value);
+      if (isNaN(t)) return;
+      const box = e.target.closest("details, .swm-peso") || card;
+      const txt = box.querySelector("[data-swm-tarde]");
+      if (txt) txt.innerHTML = swmTardeTexto(p, t.toISOString());
+      const chk = box.querySelector('[data-f="cobrarTarde"]');
+      if (chk) chk.checked = !!p.createdAt && new Date(p.createdAt) > t;
+      return;
+    }
     if (!card || !["kg", "alto", "ancho", "largo"].includes(e.target.dataset.f)) return;
     const n = (k) => parseFloat(card.querySelector(`[data-f="${k}"]`).value) || 0;
     const kg = swmCobrable(n("kg"), n("alto"), n("ancho"), n("largo"));
