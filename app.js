@@ -2257,6 +2257,7 @@ function getMenuItems() {
 
   items.push({ type: "link", label: "🇺🇸 Dirección americana · Compras en EE.UU.", href: "#swm-section" });
   items.push({ type: "link", label: "🛍️ Personal shopper", href: "#ps-section" });
+  items.push({ type: "link", label: "🧮 Calculadora de comisiones", href: "#ps-calc" });
   items.push({ type: "link", label: "🎁 Kits para emprender", href: "#kits-section" });
 
   if (!document.getElementById("skintype-section").classList.contains("hidden")) {
@@ -8367,6 +8368,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (href === "kits-section" && typeof openKitsSection === "function") {
       e.preventDefault();
       openKitsSection();
+      return;
+    }
+    if (href === "ps-calc" && typeof openPsCalc === "function") {
+      e.preventDefault();
+      openPsCalc();
       return;
     }
     if (href === "ps-section" && typeof openPsSection === "function") {
