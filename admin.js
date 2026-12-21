@@ -754,8 +754,14 @@
     ordersEl.querySelectorAll("[data-cancel-reembolso]").forEach((btn) => {
       btn.addEventListener("click", () => confirmOrCancel(btn.dataset.cancelReembolso, "cancel_reembolso"));
     });
-    ordersEl.querySelectorAll("[data-quitar-item]").forEach((btn) => {
-      btn.addEventListener("click", () => quitarItemPorConfirmar(btn));
+    ordersEl.querySelectorAll("[data-cancel-check]").forEach((cb) => {
+      cb.addEventListener("change", () => actualizarCancelMulti(cb.dataset.cancelCheck));
+    });
+    ordersEl.querySelectorAll("[data-cancel-qty]").forEach((inp) => {
+      inp.addEventListener("input", () => actualizarCancelMulti(inp.dataset.cancelQty));
+    });
+    ordersEl.querySelectorAll("[data-cancel-multi]").forEach((btn) => {
+      btn.addEventListener("click", () => cancelarMarcados(btn));
     });
     ordersEl.querySelectorAll("[data-mp-check]").forEach((btn) => {
       btn.addEventListener("click", () => revisarMercadoPago(btn.dataset.mpCheck, btn));
@@ -1534,9 +1540,9 @@
           (it.nombre && it.nombre.toLowerCase().includes(term))
         );
         const marcaHTML = marca ? `<strong>${highlightMatch(marca, term)}</strong> — ` : "";
-        return `<li${isMatch ? ' class="item-hit"' : ""}>${marcaHTML}${highlightMatch(it.nombre, term)} x${it.qty}${it.enStock ? " · en stock" : ""}${it.preorden ? ` · ⏳ preorden (${escapeHtml(String(it.preordenDias || "21").replace("-", " a "))} días)` : ""} <span class="unit-price">(${formatPrice(precio)} c/u)</span> — ${formatPrice(precio * it.qty)}${quitable ? ` <button type="button" class="btn-secondary" data-quitar-item="${o.id}" data-quitar-i="${idx}" style="padding:2px 10px;font-size:13px;margin-left:6px;" title="Ya no lo tienes: se quita del pedido y le avisamos que se le reembolsa">✕ Cancelar (reembolso)</button>` : ""}</li>`;
+        return `<li${isMatch ? ' class="item-hit"' : ""}>${marcaHTML}${highlightMatch(it.nombre, term)} x${it.qty}${it.enStock ? " · en stock" : ""}${it.preorden ? ` · ⏳ preorden (${escapeHtml(String(it.preordenDias || "21").replace("-", " a "))} días)` : ""} <span class="unit-price">(${formatPrice(precio)} c/u)</span> — ${formatPrice(precio * it.qty)}${quitable ? ` <label style="margin-left:6px;font-size:13px;white-space:nowrap;cursor:pointer;" title="Márcalo si ya no lo tienes: se quita del pedido y se le reembolsa"><input type="checkbox" data-cancel-check="${o.id}" data-cancel-i="${idx}" style="width:auto;margin-right:4px;vertical-align:middle;">✕ Cancelar</label>${it.qty > 1 ? ` <input type="number" min="1" max="${it.qty}" value="${it.qty}" data-cancel-qty="${o.id}" data-cancel-qi="${idx}" aria-label="Piezas a cancelar" style="width:52px;padding:2px 4px;font-size:13px;display:none;">` : ""}` : ""}</li>`;
       })
-      .join("");
+      .join("") + (quitable ? `<li class="cancel-bar" style="list-style:none;margin-top:6px;"><button type="button" class="btn-secondary" data-cancel-multi="${o.id}" disabled style="padding:4px 12px;font-size:13px;">☑️ Cancelar los marcados (reembolso)</button> <span class="meta" data-cancel-hint="${o.id}">Marca uno o varios productos y se les avisa a la clienta una sola vez.</span></li>` : "");
   }
 
   /* Subtotal productos y Envío SIEMPRE a precio de transferencia (nunca
@@ -2272,7 +2278,7 @@ ${itemLines}
             <button class="btn-danger" data-cancel="${o.id}">✕ No pagó / Cancelar</button>
             ${o.hasPaymentProof && o.source !== "mercadopago" ? `<button class="btn-danger" data-cancel-reembolso="${o.id}" title="Sí pagó, pero ya no tienes nada: se cancela todo y le avisamos de su reembolso">✕ Cancelar todo (sí pagó · reembolso)</button>` : ""}
           </div>
-          ${o.hasPaymentProof && o.source !== "mercadopago" && (o.items || []).length > 1 ? `<div class="meta" style="margin-top:4px;">¿Se agotó algo? Toca “✕ Cancelar (reembolso)” junto al producto antes de confirmar: se quita del pedido y le avisamos de su reembolso.</div>` : ""}
+          ${o.hasPaymentProof && o.source !== "mercadopago" && (o.items || []).length > 1 ? `<div class="meta" style="margin-top:4px;">¿Se agotó algo? Marca la casilla “✕ Cancelar” de uno o varios productos y toca “Cancelar los marcados” antes de confirmar: se quitan del pedido y le llega un solo aviso de su reembolso.</div>` : ""}
           ${reembolsoHTML(o)}
           ${o.source === "mercadopago" ? `<div class="meta" style="margin-top:6px;">💳 Eligió pagar con tarjeta: este pedido se confirma solo cuando Mercado Pago aprueba el pago. Si sigue aquí, puede que no haya terminado de pagar o que le rechazaran la tarjeta.</div>
           <div class="actions"><button class="btn-secondary" data-mp-check="${o.id}">🔎 Revisar en Mercado Pago</button></div><div class="meta" data-mp-result="${o.id}"></div>` : ""}
@@ -3768,30 +3774,73 @@ ${itemLines}
 
   /* Pedido por confirmar con comprobante: se agotó un producto. Se quita del
      pedido, se apunta el reembolso y le avisamos (admin-pack-order.js). */
-  async function quitarItemPorConfirmar(btn) {
-    const o = allOrders.find((x) => x.id === btn.dataset.quitarItem);
-    const i = Number(btn.dataset.quitarI);
-    const it = o && (o.items || [])[i];
-    if (!it) return;
-    let qty = it.qty;
-    if (it.qty > 1) {
-      const r = prompt(`¿Cuántas piezas de "${it.nombre}" cancelas? (pidió ${it.qty})`, String(it.qty));
-      if (r == null) return;
-      qty = Math.min(it.qty, Math.max(0, Math.floor(Number(r) || 0)));
-      if (!qty) return;
+  /* Los marcados de un pedido (casillas "✕ Cancelar" + piezas si pidió más
+     de una). */
+  function cancelMarcados(orderId) {
+    const sel = [];
+    document.querySelectorAll(`[data-cancel-check="${orderId}"]`).forEach((cb) => {
+      if (!cb.checked) return;
+      const i = Number(cb.dataset.cancelI);
+      const inp = document.querySelector(`[data-cancel-qty="${orderId}"][data-cancel-qi="${i}"]`);
+      sel.push({ i, inp, qtyIn: inp ? Number(inp.value) : null });
+    });
+    return sel;
+  }
+
+  function actualizarCancelMulti(orderId) {
+    document.querySelectorAll(`[data-cancel-qty="${orderId}"]`).forEach((inp) => {
+      const cb = document.querySelector(`[data-cancel-check="${orderId}"][data-cancel-i="${inp.dataset.cancelQi}"]`);
+      inp.style.display = cb && cb.checked ? "" : "none";
+    });
+    const o = allOrders.find((x) => x.id === orderId);
+    const sel = cancelMarcados(orderId);
+    const btn = document.querySelector(`[data-cancel-multi="${orderId}"]`);
+    const hint = document.querySelector(`[data-cancel-hint="${orderId}"]`);
+    if (!btn || !o) return;
+    btn.disabled = !sel.length;
+    let monto = 0;
+    sel.forEach((x) => {
+      const it = (o.items || [])[x.i];
+      if (!it) return;
+      const q = x.qtyIn == null ? it.qty : Math.min(it.qty, Math.max(1, Math.floor(x.qtyIn) || 1));
+      monto += itemPrecioTransferencia(it) * q;
+    });
+    btn.textContent = sel.length ? `☑️ Cancelar ${sel.length} marcado${sel.length === 1 ? "" : "s"} (reembolso ${formatPrice(monto)})` : "☑️ Cancelar los marcados (reembolso)";
+    if (hint) hint.style.display = sel.length ? "none" : "";
+  }
+
+  /* Pedido por confirmar con comprobante: se agotaron uno o varios productos.
+     Se quitan del pedido, se apunta el reembolso y se le avisa UNA sola vez
+     (admin-pack-order.js, faltantes: [{ i, qty }]). */
+  async function cancelarMarcados(btn) {
+    const o = allOrders.find((x) => x.id === btn.dataset.cancelMulti);
+    if (!o) return;
+    const sel = cancelMarcados(o.id);
+    if (!sel.length) return;
+    const faltantes = [];
+    const lineas = [];
+    let monto = 0;
+    for (const x of sel) {
+      const it = (o.items || [])[x.i];
+      if (!it) continue;
+      const qty = x.qtyIn == null ? it.qty : Math.min(it.qty, Math.max(1, Math.floor(x.qtyIn) || 1));
+      faltantes.push({ i: x.i, qty });
+      lineas.push(`• ${qty} × ${it.nombre}`);
+      monto += itemPrecioTransferencia(it) * qty;
     }
-    const monto = itemPrecioTransferencia(it) * qty;
-    if (!confirm(`¿Cancelar ${qty} × ${it.nombre}?\n\nSe quita del pedido y le avisamos por correo y WhatsApp que se agotó y que le reembolsas ${formatPrice(monto)}. El reembolso lo haces tú.`)) return;
-    const restarStock = it.enStock && it.sku ? confirm(`¿También lo quito del stock de la página? (Acéptalo si ya no lo tienes físicamente.)`) : false;
+    if (!faltantes.length) return;
+    if (!confirm(`¿Cancelar estos productos?\n\n${lineas.join("\n")}\n\nSe quitan del pedido y le llega UN solo aviso por correo y WhatsApp diciendo que se agotaron y que le reembolsas ${formatPrice(monto)}. El reembolso lo haces tú.`)) return;
+    const conStock = sel.some((x) => { const it = (o.items || [])[x.i]; return it && it.enStock && it.sku; });
+    const restarStock = conStock ? confirm(`¿También los quito del stock de la página? (Acéptalo si ya no los tienes físicamente.)`) : false;
     btn.disabled = true;
     try {
       const res = await fetch("/.netlify/functions/admin-pack-order", {
         method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-        body: JSON.stringify({ orderId: o.id, faltantes: [{ i, qty }], restarStock }),
+        body: JSON.stringify({ orderId: o.id, faltantes, restarStock }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "No se pudo cancelar el producto.");
-      showToast(`✅ Cancelado y avisado. Reembolso pendiente: ${formatPrice(data.reembolso)}. Ya puedes confirmar el resto con “Ya me pagó”.`);
+      if (!res.ok) throw new Error(data.error || "No se pudo cancelar.");
+      showToast(`✅ Cancelado${faltantes.length === 1 ? "" : "s"} y avisado una sola vez. Reembolso pendiente: ${formatPrice(data.reembolso)}. Ya puedes confirmar el resto con “Ya me pagó”.`);
       await fetchOrders();
     } catch (err) { alert(err.message); btn.disabled = false; }
   }
