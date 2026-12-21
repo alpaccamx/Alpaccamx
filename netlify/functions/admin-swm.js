@@ -146,7 +146,8 @@ exports.handler = async (event) => {
           // Recibir = cruzar (ya cuenta como en México), salvo que Mae diga
           // que apenas llegó a la dirección americana.
           if (p.status === "registrado") {
-            p.status = "recibido"; p.receivedAt = now();
+            // Si Mae ya puso la hora a la que llegó a la dirección, esa queda como "llegó".
+            p.status = "recibido"; p.receivedAt = p.llegoDireccionAt || now();
             if (b.enUSA) push(p, "recibido_usa");
             else { p.enMexicoAt = p.enMexicoAt || now(); push(p, "recibido"); }
           }
@@ -159,6 +160,27 @@ exports.handler = async (event) => {
         // con "ya cruzó" (paquete_en_mexico), para no mandarle dos.
         if (!b.sinAviso) await avisar(rec, ...correoLlego(rec, yaEstaba, fotos.length, envio), fotosAdjuntas(b.fotos, `paquete-${rec.folio}`));
         return json(200, { paquete: rec, envio });
+      }
+
+      // Fecha y hora a la que el paquete llegó a la dirección americana (según la
+      // paquetería) y, si ella lo registró DESPUÉS de que llegó, el cargo de $80
+      // que se suma a su envío. No le avisa a la clienta.
+      case "llegada_registro": {
+        const llego = b.llegoAt ? new Date(b.llegoAt) : null;
+        if (b.llegoAt && (!llego || isNaN(llego.getTime()))) return json(400, { error: "La fecha y hora de llegada no es válida." });
+        const cobrar = b.cobrar === true;
+        const rec = await mutateRecord("paquete", id, (p) => {
+          if (["cancelado", "enviado", "entregado"].includes(p.status)) return p;
+          if (llego) p.llegoDireccionAt = llego.toISOString(); else delete p.llegoDireccionAt;
+          // Si ya estaba recibido, la hora de llegada también corrige "llegó".
+          if (llego && p.status === "recibido" && !p.enMexicoAt) p.receivedAt = p.llegoDireccionAt;
+          if (cobrar) { p.registroTardio = true; p.cargoSinRegistro = CARGO_SIN_REGISTRO; }
+          else if (p.registroTardio) { delete p.registroTardio; if (p.origen !== "sin_registro") delete p.cargoSinRegistro; }
+          push(p, "llegada_registro", { llegoAt: p.llegoDireccionAt || null, cobrar });
+          return p;
+        });
+        if (!rec) return json(404, { error: "No existe ese paquete." });
+        return json(200, { paquete: rec });
       }
 
       // Mae marcó "llegó" por error: el paquete vuelve a "en camino" (sin avisar).

@@ -6596,6 +6596,40 @@ ${itemLines}
     return kg <= 15 ? SWM_TARIFA[kg] : SWM_TARIFA[15] + (kg - 15) * 120;
   }
   const swmFecha = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) : "");
+  const swmFechaHora = (iso) => (iso ? new Date(iso).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
+  /* Cuándo ella registró el paquete (el primer "registrado" del historial). */
+  const swmRegistradoAt = (p) => {
+    const h = (p.history || []).find((x) => x.status === "registrado");
+    return (h && h.at) || p.createdAt || "";
+  };
+  const swmLocalInput = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+  function swmVeredictoRegistro(regIso, llegoIso, cargo) {
+    if (!regIso) return "";
+    if (!llegoIso) return `Pon la fecha y hora a la que llegó para saber si lo registró a tiempo.`;
+    const dif = new Date(regIso) - new Date(llegoIso);
+    if (dif <= 0) return `✅ <b>A tiempo:</b> lo registró ${Math.max(1, Math.round(-dif / 36e5))} h antes de que llegara. No se cobra.`;
+    const h = Math.round(dif / 36e5);
+    const cuanto = h < 1 ? "menos de 1 hora" : h < 48 ? `${h} h` : `${Math.round(h / 24)} días`;
+    return `⚠️ <b>Tarde:</b> lo registró ${cuanto} DESPUÉS de que llegó. Se cobran ${formatPrice(cargo || 80)}.`;
+  }
+  /* Registro a tiempo o tarde: hora de registro, hora de llegada y cobro de $80. */
+  function swmRegistroTardioHTML(p) {
+    if (!["registrado", "recibido"].includes(p.status) || p.envioId || p.origen === "compra") return "";
+    const reg = swmRegistradoAt(p);
+    const cargo = swmData.cargoSinRegistro || 80;
+    const tarde = p.llegoDireccionAt && reg && new Date(reg) > new Date(p.llegoDireccionAt);
+    return `<div data-swm-registro data-reg="${escapeHtml(reg)}" data-cargo="${cargo}" style="margin-top:8px;background:#f4f8ff;border-radius:10px;padding:8px 10px;">
+      <div class="meta">📝 Ella registró este paquete: <b>${escapeHtml(swmFechaHora(reg) || "—")}</b></div>
+      <label>Llegó a la dirección americana (fecha y hora, según la paquetería)<input data-reg-llego type="datetime-local" value="${escapeHtml(swmLocalInput(p.llegoDireccionAt))}"></label>
+      <div class="meta" data-reg-veredicto style="margin:6px 0;">${swmVeredictoRegistro(reg, p.llegoDireccionAt, cargo)}</div>
+      <label style="display:block;"><input data-reg-cobrar type="checkbox" ${p.registroTardio || tarde ? "checked" : ""} style="width:auto;display:inline-block;margin:0 6px 0 0;vertical-align:middle;">Cobrar ${formatPrice(cargo)} por registrar la guía después de que llegó (se suma a su envío)</label>
+      <div style="margin-top:8px;"><button type="button" class="btn-secondary" data-swm-reg-guardar style="padding:6px 12px;font-size:13px;">💾 Guardar</button>${p.registroTardio ? ` <span class="meta">✅ Ya tiene el cargo de ${formatPrice(p.cargoSinRegistro || cargo)}</span>` : ""}</div>
+    </div>`;
+  }
   const swmPorRevisar = () => [...swmData.compras.map((r) => ["compra", r]), ...swmData.envios.map((r) => ["envio", r]), ...swmData.paquetes.map((r) => ["paquete", r])]
     .filter(([k, r]) => r.pago && r.pago.status === "revision" && (k === "paquete" ? !r.crucePagado : r.status === "cotizado"));
 
@@ -8239,6 +8273,7 @@ ${itemLines}
           <button type="button" class="btn-secondary" data-swm-nota-priv style="padding:8px 12px;font-size:13px;">💾 Guardar</button>
         </div></div>` : ""}
       ${swmParteHTML(p)}`}
+      ${editable ? swmRegistroTardioHTML(p) : ""}
       ${editable ? `<details class="swm-peso"${(p.status === "recibido" && !p.cobrable) || enUSA ? " open" : ""}>
         <summary>${p.status === "registrado" ? "🇺🇸 Ya llegó a la dirección americana: avisarle" : enUSA ? "🇲🇽 Siguiente paso: cruzarlo a México" : `⚖️ Peso, medidas y fotos${p.cobrable ? ` · ${p.cobrable} kg` : ""}`}</summary>
       <div class="grid">
@@ -9218,6 +9253,12 @@ ${itemLines}
       const data = await swmAct({ accion: "recibir_paquete", id, kg: v("kg"), alto: v("alto"), ancho: v("ancho"), largo: v("largo"), notaClienta: v("notaClienta"), fotos, enUSA }, btn);
       if (data && enUSA) showToast("🇺🇸 Listo: quedó en la dirección americana y ya le avisé. Cuando lo cruces toca \"🇲🇽 Cruzado a México\" y su envío se arma solo.");
       if (data && nuevo) showToast(data.envio ? `✅ Recibido. Su envío ${data.envio.folio} ya está en "Envíos por cotizar": haz la guía y cóbrale.` : "✅ Recibido. Todavía no tiene su dirección guardada; le pedí que la ponga y su envío se arma solo.");
+    } else if (t.closest("[data-swm-reg-guardar]")) {
+      const box = t.closest("[data-swm-registro]");
+      const llegoVal = box.querySelector("[data-reg-llego]").value;
+      const cobrar = box.querySelector("[data-reg-cobrar]").checked;
+      const data = await swmAct({ accion: "llegada_registro", id, llegoAt: llegoVal ? new Date(llegoVal).toISOString() : "", cobrar }, btn);
+      if (data) showToast(cobrar ? "✅ Guardado: se cobra el cargo y se suma a su envío." : "✅ Guardado. No se cobra cargo.");
     } else if (t.closest("[data-swm-cruzar]")) {
       if (!(parseFloat(v("kg")) > 0)) { alert("Pon el peso del paquete para poder armar su envío."); return; }
       if (!confirm("¿Ya lo cruzaste a México? Le aviso a la clienta y se arma su envío a casa.")) return;
@@ -9272,6 +9313,15 @@ ${itemLines}
   let swmBuscarTimer = null;
   const swmBuscados = {};
   document.getElementById("swm-panel").addEventListener("input", (e) => {
+    const llegoInp = e.target.closest("[data-reg-llego]");
+    if (llegoInp) {
+      const box = llegoInp.closest("[data-swm-registro]");
+      const reg = box.dataset.reg;
+      const llegoIso = llegoInp.value ? new Date(llegoInp.value).toISOString() : "";
+      box.querySelector("[data-reg-veredicto]").innerHTML = swmVeredictoRegistro(reg, llegoIso, Number(box.dataset.cargo) || 80);
+      if (llegoIso && reg) box.querySelector("[data-reg-cobrar]").checked = new Date(reg) > new Date(llegoIso);
+      return;
+    }
     const nc = e.target.closest("[data-swm-nc]");
     if (nc && !e.target.matches("[data-swm-buscar]")) { swmNcTotal(nc); return; }
     const buscar = e.target.closest("[data-swm-buscar]");
