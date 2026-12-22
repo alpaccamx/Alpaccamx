@@ -866,6 +866,50 @@
   /* Jalar hacia abajo para actualizar (en la app del celular no hay botón de recargar). */
   #ptr { position: fixed; top: 0; left: 50%; transform: translate(-50%, -60px); background: #c4466e; color: #fff; font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 0 0 14px 14px; z-index: 9999; transition: transform .15s; pointer-events: none; }
   #ptr.show { transform: translate(-50%, 0); }
+  /* ===== Rediseño paso 1 (inspirado en una app de pantalla suave): tarjetas
+     más redondas y con aire, pastillas de filtro con la activa en oscuro,
+     UN solo acento fuerte para la acción principal, y estados con color fijo.
+     Solo estilos: no cambia nada de lo que hace el admin. Para regresar al
+     diseño anterior, borra este bloque hasta el cierre del comentario "fin
+     rediseño paso 1". ===== */
+  :root { --ink-dark: #3a2230; --acc-strong: #d6457a; --card-line: #f7e3ea; --card-shadow: 0 8px 26px rgba(179, 54, 96, .07); }
+  /* Tarjetas: más redondas, sin rayita de color a la izquierda, sombra suave */
+  .home-card, .filters, .swm-card, .order-card, .client-row, .cat-row, .set-row, .trash-row, details.swm-cli, .more-btn, .login-box {
+    border-radius: 22px !important; border: 1px solid var(--card-line) !important; box-shadow: var(--card-shadow) !important;
+  }
+  .order-card { border-left-width: 1px !important; }
+  .todo-card, .todo-card.hot, .todo-card.pink, .todo-card.blue, .todo-card.zero { border-radius: 22px !important; box-shadow: none !important; }
+  .todo-card .n { font-size: 36px !important; line-height: 1.05; }
+  .todo-card.zero { background: #fff !important; border-color: var(--card-line) !important; }
+  .todo-card.zero .n { font-size: 26px !important; color: #d9c6ce !important; font-weight: 600; }
+  .swm-card, .order-card { margin-bottom: 4px; }
+  #orders, #history { gap: 18px; }
+  .filters { padding: 18px !important; }
+  /* Pastillas de filtro (Todos / Pagados / Por hacer…): blancas, y la activa en oscuro para verse de un vistazo */
+  .tab, #swm-filters button.btn-secondary, #swm-list .btn-secondary[data-pm-filtro], #swm-list .btn-secondary[data-ps-donde] {
+    background: #fff !important; color: #6e4a59 !important; border: 1px solid #f1d3de !important; font-weight: 600; box-shadow: none;
+  }
+  .tab:hover, #swm-filters button.btn-secondary:hover { background: #fff2f6 !important; }
+  .tab.active, #swm-filters button.on, #swm-list button[data-pm-filtro].on, #swm-list .btn-secondary.on {
+    background: var(--ink-dark) !important; color: #fff !important; border-color: var(--ink-dark) !important;
+  }
+  /* Acción principal: el único botón en rosa fuerte */
+  .btn-primary { background: var(--acc-strong) !important; color: #fff !important; border: none !important; box-shadow: 0 6px 16px rgba(214, 69, 122, .25); }
+  .btn-primary:hover:not(:disabled) { background: #bf3568 !important; }
+  .btn-primary:disabled { box-shadow: none; }
+  .btn-secondary { background: #fff; border: 1px solid #f1d3de; color: #6e4a59; }
+  .btn-secondary:hover:not(:disabled) { background: #fff2f6; }
+  /* Estados con color fijo: ámbar = esperando, verde = listo, rojo = problema, gris = cerrado */
+  .badge { font-size: 13px; padding: 4px 12px; border: 1px solid transparent; }
+  .badge.status-pending { background: #fff4d6; color: #8a5a00; border-color: #f6e2a8; }
+  .badge.status-paid { background: #e3f5e9; color: #17803d; border-color: #c4e8d0; }
+  .badge.status-failed { background: #fde7e7; color: #b03a2e; border-color: #f5c7c7; }
+  .badge.status-review { background: #fde7e7; color: #b03a2e; border-color: #f5c7c7; }
+  .badge.status-cancelled, .badge.status-refunded { background: #f1eef0; color: #6b6370; border-color: #e4dfe3; }
+  .swm-pill { font-size: 12.5px; padding: 3px 11px; }
+  /* Buscador y campos: más redondos */
+  input[type="text"], input[type="search"], input[type="number"], input[type="password"], textarea, select { border-radius: 14px !important; }
+  /* ===== fin rediseño paso 1 ===== */
 </style>
 </head>
 <body class="sin-sesion">
