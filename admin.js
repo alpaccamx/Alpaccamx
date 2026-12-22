@@ -2238,16 +2238,19 @@ ${itemLines}
       <div class="order-card compact" style="border-left-color:${borderColor};">
         ${cardSummaryHTML(o, chips, expanded)}
         <div class="card-body" id="card-body-${o.id}" ${expanded ? "" : "hidden"}>
+          <div class="card-cols"><div class="col-a">
           <ul>${itemsListHTML(o)}</ul>
           ${totalsBreakdownHTML(o)}
           <div class="total">${formatPrice(o.grandTotal)}</div>
           ${profitHTML(o)}
+          </div><div class="col-b">
           ${customerHTML(o)}
           ${proofLinkHTML(o)}
           ${nextStepHTML(o)}
           ${linkBlockHTML(o)}
           ${trackingBlockHTML(o)}
           ${guideBlockHTML(o)}
+          </div></div>
           ${editBlock}
           ${supplierBlock}
           ${supplierNote}
@@ -2266,9 +2269,11 @@ ${itemLines}
       <div class="order-card compact" style="border-left-color:${borderColor};">
         ${cardSummaryHTML(o, chips, !closedPendingCards.has(o.id))}
         <div class="card-body" id="card-body-${o.id}" ${closedPendingCards.has(o.id) ? "hidden" : ""}>
+          <div class="card-cols"><div class="col-a">
           <ul>${itemsListHTML(o)}</ul>
           ${totalsBreakdownHTML(o)}
           <div class="total">${formatPrice(o.grandTotal)}</div>
+          </div><div class="col-b">
           ${customerHTML(o)}
           ${proofLinkHTML(o)}
           ${profitHTML(o)}
@@ -2282,6 +2287,7 @@ ${itemLines}
           ${reembolsoHTML(o)}
           ${o.source === "mercadopago" ? `<div class="meta" style="margin-top:6px;">💳 Eligió pagar con tarjeta: este pedido se confirma solo cuando Mercado Pago aprueba el pago. Si sigue aquí, puede que no haya terminado de pagar o que le rechazaran la tarjeta.</div>
           <div class="actions"><button class="btn-secondary" data-mp-check="${o.id}">🔎 Revisar en Mercado Pago</button></div><div class="meta" data-mp-result="${o.id}"></div>` : ""}
+          </div></div>
           ${editBlockHTML(o)}
           ${supplierPromptBlockHTML(o)}
           ${supplierNoteBlockHTML(o)}

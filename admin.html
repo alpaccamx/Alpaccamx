@@ -910,6 +910,20 @@
   /* Buscador y campos: más redondos */
   input[type="text"], input[type="search"], input[type="number"], input[type="password"], textarea, select { border-radius: 14px !important; }
   /* ===== fin rediseño paso 1 ===== */
+  /* ===== Rediseño paso 2: detalle del pedido en dos columnas (computadora) y buscador grande ===== */
+  .card-cols { display: block; }
+  @media (min-width: 1180px) {
+    .card-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; align-items: start; }
+    .card-cols .col-b { border-left: 1px solid var(--card-line); padding-left: 28px; }
+    .card-cols .col-a ul { margin-top: 4px; }
+  }
+  /* Buscador grande y redondo, como en la app de referencia */
+  #filter-search, #swm-search, input[data-pack-buscar], input[data-pv-buscar] {
+    padding: 15px 20px !important; font-size: 16px !important; border-radius: 999px !important; border: 1.5px solid #f1d3de !important;
+    background: #fff !important; box-shadow: 0 6px 20px rgba(179, 54, 96, .06); width: 100%; min-height: 50px;
+  }
+  #filter-search:focus, #swm-search:focus { border-color: var(--acc-strong) !important; outline: 3px solid #fde8f0 !important; }
+  /* ===== fin rediseño paso 2 ===== */
 </style>
 </head>
 <body class="sin-sesion">
@@ -1365,7 +1379,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261221c"></script>
+<script src="./admin.js?v=20261222a"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>
