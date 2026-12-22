@@ -5101,8 +5101,7 @@ ${itemLines}
     const todoEl = document.getElementById("home-todo");
     if (!todoEl) return;
     const now = new Date();
-    document.getElementById("home-hello").textContent =
-      `Hola Mae · ${now.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}`;
+    const helloEl = document.getElementById("home-hello");
     const count = (b) => allOrders.filter((o) => orderBucket(o) === b).length;
     const pending = allOrders.filter((o) => o.status === "pending").length;
     const rev = comprobantesPorRevisar();
@@ -5135,8 +5134,11 @@ ${itemLines}
     }
     todoEl.innerHTML = cards
       .map((c) => `<button type="button" class="todo-card ${c.n ? c.cls || "" : "zero"}${c.wide ? " wide" : ""}" data-home-go="${c.go}">
-        <span class="n">${c.n}</span><span>${c.label}</span><span class="hint">${c.hint} ›</span></button>`)
+        <span class="ico" aria-hidden="true"></span><span class="n">${c.n}</span><span>${String(c.label).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "")}</span><span class="hint">${c.hint} ›</span></button>`)
       .join("");
+    // Saludo grande con el resumen del día.
+    const conPendientes = cards.filter((c) => Number(c.n) > 0).length;
+    helloEl.innerHTML = `<span class="hh-hi">Hola Mae 💕</span><span class="hh-sub">${escapeHtml(now.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" }))} · ${conPendientes ? `<b>${conPendientes}</b> ${conPendientes === 1 ? "cosa" : "cosas"} por atender` : "todo al día 🎉"}</span>`;
 
     // Ventas (pedidos pagados, por fecha del pedido)
     const paid = paidOrders();
@@ -10640,7 +10642,40 @@ ${itemLines}
       if (y0 !== null && listo) { ptr.textContent = "🔄 Actualizando…"; refrescarAdmin(); }
       y0 = null; listo = false; if (ptr.textContent.indexOf("Actualizando") < 0) ptr.classList.remove("show");
     });
+  
+  /* ---- Rediseño paso 3: contadores en circulito y "Más filtros" ---- */
+  (function () {
+    const decorar = (box) => {
+      box.querySelectorAll("button").forEach((b) => {
+        if (b.querySelector(".cnt")) return;
+        const m = /^([\s\S]*?)\s*\((\d+)\)\s*$/.exec(b.textContent);
+        if (!m) return;
+        b.innerHTML = `${escapeHtml(m[1])}<span class="cnt">${m[2]}</span>`;
+      });
+    };
+    const sw = document.getElementById("swm-filters");
+    if (sw) {
+      new MutationObserver(() => decorar(sw)).observe(sw, { childList: true });
+      decorar(sw);
+    }
+    const f = document.getElementById("filters");
+    const tg = document.getElementById("filters-toggle");
+    if (f && tg) {
+      const activos = () => {
+        const t = f.querySelector("#time-tabs .tab.active"), b = f.querySelector("#bucket-tabs .tab.active"), o = document.getElementById("order-sort");
+        return (t && t.dataset.range !== "all") || (b && b.dataset.bucket !== "") || (o && o.value !== "reciente");
+      };
+      const pintar = () => {
+        const open = f.classList.contains("open");
+        tg.setAttribute("aria-expanded", String(open));
+        tg.innerHTML = `${open ? "▴ Menos filtros" : "⚙️ Más filtros"}${!open && activos() ? '<span class="dot"></span>' : ""}`;
+      };
+      tg.addEventListener("click", () => { f.classList.toggle("open"); pintar(); });
+      f.addEventListener("click", () => setTimeout(pintar, 0));
+      pintar();
+    }
   })();
+})();
 
   const savedKey = sessionStorage.getItem(KEY_STORAGE);
   if (savedKey) {
