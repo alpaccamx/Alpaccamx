@@ -1865,6 +1865,7 @@ async function loadStockData() {
     refreshCurrentView();
     retryProductLink();
     adelantarBusqueda();
+    repintarConStock();
   } catch (err) {
     console.warn("No se pudo cargar la tabla de stock:", err);
     // Un reintento automático; si también falla, la sección lo dice.
@@ -4612,7 +4613,7 @@ function renderSearchResults(query, { restore = false } = {}) {
   hideSuggestions();
   const count = mountListing("search", matches, { restore, id: q });
   // Sin resultados: que no sea un callejón sin salida.
-  if (alternarSiExiste("search-results-ayuda", "hidden", count > 0 || !!(enPreventa && enPreventa.length))) document.getElementById("search-results-mae").href = whatsappHref(`Hola Mae 💕 busco "${query.trim()}" y no lo encontré en la página. ¿Me ayudas a conseguirlo?`) || "#";
+  if (alternarSiExiste("search-results-ayuda", "hidden", count > 0 || stockLoadState === "loading" || !!(enPreventa && enPreventa.length))) document.getElementById("search-results-mae").href = whatsappHref(`Hola Mae 💕 busco "${query.trim()}" y no lo encontré en la página. ¿Me ayudas a conseguirlo?`) || "#";
   // Si solo hay resultados en la preventa, no se muestran los filtros ni
   // el "no encontramos" del catálogo normal.
   const soloPreventa = !count && !!(enPreventa && enPreventa.length);
@@ -5040,6 +5041,11 @@ function renderListing(key) {
   wireVariantSelectors(grid);
   if (empty) {
     empty.classList.toggle("hidden", items.length > 0);
+    // Falta que llegue el Stock: todavía no se puede decir que no hay.
+    if (key === "search" || key === "brands") {
+      if (!empty.dataset.texto) empty.dataset.texto = empty.textContent;
+      empty.textContent = !st.raw.length && stockLoadState === "loading" ? "Buscando…" : empty.dataset.texto;
+    }
     if (key === "stock" && !items.length && !st.raw.length) {
       empty.textContent = stockLoadState === "loading" ? "Cargando los productos en stock…"
         : stockLoadState === "error" ? "No pudimos cargar el stock en este momento. Recarga la página para intentar de nuevo."
@@ -5244,6 +5250,15 @@ function quitarRutaCargando() {
   if (!el || el.classList.contains("hidden")) return;
   el.classList.add("hidden");
   if (currentHomeView === "home") document.getElementById("homepage-sections").classList.remove("hidden");
+}
+/* Quien ya había visitado la tienda ve el catálogo de su copia guardada antes
+   de que llegue el Stock: una búsqueda o una marca se quedaba sin lo que está
+   en México (o decía "No encontramos productos"). Al llegar se vuelve a pintar,
+   con los mismos filtros y sin mover la pantalla. */
+function repintarConStock() {
+  if (!initialRouteApplied || !["search", "brands"].includes(currentHomeView)) return;
+  routeRestoring = true;
+  try { openRouteView(new URLSearchParams(location.search), true); } finally { routeRestoring = false; }
 }
 // Una búsqueda por link enseña de una vez lo que ya está en México.
 function adelantarBusqueda() {
