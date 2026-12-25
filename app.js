@@ -5801,24 +5801,24 @@ function actualizarReventa() {
   box.classList.toggle("hidden", !items.length);
   if (!items.length) return;
   const r = cartReventa();
-  document.querySelectorAll("#cart-items [data-reventa]").forEach((el) => {
-    const l = r.lineas[el.dataset.reventa];
-    if (!l) return;
+  document.getElementById("cart-reventa-ganancia").textContent = sinCentavos(Math.round(r.ventaTotal - r.costoTotal));
+  const detalle = document.getElementById("cart-reventa-detalle");
+  if (!detalle) return; // página anterior todavía en caché
+  detalle.innerHTML = Object.entries(cart).map(([id, it]) => {
+    const l = r.lineas[id];
+    if (!l) return "";
     // Con pedidos chicos el envío por pieza pesa mucho y puede quedar arriba
     // de Amazon: se avisa en vez de esconderlo.
     const caro = l.amazon && l.ventaPieza > l.amazon;
-    const enCaja = l.piezas > 1 ? ` <span class="text-ink/60">(caja de ${l.piezas})</span>` : "";
-    // "Con envío" solo cuando de verdad ya se sabe (puso su código postal).
-    const gana = `ganas aprox. <b>${sinCentavos(Math.round(l.ganancia))}</b>`;
-    el.innerHTML = (r.conNacional
-      ? `Con envío te sale en <b>${sinCentavos(Math.round(l.costoPieza))}</b>. Véndela en <b>${sinCentavos(l.ventaPieza)}</b> y ${gana}${enCaja}`
-      : `Véndela en <b>${sinCentavos(l.ventaPieza)}</b> y ${gana}, antes de envío${enCaja}`) +
-      (caro ? `<span class="block text-rose-ink">⚠️ En Amazon está en ~${formatPrice(l.amazon)}. Con un pedido más grande el envío por pieza baja.</span>`
-        : l.amazon ? ` <span class="text-ink/60">(Amazon ~${formatPrice(l.amazon)})</span>` : "");
-  });
-  document.getElementById("cart-reventa-venta").textContent = formatPrice(r.ventaTotal);
-  document.getElementById("cart-reventa-ganancia").textContent = formatPrice(r.ventaTotal - r.costoTotal);
-  document.getElementById("cart-reventa-nota").classList.toggle("hidden", r.conNacional);
+    return `<li class="py-2">
+      <span class="block truncate text-ink">${it.qty > 1 ? `${it.qty} × ` : ""}${escapeHtml(it.product.nombre)}</span>
+      <span class="flex justify-between gap-3 text-ink/75"><span>Véndelo en <b class="text-ink">${sinCentavos(l.ventaPieza)}</b>${l.piezas > 1 ? " por pieza" : it.qty > 1 ? " c/u" : ""}</span><span>Ganas <b class="text-green-800">${sinCentavos(Math.round(l.ganancia))}</b></span></span>
+      ${caro ? `<span class="block text-xs text-rose-ink">En Amazon está en ~${sinCentavos(l.amazon)}. Con un pedido más grande baja el envío por pieza.</span>` : ""}
+    </li>`;
+  }).join("");
+  document.getElementById("cart-reventa-nota").textContent = r.conNacional
+    ? "Ya cuenta tu envío. Son precios sugeridos; tú decides."
+    : "Se ajusta a tu envío al poner tu código postal. Son precios sugeridos; tú decides.";
 }
 
 /* Total de solo los productos que NO están en stock -- el pedido mínimo
@@ -6303,7 +6303,6 @@ function renderCart() {
           <p class="text-sm font-semibold text-ink leading-snug line-clamp-2">${escapeHtml(it.product.nombre)}</p>
           ${it.product.presentacion ? `<p class="text-xs text-ink/75">${escapeHtml(it.product.presentacion)}</p>` : ""}
           <p class="text-xs text-ink/75">${formatPrice(it.product.precio)} c/u</p>
-          <p class="text-xs text-green-800 leading-snug" data-reventa="${escapeAttr(id)}"></p>
           ${cartLineAgotada(it) ? `<p class="text-xs font-semibold text-red-700">❌ ${!it.product.disponible || !it.product.stockPiezas ? "Se agotó: quítalo de tu carrito" : `Solo queda${it.product.stockPiezas === 1 ? "" : "n"} ${it.product.stockPiezas}: baja la cantidad`}</p>` : ""}
           ${it.product.preorden && !it.product.enStock ? `<p class="text-xs font-semibold text-[#8a5a00]">⏳ Preorden: ~${preordenDiasTxt(it.product)} días en llegar a la bodega de Corea</p>` : ""}
           <div class="mt-1 flex items-center gap-2" role="group" aria-label="Cantidad de ${name}">
