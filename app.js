@@ -983,11 +983,19 @@ function initReviews() {
    comparaba lo guardado contra el catálogo recién cargado. Se llama cada
    vez que se vuelve a cargar el catálogo/stock, y quita del carrito lo
    que ya no exista (producto eliminado o agotado). */
+/* ¿Ya bajaron de verdad las dos listas (catálogo y Stock)? Solo entonces se
+   puede decir que un producto del carrito "ya no existe". Antes se quitaba en
+   cuanto llegaba la primera: en iPhone el Stock llega antes que el catálogo y
+   a la clienta se le vaciaba el carrito al volver a abrir la tienda. */
+let catalogoReal = false;
+
 function syncCartWithProducts() {
   let changed = false;
+  const listasCompletas = catalogoReal && stockLoadState === "ok";
   Object.keys(cart).forEach((id) => {
     const fresh = products.find((p) => p.id === id);
     if (!fresh) {
+      if (!listasCompletas) return;
       delete cart[id];
       changed = true;
       return;
@@ -1889,6 +1897,7 @@ async function loadProducts() {
       const cachedParsed = csvToProducts(cachedCsv);
       if (cachedParsed.length) {
         products = cachedParsed;
+        catalogoReal = true;
         applyStockData();
         syncCartWithProducts();
         catalogLoaded = true;
@@ -1914,6 +1923,7 @@ async function loadProducts() {
     const parsed = csvToProducts(text);
     if (!parsed.length) throw new Error("CSV vacío o encabezados no reconocidos");
     products = parsed;
+    catalogoReal = true;
     saveCachedProductsCsv(text);
     hideStatus();
   } catch (err) {
