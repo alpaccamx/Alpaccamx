@@ -7,7 +7,7 @@ const { getRecord, mutateRecord, listRecords, nextFolio, saveRecord } = require(
 const { crucePorPeso, crucePorComision, consolidacionPorPeso, LEALTAD_CADA, LEALTAD_PCT, REFERIDO_MXN } = require("./swm-pricing.js");
 const { getCoupon, saveCoupon, listCoupons, normCode } = require("./coupons.js");
 const { sendEmail, baseEmailHTML, formatPriceMXN } = require("./email.js");
-const { loadPricingData } = require("./pricing.js");
+const { loadSettings } = require("./pricing.js");
 const { notifyCustomerSwm } = require("./whatsapp.js");
 const { getCustomerByEmail } = require("./customer-store.js");
 const { listOrders, updateOrderFields } = require("./blob-store.js");
@@ -26,8 +26,7 @@ const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
    dólar y "Pesos por 1 won/euro/yen/yuan" para las demás). */
 async function tiposDeCambio() {
   try {
-    const data = await loadPricingData();
-    const st = (data && data.state && data.state.settings) || {};
+    const st = (await loadSettings()) || {};
     return { MXN: 1, USD: st.exchangeRate || 0, KRW: st.krwRate || 0, EUR: st.eurRate || 0, JPY: st.jpyRate || 0, CNY: st.cnyRate || 0 };
   } catch (err) {
     console.error("swm: no se pudo leer el tipo de cambio", err);

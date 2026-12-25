@@ -396,8 +396,11 @@ async function fetchCatalogNameLookup() {
    principal, ver "Nombre (solo si es producto nuevo)" en el README), se
    completan con los del catálogo principal -- para que la tabla no
    muestre renglones en blanco. */
-async function listStockProducts() {
-  const [sheet, catalogLookup] = await Promise.all([readStockTab(), fetchCatalogNameLookup()]);
+async function listStockProducts({ sinCatalogo = false } = {}) {
+  // sinCatalogo: no baja el catálogo completo (25,000 productos) solo para
+  // ponerle nombre a los pocos que no lo traen; /admin.html los completa con
+  // el catálogo que ya tiene.
+  const [sheet, catalogLookup] = await Promise.all([readStockTab(), sinCatalogo ? new Map() : fetchCatalogNameLookup()]);
   if (!sheet) return { ok: false, error: "No se pudo conectar con tu Google Sheet (revisa la configuración de Google Sheets)." };
   const { headers, rows } = sheet;
 

@@ -1224,6 +1224,21 @@
   #add-stock-form .row { flex-wrap: wrap; } #add-stock-form label.fld:has(#stock-nombre) { flex: 1 1 100% !important; } #add-stock-form label.fld:has(#stock-sku) { flex: 1 1 140px !important; } @media (min-width: 900px) { #add-stock-form label.fld:has(#stock-nombre) { flex: 2 1 300px !important; } }
   #stock-multi-tono-toggle { flex: 0 0 22px !important; min-width: 22px !important; margin: 0; }
   /* ===== fin rediseño paso 7 ===== */
+  /* ===== Rediseño paso 8: quitar lo repetido ===== */
+  @media (max-width: 699px) { .adm-head { position: sticky; top: 0; z-index: 60; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: rgba(250,238,248,.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } }
+  .cs-pie { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+  .cs-pie .cs-chips { flex: 0 1 auto; padding-left: 0 !important; } .card-summary .cs-pie .tira { flex: none; }
+  .mini { width: 44px; height: 44px; }
+  @media (min-width: 900px) { .card-summary .cs-pie { grid-column: auto; order: 2; justify-content: flex-end; flex-wrap: nowrap; } }
+  .pm-junto { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff1f6; border-radius: 16px; padding: 10px 12px; margin-top: 12px; font-size: 14px; line-height: 1.3; } .pm-junto button { flex: none; padding: 0 12px !important; min-height: 40px; font-size: 13px; }
+  .acc-ps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .acc-ps > .btn-primary { flex: 1 1 100%; min-height: 50px; font-size: 15.5px; font-weight: 700; }
+  .acc-ps > button { flex: 1 1 auto; padding: 0 12px !important; font-size: 13.5px; background: #fdf1f5 !important; border: 0 !important; color: #6e4a59 !important; min-height: 42px; border-radius: 999px; }
+  .sales-row em { display: block; font-style: normal; font-size: 12.5px; font-weight: 800; margin-top: 4px; line-height: 1.25; } .sales-row em i { font-style: normal; font-weight: 500; color: #8a7680; } .sales-row .sube { color: #17803d; } .sales-row .baja { color: #b3261e; }
+  .cargando { margin-left: auto; font-size: 12.5px; font-weight: 600; color: #a0687e; }
+  .hueso { height: 44px; border-radius: 14px; margin: 12px 0; background: linear-gradient(90deg, #f9eef3 25%, #fdf6f9 50%, #f9eef3 75%); background-size: 200% 100%; }
+  @media (prefers-reduced-motion: no-preference) { @keyframes brilla { to { background-position: -200% 0; } } .hueso { animation: brilla 1.4s linear infinite; } }
+  @media (min-width: 900px) { .acc-ps > .btn-primary { flex: 0 0 auto; padding: 0 26px !important; } .acc-ps > button { flex: 0 0 auto; padding: 0 18px !important; min-height: 50px; } }
+  /* ===== fin rediseño paso 8 ===== */
 </style>
 </head>
 <body class="sin-sesion">
@@ -1702,7 +1717,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261225d"></script>
+<script src="./admin.js?v=20261226a"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>

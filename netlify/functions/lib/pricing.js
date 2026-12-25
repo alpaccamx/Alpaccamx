@@ -420,6 +420,18 @@ async function fetchText(url, { retries = 2, delayMs = 700 } = {}) {
   throw lastErr;
 }
 
+/* Solo los ajustes (tipo de cambio, etc.), sin bajar el catálogo ni las demás
+   hojas: es lo único que necesita la dirección americana y así abre rápido.
+   Es la misma hoja y la misma lectura que usa loadPricingData. */
+let settingsCache = null;
+async function loadSettings() {
+  if (cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.data.state.settings;
+  if (settingsCache && Date.now() - settingsCache.at < CACHE_TTL_MS) return settingsCache.settings;
+  const settings = csvToShippingSettings(await fetchText(CSV_URLS.shippingConfig));
+  settingsCache = { at: Date.now(), settings };
+  return settings;
+}
+
 async function loadPricingData() {
   if (cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.data;
 
@@ -645,6 +657,7 @@ module.exports = {
   SEGURO_FIJO_MXN,
   matchesClientTotals,
   loadPricingData,
+  loadSettings,
   // Expuestos para la prueba de paridad con app.js.
   parseCSV,
   csvToProducts,

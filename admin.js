@@ -426,6 +426,7 @@
       applyFilters();
     }
     refrescarInicio();
+    if (completarNombresStock() && currentView === "inventario") renderInventoryList();
     if (currentView === "catalogo") renderCatalogList();
   }
 
@@ -471,6 +472,15 @@
     statusEl.style.display = msg ? "block" : "none";
   }
 
+  /* Lo que se pide desde que tocas "Entrar" (mientras se revisa la clave), para
+     no esperar uno por uno: quien lo necesita primero toma esa respuesta. */
+  const adelantado = {};
+  function pedirAdmin(url) {
+    const p = adelantado[url];
+    delete adelantado[url];
+    return p || fetch(url, { headers: { "x-admin-key": adminKey } });
+  }
+
   async function fetchOrders() {
     setStatus("Cargando...");
     emptyEl.style.display = "none";
@@ -478,9 +488,7 @@
     historyEmptyEl.style.display = "none";
     historyEl.innerHTML = "";
     try {
-      const res = await fetch("/.netlify/functions/admin-orders", {
-        headers: { "x-admin-key": adminKey },
-      });
+      const res = await pedirAdmin("/.netlify/functions/admin-orders");
       if (res.status === 401) {
         setStatus("Clave incorrecta.");
         logout();
@@ -2298,8 +2306,7 @@ ${itemLines}
           <span class="cs-total">${precioLimpio(o.grandTotal)}</span>
           <span class="cs-chev" aria-hidden="true">▾</span>
         </span>
-        <span class="cs-chips">${chipsHTML}${extra.join("")}</span>
-        ${tiraFotosHTML(o.items, 6)}
+        <span class="cs-pie">${tiraFotosHTML(o.items, 4)}<span class="cs-chips">${chipsHTML}${extra.join("")}</span></span>
       </button>`;
   }
 
@@ -2759,7 +2766,7 @@ ${itemLines}
           msg.textContent = "Actualizando piezas…";
           let fresco = null;
           try {
-            const res = await fetch("/.netlify/functions/admin-list-stock", { headers: { "x-admin-key": adminKey } });
+            const res = await fetch("/.netlify/functions/admin-list-stock?rapido=1", { headers: { "x-admin-key": adminKey } });
             fresco = new Map(((await res.json()).products || []).map((p) => [String(p.sku || "").trim(), p]));
           } catch (err) { fallas.push("No se pudo leer tu Stock para sumar piezas"); }
           for (const r of (fresco ? lote.reabastecer : [])) {
@@ -2808,6 +2815,15 @@ ${itemLines}
     } catch (err) { box.style.display = "none"; }
   }
 
+  // Los pocos productos sin nombre o marca en tu hoja de Stock los toman del catálogo.
+  function completarNombresStock() {
+    const faltan = inventoryProducts.filter((p) => !p.nombre || !p.marca);
+    if (!faltan.length || !catalogRows.length) return false;
+    const porSku = new Map(faltan.map((p) => [String(p.sku), p]));
+    catalogRows.forEach((r) => { const p = porSku.get(String(r.sku)); if (p) { p.nombre = p.nombre || r.nombre; p.marca = p.marca || r.marca; } });
+    return true;
+  }
+
   async function loadInventory() {
     const listEl = document.getElementById("inventory-list");
     const emptyEl = document.getElementById("inventory-empty");
@@ -2829,6 +2845,7 @@ ${itemLines}
       }
       inventoryLoaded = true;
       inventoryProducts = data.products || [];
+      completarNombresStock();
       renderInventoryList();
       renderStockLotes();
     } catch (err) {
@@ -5414,9 +5431,9 @@ ${itemLines}
     const el = document.getElementById("home-sigue");
     if (!el) return;
     const l = tareasDeHoy();
-    if (!l.length) { el.innerHTML = swmLoaded ? `<h2>Lo que sigue</h2><p class="sigue-vacio">🎉 No tienes nada pendiente.</p>` : `<h2>Lo que sigue</h2><p class="sigue-vacio">Cargando…</p>`; return; }
+    if (!l.length) { el.innerHTML = swmLoaded ? `<h2>Lo que sigue</h2><p class="sigue-vacio">🎉 No tienes nada pendiente.</p>` : `<h2>Lo que sigue</h2>${'<div class="hueso"></div>'.repeat(4)}`; return; }
     const ico = { pago: "💰", caja: "📦", compra: "🛍️" };
-    el.innerHTML = `<h2>Lo que sigue <span class="cnt">${l.length}</span></h2>${l.slice(0, sigueTodo ? l.length : 5).map((x) => `<button type="button" class="sigue" ${x.attrs}>
+    el.innerHTML = `<h2>Lo que sigue <span class="cnt">${l.length}</span>${swmLoaded ? "" : '<span class="cargando" role="status">buscando más…</span>'}</h2>${l.slice(0, sigueTodo ? l.length : 5).map((x) => `<button type="button" class="sigue" ${x.attrs}>
       ${avatarHTML(x.quien)}<span class="sg-t"><b>${escapeHtml(x.quien || "(sin nombre)")}</b><span><i aria-hidden="true">${x.espera ? "⏳" : ico[x.tipo]}</i> ${x.que}${x.det ? ` · ${escapeHtml(x.det)}` : ""}</span></span>
       ${x.d != null ? `<span class="sg-d${x.d >= 5 && !x.espera ? " tarde" : ""}">${x.d === 0 ? "Hoy" : `${x.d} día${x.d === 1 ? "" : "s"}`}</span>` : ""}<span class="sg-f" aria-hidden="true">›</span></button>`).join("")}${l.length > 5 ? `<button type="button" class="sigue-mas" data-sigue-todo>${sigueTodo ? "Ver menos" : `Ver los ${l.length}`}</button>` : ""}`;
   }
@@ -5450,7 +5467,7 @@ ${itemLines}
     cards.sort((a, b) => (Number(b.n) > 0) - (Number(a.n) > 0));
     // En celular van de dos en dos: si las que tienen pendientes son impares,
     // la última ocupa todo el ancho para no estirar una tarjeta en 0 a su lado.
-    const hot = cards.filter((c) => Number(c.n) > 0);
+    const hot = cards.filter((c) => Number(c.n) > 0 && !["comprobantes", "abw", "pm"].includes(c.go));
     if (hot.length % 2) hot[hot.length - 1].wide = true;
     // Reembolsos que quedaron pendientes al armar pedidos: se ven aquí hasta
     // que se marquen como hechos (antes solo salían dentro del pedido y,
@@ -5462,12 +5479,13 @@ ${itemLines}
       refEl.innerHTML = refs.length ? `<h2>💸 Reembolsos pendientes (${refs.length})</h2>${refs.map((o) => `<div style="margin-top:8px;"><b>${escapeHtml((o.customer && o.customer.name) || "Clienta")}</b> · pedido #${orderNumber(o)}${reembolsoHTML(o)}</div>`).join("")}` : "";
     }
     const nombreCard = (c) => String(c.label).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "");
-    const conAlgo = cards.filter((c) => c.n === "…" || Number(c.n) > 0);
-    const enCero = cards.filter((c) => !conAlgo.includes(c));
+    // Lo que ya sale en "Lo que sigue" no se repite aquí, y lo que está en 0 no se muestra.
+    const enLista = ["comprobantes", "abw", "pm"];
+    const conAlgo = cards.filter((c) => Number(c.n) > 0 && !enLista.includes(c.go));
     todoEl.innerHTML = conAlgo
       .map((c) => `<button type="button" class="todo-card ${c.cls || ""}${c.wide ? " wide" : ""}" data-home-go="${c.go}">
         <span class="ico" aria-hidden="true"></span><span class="n">${c.n}</span><span>${nombreCard(c)}</span><span class="hint">${c.hint}</span></button>`)
-      .join("") + (enCero.length ? `<div class="al-dia"><b>✓ Al día</b>${enCero.map((c) => `<button type="button" data-home-go="${c.go}">${nombreCard(c)}</button>`).join("")}</div>` : "");
+      .join("");
     renderSigue();
     // Saludo grande con el resumen del día.
     const conPendientes = tareasDeHoy().filter((x) => !x.espera).length;
@@ -5479,6 +5497,12 @@ ${itemLines}
     const weekAgo = new Date(now); weekAgo.setDate(now.getDate() - 6); weekAgo.setHours(0, 0, 0, 0);
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     let today = 0, week = 0, month = 0, nToday = 0, nWeek = 0, nMonth = 0;
+    // Para comparar: los 7 días anteriores y el mes pasado hasta este mismo día y hora.
+    let semAntes = 0, mesAntes = 0;
+    const dosSem = new Date(weekAgo); dosSem.setDate(weekAgo.getDate() - 7);
+    const mesPas = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const finMesPas = new Date(Math.min(monthStart.getTime() - 1, new Date(now.getFullYear(), now.getMonth() - 1, now.getDate(), now.getHours(), now.getMinutes()).getTime()));
+    const contra = (hoy, antes, que) => { if (!(antes > 0)) return ""; const p = Math.round(((hoy - antes) / antes) * 100); return `<em class="${p >= 0 ? "sube" : "baja"}">${p >= 0 ? "▲" : "▼"} ${Math.abs(p)}% <i>${que}</i></em>`; };
     const byDay = new Map();
     paid.forEach((o) => {
       if (!o.createdAt) return;
@@ -5489,6 +5513,8 @@ ${itemLines}
       if (k === todayKey) { today += t; nToday++; }
       if (d >= weekAgo) { week += t; nWeek++; }
       if (d >= monthStart) { month += t; nMonth++; }
+      if (d >= dosSem && d < weekAgo) semAntes += t;
+      if (d >= mesPas && d <= finMesPas) mesAntes += t;
     });
     const days = [];
     for (let i = 13; i >= 0; i--) {
@@ -5501,8 +5527,8 @@ ${itemLines}
       <h2>💰 Ventas (pedidos pagados)</h2>
       <div class="sales-row">
         <div><span>Hoy</span><b>${precioCorto(today)}</b><span>${plural(nToday)}</span></div>
-        <div><span>Últimos 7 días</span><b>${precioCorto(week)}</b><span>${plural(nWeek)}</span></div>
-        <div><span>Este mes</span><b>${precioCorto(month)}</b><span>${plural(nMonth)}</span></div>
+        <div><span>Últimos 7 días</span><b>${precioCorto(week)}</b><span>${plural(nWeek)}</span>${contra(week, semAntes, "vs. los 7 de antes")}</div>
+        <div><span>Este mes</span><b>${precioCorto(month)}</b><span>${plural(nMonth)}</span>${contra(month, mesAntes, "vs. mes pasado")}</div>
       </div>
       <div class="bars" role="img" aria-label="Ventas por día de los últimos 14 días">
         ${days.map((x, i) => `<div class="bar${i === days.length - 1 ? " today" : ""}" title="${x.d.toLocaleDateString("es-MX", { day: "numeric", month: "short" })}: ${precioCorto(x.v)}">
@@ -6875,7 +6901,8 @@ ${itemLines}
   function startPolling() {
     if (pollTimer) return;
     pollTimer = setInterval(() => { pollOrders(); pollComprobantes(); }, POLL_MS);
-    pollComprobantes();
+    // Al entrar esos mismos datos ya se están bajando: la primera revisión espera un poco.
+    setTimeout(() => { if (pollTimer) pollComprobantes(); }, 12000);
   }
 
   function stopPolling() {
@@ -7045,7 +7072,7 @@ ${itemLines}
     const loading = document.getElementById("swm-loading");
     if (!quiet) loading.style.display = "block";
     try {
-      const res = await fetch("/.netlify/functions/admin-swm", { headers: { "x-admin-key": adminKey } });
+      const res = await pedirAdmin("/.netlify/functions/admin-swm");
       const data = await res.json();
       if (!res.ok) { if (!quiet) setStatus(data.error || "No se pudo cargar la dirección americana."); return; }
       swmData = data;
@@ -7714,7 +7741,8 @@ ${itemLines}
     const idsEnCajas = new Set(envCajas.map((e) => e.id));
     const fueraDeCajas = (x) => !(x.tipo === "envio" && idsEnCajas.has(x.id)) && !(x.tipo === "pedido" && idsEnCajas.has(x.o.cajaEnvioId)) && !(x.tipo === "apartado" && idsEnCajas.has(x.a.cajaEnvioId));
     const pasosUtiles = pasos.filter((x) => !x.simple);
-    const chips = [g.listo.length ? `✅ ${g.listo.length} lista${g.listo.length === 1 ? "" : "s"}` : "", g.guardado.length ? `🧺 ${g.guardado.length} guardada${g.guardado.length === 1 ? "" : "s"}` : "", g.personal.length ? `📍 ${g.personal.length} entrega personal` : "", (g.falta.length + g.proceso.length) ? `⏳ ${g.falta.length + g.proceso.length} en proceso` : ""].filter(Boolean).join(" · ");
+    const soloUno = g.listo.length === 1 && !g.guardado.length && !g.personal.length && !g.falta.length && !g.proceso.length;
+    const chips = soloUno ? "" : [g.listo.length ? `✅ ${g.listo.length} lista${g.listo.length === 1 ? "" : "s"}` : "", g.guardado.length ? `🧺 ${g.guardado.length} guardada${g.guardado.length === 1 ? "" : "s"}` : "", g.personal.length ? `📍 ${g.personal.length} entrega personal` : "", (g.falta.length + g.proceso.length) ? `⏳ ${g.falta.length + g.proceso.length} en proceso` : ""].filter(Boolean).join(" · ");
     const wa = waLinkFromPhone(g.tel);
     const abierta = pmCaja && pmCaja.key === g.id;
     const varias = pmVariasDirs(g);
@@ -7724,11 +7752,10 @@ ${itemLines}
         ${wa ? `<a class="wa-boton" href="${escapeHtml(wa)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${escapeHtml(g.nombre || g.tel)}" title="${escapeHtml(g.tel)}">💬</a>` : ""}</div>
       ${g.dirKey ? `<div style="background:#eef6ff;border:2px solid #9cc3ee;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;"><b>📍 Dirección ${g.dirN} de ${g.dirTotal}:</b> ${escapeHtml(g.dirTxt)}<div class="meta">Esta clienta tiene pedidos a ${g.dirTotal} direcciones diferentes; cada una va en su propio apartado y su propia caja.</div></div>` : ""}
       ${pasosUtiles.length && !abierta ? `<div style="background:#fff7e8;border:1px solid #f3dca8;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;"><div style="font-weight:800;margin-bottom:4px;">Qué hacer</div>${pasosUtiles.map((x) => `<div style="padding:3px 0;">${x.txt}</div>`).join("")}</div>` : ""}
-      ${g.pidio ? `<div style="background:#fff1f6;border:2px solid #f4b8cc;border-radius:12px;padding:8px 12px;margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
-        <b style="font-size:14px;">💬 Pidió que le juntes todo en una sola caja <span class="meta" style="font-weight:400;">(${new Date(g.pidio.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })})</span></b>
-        <button type="button" class="btn-secondary" data-pm-atendida="${escapeHtml(g.email)}" style="padding:4px 10px;font-size:12px;">✅ Ya lo atendí</button></div>` : ""}
+      ${g.pidio ? `<div class="pm-junto"><span>💬 <b>Quiere todo en una sola caja</b> <span class="meta">(${new Date(g.pidio.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })})</span></span>
+        <button type="button" class="btn-secondary" data-pm-atendida="${escapeHtml(g.email)}">✅ Ya lo atendí</button></div>` : ""}
       ${varias ? `<div style="background:#fff1e6;border:2px solid #f5b98a;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;"><b>⚠️ Tiene pedidos a direcciones diferentes.</b> Revisa el 📍 de cada uno y deja palomeado solo lo que va a la misma dirección antes de armar la caja.</div>` : ""}
-      ${g.listo.length ? `<div style="margin-top:8px;font-weight:700;color:#17803d;font-size:14px;">✅ Listo para mandar${g.listo.length > 1 ? ` <span class="meta" style="font-weight:400;">(quita la palomita a lo que no vaya)</span>` : ""}</div>${g.listo.map((x) => pmFila(x, { check: true, marcada: !pmDesmarcados.has(`${x.tipo}:${x.id}`), dir: varias })).join("")}
+      ${g.listo.length ? `<div style="margin-top:8px;font-weight:700;color:#17803d;font-size:14px;"${soloUno ? " hidden" : ""}>✅ Listo para mandar${g.listo.length > 1 ? ` <span class="meta" style="font-weight:400;">(quita la palomita a lo que no vaya)</span>` : ""}</div>${g.listo.map((x) => pmFila(x, { check: true, marcada: !pmDesmarcados.has(`${x.tipo}:${x.id}`), dir: varias })).join("")}
         ${abierta ? "" : `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-armar="${escapeHtml(g.id)}" ${sel.length ? "" : "disabled"}>📦 Armar caja${g.listo.length > 1 ? ` con lo marcado (${sel.length})` : ""}</button>${g.listo.some((x) => x.tipo === "paquete") && g.email ? `<button type="button" class="btn-secondary" data-pm-personal="${escapeHtml(g.id)}">📍 Se lo entregué en persona</button>` : ""}</div>`}` : ""}
       ${envCajas.map(pmCajasEnvioHTML).join("")}
       ${pmCajaHTML(g)}
@@ -8343,7 +8370,7 @@ ${itemLines}
     psVerEnviados = porDonde && ["enviados", "entregados"].includes(psDonde);
     psFaseCard = porDonde ? psDonde : "";
     const tardeHoy = porDonde ? nTarde(psDonde) : 0;
-    const donde = porDonde ? `<div class="pills" style="margin:0 0 12px;">${PS_FASES.map(([k, l]) => { const t = nTarde(k); return `<button type="button" class="btn-secondary ${psDonde === k ? "on" : ""}" data-ps-donde="${k}">${l}<span class="cnt${t ? " mal" : ""}">${nDonde(k)}${t ? " ⚠️" : ""}</span></button>`; }).join("")}</div>`
+    const donde = porDonde ? `<div class="pills" style="margin:0 0 12px;">${PS_FASES.map(([k, l]) => { const t = nTarde(k); return `<button type="button" class="btn-secondary ${psDonde === k ? "on" : ""}" data-ps-donde="${k}">${l.replace(/^[^\p{L}]+/u, "")}<span class="cnt${t ? " mal" : ""}">${nDonde(k)}${t ? " ⚠️" : ""}</span></button>`; }).join("")}</div>`
       + (tardeHoy ? `<div class="meta" style="color:#b3261e;font-weight:700;margin:-4px 0 10px;">⚠️ ${tardeHoy} compra${tardeHoy === 1 ? "" : "s"} lleva${tardeHoy === 1 ? "" : "n"} más de ${PS_FASE_DIAS[psDonde]} días ${PS_FASE_TXT[psDonde]}. ${psDonde === "enviados" ? " Si ya les llegó, márcalas como entregadas." : psDonde === "llegar" ? " Revisa su rastreo: puede que ya hayan llegado y falte registrarlas, o que se hayan perdido." : ""} Van primero.</div>` : "") : "";
     const vacioFase = { pedir: "No hay compras pagadas por pedir.", llegar: "No hay compras en camino a la dirección americana.", usa: "No hay compras esperando en la dirección americana.", mx: "No hay compras en México por mandar.", enviados: "No hay compras enviadas en camino.", entregados: "Todavía no hay compras entregadas." };
     const vacio = { revisar: "No hay comprobantes por revisar.", cobrar: "No hay facturas por cobrar. Toca “🧾 Nueva factura” para hacer una.", pagadas: "No hay compras pagadas pendientes de comprar.", envio: vacioFase[psDonde] || "No hay compras aquí.", terminadas: "Todavía no hay compras terminadas." }[psTab];
@@ -8908,10 +8935,10 @@ ${itemLines}
     const q = c.cotizacion;
     let action = "";
     const porPagar = c.status === "cotizado" && (!c.pago || c.pago.status === "pendiente");
-    const linkBtns = c.status === "cotizado" ? `<a class="btn-primary" href="${escapeHtml(swmCompraWa(c))}" target="_blank" rel="noopener" style="text-decoration:none;padding:8px 14px;font-size:13px;">💬 Mandar link por WhatsApp</a><button type="button" class="btn-secondary" data-swm-copy-link="${escapeHtml(swmCompraLink(c))}" style="padding:6px 12px;font-size:13px;">🔗 Copiar link</button>` : "";
+    const linkBtns = c.status === "cotizado" ? `<a class="btn-primary" href="${escapeHtml(swmCompraWa(c))}" target="_blank" rel="noopener" style="text-decoration:none;">💬 Mandar link por WhatsApp</a><button type="button" class="btn-secondary" data-swm-copy-link="${escapeHtml(swmCompraLink(c))}">🔗 Copiar link</button>` : "";
     if (c.origen === "whatsapp" && porPagar) {
       action = swmEditCompraId === c.id ? swmNuevaCompraForm(c)
-        : `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center;">${linkBtns}<button type="button" class="btn-secondary" data-swm-nc-edit style="padding:6px 12px;font-size:13px;">✏️ Editar</button>${swmCancelBtn("compra", c)}</div>`;
+        : `<div class="acc-ps">${linkBtns}<button type="button" class="btn-secondary" data-swm-nc-edit>✏️ Editar</button>${swmCancelBtn("compra", c)}</div>`;
     } else if (c.status === "solicitud" || porPagar) {
       action = `<div class="grid">
           <label>Productos (MXN, con tax y envío dentro de EE.UU.)<input data-f="productos" type="number" step="0.01" min="0" value="${q ? q.productos : ""}"></label>
@@ -10666,8 +10693,11 @@ ${itemLines}
     loginBtn.textContent = "Verificando...";
     setStatus("");
 
+    const pre = (url) => { const r = fetch(url, { headers: { "x-admin-key": value } }); r.catch(() => {}); return r; };
+    const swmPre = pre("/.netlify/functions/admin-swm");
+    let ordersRes = null;
     try {
-      const res = await fetch("/.netlify/functions/admin-orders", {
+      const res = ordersRes = await fetch("/.netlify/functions/admin-orders", {
         headers: { "x-admin-key": value },
       });
       if (res.status === 401) {
@@ -10687,6 +10717,9 @@ ${itemLines}
     }
 
     adminKey = value;
+    // Los pedidos que se bajaron para revisar la clave son los mismos que se muestran.
+    adelantado["/.netlify/functions/admin-orders"] = Promise.resolve(ordersRes);
+    adelantado["/.netlify/functions/admin-swm"] = swmPre;
     sessionStorage.setItem(KEY_STORAGE, value);
     setLoggedInUI(true);
     fetchOrders();
@@ -11118,11 +11151,12 @@ ${itemLines}
     const decorar = (box) => {
       box.querySelectorAll("button").forEach((b) => {
         if (b.querySelector(".cnt")) return;
-        const m = /^([\s\S]*?)\s*\((\d+)\)\s*$/.exec(b.textContent);
+        const m = /^([\s\S]*?)\s*\((\d+)\)\s*$/.exec(b.textContent.replace(/^[^\p{L}]+/u, ""));
         if (!m) return;
         b.innerHTML = `${escapeHtml(m[1])}<span class="cnt">${m[2]}</span>`;
       });
     };
+    document.querySelectorAll("#status-tabs .tab, #bucket-tabs .tab").forEach((b) => { b.textContent = b.textContent.replace(/^[^\p{L}]+/u, ""); });
     const sw = document.getElementById("swm-filters");
     if (sw) {
       // Las pastillas van juntas en una fila que se desliza; el buscador, el
@@ -11168,6 +11202,9 @@ ${itemLines}
 })();
 
   const savedKey = sessionStorage.getItem(KEY_STORAGE);
+  // Mientras escribes tu clave se "despierta" al servidor (sin clave responde
+  // vacío): lo más tardado de la primera carga es que arranque.
+  if (!savedKey) ["admin-orders", "admin-swm", "admin-list-stock"].forEach((f) => fetch(`/.netlify/functions/${f}`).catch(() => {}));
   if (savedKey) {
     adminKey = savedKey;
     setLoggedInUI(true);
