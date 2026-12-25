@@ -5,6 +5,7 @@
 // Requiere el header "x-admin-key" con el valor de ADMIN_KEY.
 //
 // GET /.netlify/functions/admin-list-stock
+//   ?rapido=1  sin completar nombres con el catálogo (abre mucho más rápido)
 
 const { listStockProducts } = require("./lib/google-sheets.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
@@ -28,7 +29,7 @@ exports.handler = async (event) => {
     });
   }
 
-  const result = await listStockProducts();
+  const result = await listStockProducts({ sinCatalogo: (event.queryStringParameters || {}).rapido === "1" });
   if (!result.ok) {
     return jsonResponse(502, { error: result.error });
   }

@@ -118,8 +118,8 @@ exports.handler = async (event) => {
       return { statusCode: 200, headers: { "Content-Type": f.contentType, "Cache-Control": "private, no-store" }, body: f.buffer.toString("base64"), isBase64Encoded: true };
     }
     try {
-      const juntar = (await listRecords("juntar").catch(() => [])).filter((j) => j.status === "pendiente");
-      const [paquetes, compras, envios, casilleros, tiposCambio] = await Promise.all([listRecords("paquete"), listRecords("compra"), listRecords("envio"), todosLosCasilleros(), tiposDeCambio()]);
+      const [paquetes, compras, envios, casilleros, tiposCambio, juntas] = await Promise.all([listRecords("paquete"), listRecords("compra"), listRecords("envio"), todosLosCasilleros(), tiposDeCambio(), listRecords("juntar").catch(() => [])]);
+      const juntar = juntas.filter((j) => j.status === "pendiente");
       return json(200, { paquetes, compras: compras.filter((c) => !c.unidaA), envios, juntar, casilleros, tiposCambio, comisionPct: COMISION_PCT, almacenajeDias: ALMACENAJE_DIAS, almacenajeAntes: ALMACENAJE_ANTES, cargoSinRegistro: CARGO_SIN_REGISTRO, diasSinDuena: DIAS_SIN_DUENA });
     } catch (err) {
       console.error("admin-swm GET:", err);
