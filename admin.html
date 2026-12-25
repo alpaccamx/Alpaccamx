@@ -1175,17 +1175,71 @@
   .sigue, .sigue-mas { border-radius: 0 !important; }
   .guide-toggle { width: 100%; min-height: 50px; }
   /* ===== fin rediseño paso 6 ===== */
+  /* ===== Rediseño paso 7: buscador general, formularios cómodos y menos ruido ===== */
+  /* Encabezado: título limpio y botones con ícono */
+  .adm-head { margin-bottom: 10px; } .adm-head h1 { color: #2b1f25 !important; font-weight: 800 !important; letter-spacing: -.02em; }
+  @media (max-width: 699px) { .adm-head h1 { font-size: 23px !important; } #logout-btn { display: none !important; } }
+  @media (min-width: 700px) { #mas-salir { display: none; } }
+  .adm-btns { display: flex; gap: 6px; align-items: center; flex: none; }
+  .adm-btns .btn-ghost:not(#logout-btn) { width: 42px; height: 42px; padding: 0 !important; border-radius: 50%; background: #fff; border: 1px solid var(--card-line); box-shadow: 0 3px 10px rgba(179,54,96,.07); display: inline-flex; align-items: center; justify-content: center; color: #b33660; }
+  .adm-btns svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+  details.help > summary { display: none !important; } details.help:not([open]) { display: none; }
+  details.help[open] { margin: 0 0 4px !important; } details.help p { background: #fff; border: 1px solid var(--card-line); border-radius: 18px; padding: 14px 16px; margin: 0 !important; line-height: 1.5; }
+  /* Buscador general */
+  .busca { position: fixed; inset: 0; z-index: 1050; background: rgba(43,31,37,.45); display: flex; justify-content: center; align-items: flex-start; } .busca[hidden] { display: none; }
+  .bu-hoja { background: #fff; width: 100%; max-width: 640px; height: 100%; display: flex; flex-direction: column; } @media (min-width: 700px) { .bu-hoja { margin-top: 5vh; height: auto; max-height: 85vh; border-radius: 26px; overflow: hidden; } }
+  .bu-top { display: flex; gap: 6px; align-items: center; padding: calc(12px + env(safe-area-inset-top)) 12px 10px 16px; border-bottom: 1px solid #f8edf2; }
+  .bu-top input { flex: 1; min-width: 0; min-height: 50px; padding: 0 20px !important; font-size: 17px !important; border: 1.5px solid #f1d3de !important; border-radius: 999px !important; background: #fdf6f9; } .bu-top input:focus { outline: none; border-color: var(--acc-strong) !important; }
+  .bu-top .btn-ghost { font-weight: 700; color: #b33660; padding: 12px !important; }
+  #busca-res { overflow-y: auto; padding: 6px 16px 40px; -webkit-overflow-scrolling: touch; } #busca-res h3 { font-size: 14px; color: #a0687e; margin: 18px 0 4px; display: flex; align-items: center; }
+  .bu-pista { color: #75646d; text-align: center; padding: 34px 20px; margin: 0; line-height: 1.5; }
+  /* Buscar + filtros en un solo renglón */
+  .busca-fila { display: flex; gap: 8px; align-items: center; } .busca-fila input { flex: 1; min-width: 0; } .busca-fila #filters-toggle { flex: none; min-height: 50px; border-radius: 999px; align-self: center; white-space: nowrap; }
+  #filters { gap: 12px; } #filters .tabs { margin-top: 0 !important; } #filters [data-more] > label.filters-label { display: block; margin-bottom: 6px; }
+  /* Formularios: campos altos, etiquetas legibles y botón principal ancho */
+  .swm-card .grid { gap: 12px; } .swm-card .grid label, label.fld { font-size: 13.5px !important; font-weight: 700; color: #6e4a59 !important; line-height: 1.3; }
+  .swm-card .grid label { display: block !important; } .swm-card .grid label > input:not([type="checkbox"]), .swm-card .grid label > select, .swm-card .grid label > textarea { display: block; width: 100%; margin-top: 6px; }
+  .swm-card .grid { align-items: end; }
+  .swm-card .grid input:not([type="checkbox"]), .swm-card .grid select, .swm-card .grid textarea, label.fld > input, label.fld > select, label.fld > textarea, #add-stock-form textarea { min-height: 48px; font-size: 16px !important; padding: 10px 14px !important; border: 1.5px solid #f1d3de !important; border-radius: 14px !important; background: #fff; color: #2b1f25; }
+  .swm-card input:focus, .swm-card select:focus, label.fld > input:focus, textarea:focus { outline: none; border-color: var(--acc-strong) !important; box-shadow: 0 0 0 3px #fde8f0; }
+  input[type="file"] { border: 1.5px dashed #eab4c7 !important; background: #fdf6f9 !important; font-size: 13.5px !important; } input[type="file"]::file-selector-button { border: 0; background: #fff; color: #b33660; font: inherit; font-weight: 700; padding: 7px 12px; border-radius: 999px; margin-right: 10px; box-shadow: 0 2px 6px rgba(179,54,96,.12); }
+  @media (max-width: 699px) { .swm-card .grid label:has(input[type="file"]), .swm-card .grid label:has([data-n="email"]), .swm-card .grid label:has([data-n="notaClienta"]), .swm-card .grid label:has([data-n="totalMXN"]), .swm-card .grid label:has([data-n="fechaCompra"]) { grid-column: 1 / -1; }
+    [data-swm-nc-save], [data-swm-sinreg-save], [data-guia-cotizar], [data-guia-generar], [data-pm-checklist], [data-pm-dir-seguir], [data-pm-dia-imp], #stock-add-submit, #coupon-form button[type="submit"] { width: 100%; min-height: 50px; font-size: 16px !important; } }
+  #add-stock-form { border: 0 !important; padding: 18px !important; gap: 14px !important; border-radius: 22px !important; } #add-stock-form .row { gap: 12px; align-items: flex-end; } #add-stock-form > label.fld { flex: none; }
+  #add-stock-form label:has(#stock-multi-tono-toggle) { background: #fdf6f9; border-radius: 14px; padding: 12px 14px; } #stock-multi-tono-toggle { width: 22px !important; height: 22px; flex: none; accent-color: var(--acc-strong); }
+  /* Checklist */
+  .pk-n { display: block; font-weight: 700; } .pk-tono { display: block; color: #b33660; font-weight: 700; }
+  .pack-row { border-width: 1.5px !important; border-radius: 18px !important; padding: 12px !important; margin: 8px 0 !important; }
+  .pack-progress { height: 12px; } .pack-search input { border-radius: 999px !important; min-height: 48px; padding: 0 18px !important; }
+  /* Cupones y pantallas sueltas: sin recuadro alrededor */
+  #coupons-view, #settings-view, #catalog-view, #restock-requests-panel, #reviews-panel, #revision-view, #trash-view { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  .nuevo-cupon > summary { list-style: none; cursor: pointer; text-align: center; background: var(--acc-strong); color: #fff; font-weight: 700; border-radius: 999px; padding: 14px; box-shadow: 0 6px 16px rgba(214,69,122,.25); } .nuevo-cupon > summary::-webkit-details-marker { display: none; } .nuevo-cupon[open] > summary { margin-bottom: 12px; }
+  .cupon { background: #fff; border: 1px solid var(--card-line); border-radius: 20px; padding: 16px; box-shadow: var(--card-shadow); } .cupon.pausado { background: #faf6f8; box-shadow: none; }
+  .cu-t { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .cu-t b { font-size: 17px; letter-spacing: .02em; overflow-wrap: anywhere; } .cu-d { margin: 4px 0 2px; font-size: 14.5px; } .cupon small { color: #75646d; overflow-wrap: anywhere; }
+  .cu-b { display: flex; gap: 8px; margin-top: 12px; } .cu-b button { flex: 1 1 0; padding: 0 8px !important; }
+  /* Cambio de pantalla suave */
+  @media (prefers-reduced-motion: no-preference) { @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } .bu-hoja, .home-hello, #home-sigue { animation: entra .22s ease-out; } }
+  @media (max-width: 699px) { .adm-head h1 { font-size: 21px !important; } .adm-head { gap: 8px; } .adm-btns { gap: 5px; } .adm-btns .btn-ghost:not(#logout-btn) { width: 40px; height: 40px; } }
+  .swm-card div:has(> [data-swm-sinreg-save]) { flex-wrap: wrap; }
+  #add-stock-form .row { flex-wrap: wrap; } #add-stock-form label.fld:has(#stock-nombre) { flex: 1 1 100% !important; } #add-stock-form label.fld:has(#stock-sku) { flex: 1 1 140px !important; } @media (min-width: 900px) { #add-stock-form label.fld:has(#stock-nombre) { flex: 2 1 300px !important; } }
+  #stock-multi-tono-toggle { flex: 0 0 22px !important; min-width: 22px !important; margin: 0; }
+  /* ===== fin rediseño paso 7 ===== */
 </style>
 </head>
 <body class="sin-sesion">
 <div class="wrap">
   <header class="adm-head">
-    <h1 id="view-title">🌸 Admin Alpacca</h1>
-    <span style="display:flex;gap:4px;align-items:center;">
-      <button class="btn-ghost" id="app-refresh-btn" type="button" style="display:none;" aria-label="Actualizar" title="Actualizar">🔄</button>
+    <h1 id="view-title">Admin Alpacca</h1>
+    <span class="adm-btns">
+      <button class="btn-ghost" id="help-btn" type="button" style="display:none;" aria-label="¿Cómo funciona esta pantalla?" title="¿Cómo funciona?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.3 9.3a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3 1-1.3 1.9"/><path d="M12 17.1v.1"/></svg></button>
+      <button class="btn-ghost" id="find-btn" type="button" style="display:none;" aria-label="Buscar en todo el admin" title="Buscar en todo ( / )"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="m16 16 4.4 4.4"/></svg></button>
+      <button class="btn-ghost" id="app-refresh-btn" type="button" style="display:none;" aria-label="Actualizar" title="Actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20.4 5.2V11h-5.8"/></svg></button>
       <button class="btn-ghost" id="logout-btn" type="button" style="display:none;">Salir</button>
     </span>
   </header>
+  <div id="busca" class="busca" role="dialog" aria-modal="true" aria-label="Buscar en todo el admin" hidden>
+    <div class="bu-hoja"><div class="bu-top"><input id="busca-in" type="search" placeholder="Clienta, pedido, guía, producto…" autocomplete="off" aria-label="🔍 Buscar en todo el admin" /><button type="button" id="busca-x" class="btn-ghost">Cerrar</button></div><div id="busca-res"></div></div>
+  </div>
   <div id="ptr" aria-hidden="true">⬇️ Suelta para actualizar</div>
 
   <div class="login-box" id="login-box">
@@ -1249,6 +1303,7 @@
     <button type="button" class="more-btn" data-goto="preventa"><span class="ico" aria-hidden="true">🗄️</span><span>Archivo · Sephora Sale<small>Ya terminó: apartados y productos para consultar</small></span></button>
     <button type="button" class="more-btn" data-goto="papelera"><span class="ico" aria-hidden="true">🗑️</span><span>Papelera<small>Pedidos borrados (30 días)</small></span></button>
     <button type="button" class="more-btn" data-goto="ajustes"><span class="ico" aria-hidden="true">⚙️</span><span>Ajustes<small>Tipo de cambio, comisiones, descuento</small></span></button>
+    <button type="button" class="more-btn" id="mas-salir"><span class="ico" aria-hidden="true">👋</span><span>Salir<small>Cerrar tu sesión en este aparato</small></span></button>
     <button type="button" class="more-btn" id="notify-toggle"><span class="ico" aria-hidden="true">📣</span><span id="notify-label">Avisos de pedidos nuevos<small>Sonido y notificación mientras el admin está abierto</small></span></button>
   </div>
 
@@ -1282,7 +1337,7 @@
 
   <!-- Ajustes: pestaña Config del Sheet -->
   <div id="settings-view" class="filters" style="display:none;">
-    <details class="help" open><summary>¿Cómo funciona?</summary><p>Son los mismos valores de la pestaña "Config" de tu Google Sheet. Al cambiar el tipo de cambio o las comisiones, TODOS los precios del catálogo se recalculan solos. La tienda tarda unos 5 minutos en mostrarlo.</p></details>
+    <details class="help"><summary>¿Cómo funciona?</summary><p>Son los mismos valores de la pestaña "Config" de tu Google Sheet. Al cambiar el tipo de cambio o las comisiones, TODOS los precios del catálogo se recalculan solos. La tienda tarda unos 5 minutos en mostrarlo.</p></details>
     <div id="settings-list"></div>
     <div class="guide-error" id="settings-error"></div>
     <div class="filters-row"><button type="button" class="btn-primary" id="settings-save" style="display:none;">Guardar ajustes</button></div>
@@ -1308,7 +1363,8 @@
   <!-- Papelera -->
   <!-- Cupones de descuento -->
   <div id="coupons-view" class="filters" style="display:none;">
-    <p class="abw-intro">Las clientas escriben el código en su carrito (tienda) o al pagar una cotización de la dirección americana. El descuento es sobre los productos o la cotización, nunca sobre el envío de la tienda.</p>
+    <details class="help"><summary>¿Cómo funciona?</summary><p>Las clientas escriben el código en su carrito (tienda) o al pagar una cotización de la dirección americana. El descuento es sobre los productos o la cotización, nunca sobre el envío de la tienda.</p></details>
+    <details class="nuevo-cupon"><summary>➕ Crear cupón</summary>
     <form id="coupon-form" class="swm-card" novalidate>
       <h4><span>Crear o editar cupón</span><button type="button" class="btn-secondary" id="coupon-form-new" style="padding:4px 10px;font-size:12px;">Nuevo</button></h4>
       <div class="grid">
@@ -1331,7 +1387,7 @@
         <label style="grid-column:span 2;">Nota (solo para ti)<input name="nota" type="text" placeholder="Ej. Para clientas de Instagram"></label>
       </div>
       <button type="submit" class="btn-primary" style="margin-top:10px;">💾 Guardar cupón</button>
-    </form>
+    </form></details>
     <div id="coupons-list" style="margin-top:12px;display:grid;gap:8px;"></div>
   </div>
 
@@ -1389,7 +1445,7 @@
 
   <div class="filters" id="filters" style="display:none;">
     <div>
-      <label class="filters-label">¿Cuáles quieres ver?</label>
+      <label class="filters-label">Mostrar</label>
       <div class="tabs" id="status-tabs" style="margin-top:8px;">
         <button aria-pressed="true" class="tab active" data-status="">Todos</button>
         <button aria-pressed="false" class="tab" data-status="paid">✅ Pagados</button>
@@ -1397,6 +1453,10 @@
         <button aria-pressed="false" class="tab" data-status="cancelled">✕ Cancelados</button>
         <button aria-pressed="false" class="tab" data-status="failed">⚠️ No pagados</button>
       </div>
+    </div>
+    <div class="busca-fila">
+    <input aria-label="Buscar pedidos" id="filter-search" type="text" placeholder="🔍 Busca lo que sea: nombre, calle y número, ciudad, estado, CP, teléfono, producto, # de orden…" />
+    <button type="button" class="btn-secondary" id="filters-toggle" aria-expanded="false">⚙️ Más filtros</button>
     </div>
     <div data-more>
       <label class="filters-label">¿De cuándo?</label>
@@ -1419,8 +1479,6 @@
         <button aria-pressed="false" class="tab" data-bucket="entregado">🎁 Entregados</button>
       </div>
     </div>
-    <input aria-label="Buscar pedidos" id="filter-search" type="text" placeholder="🔍 Busca lo que sea: nombre, calle y número, ciudad, estado, CP, teléfono, producto, # de orden…" />
-    <button type="button" class="btn-secondary" id="filters-toggle" aria-expanded="false">⚙️ Más filtros</button>
     <div data-more>
       <label class="filters-label" for="order-sort">Ordenar por</label>
       <select id="order-sort" style="margin-top:8px;width:100%;max-width:340px;padding:10px 12px;border-radius:10px;border:1px solid #e6d3dc;font-size:15px;background:#fff;">
@@ -1465,16 +1523,16 @@
     <button class="btn-secondary" id="add-stock-toggle" type="button">➕ Agregar producto en Stock</button>
     <div class="filters" id="add-stock-form" style="display:none;margin:0;padding:12px;border:1px solid #eee;border-radius:10px;">
       <div class="row">
-        <input aria-label="Nombre del producto *" type="text" id="stock-nombre" placeholder="Nombre del producto *" style="flex:2;" />
-        <input aria-label="Marca" type="text" id="stock-marca" placeholder="Marca" />
+        <input aria-label="Nombre del producto *" type="text" id="stock-nombre" placeholder="Ej. Body Mist" style="flex:2;" />
+        <input aria-label="Marca" type="text" id="stock-marca" placeholder="Ej. Bath &amp; Body Works" />
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size: 14px;font-weight:600;color:#555;">
         <input type="checkbox" id="stock-multi-tono-toggle" />
-        Este producto tiene varios tonos/colores (capturar varios a la vez)
+        Tiene varios tonos o colores
       </label>
       <div class="row" id="stock-single-piezas-row">
-        <input aria-label="Piezas disponibles *" type="number" id="stock-piezas" placeholder="Piezas disponibles *" min="1" step="1" />
-        <input aria-label="SKU (opcional -- se genera solo si lo dejas vacío)" type="text" id="stock-sku" placeholder="SKU (opcional -- se genera solo si lo dejas vacío)" style="flex:2;" />
+        <input aria-label="Piezas disponibles *" type="number" id="stock-piezas" placeholder="Ej. 5" min="1" step="1" />
+        <input aria-label="SKU (opcional)" type="text" id="stock-sku" placeholder="Se genera solo" style="flex:2;" />
       </div>
       <div id="stock-tonos-section" style="display:none;flex-direction:column;gap:8px;">
         <p style="font-size: 14px;color:#6b6370;margin:0;">Cada tono se agrega como su propio producto, agrupado en una sola tarjeta con selector en el catálogo -- igual que "Base Cushion Glow (#21 Light Beige)". Precio, marca, categoría, peso, foto y descripción de arriba se usan para TODOS los tonos.</p>
@@ -1482,15 +1540,15 @@
         <button type="button" class="btn-secondary" id="stock-tono-add-row">+ Agregar otro tono</button>
       </div>
       <div class="row">
-        <input aria-label="Precio transferencia (MXN) *" type="number" id="stock-precio" placeholder="Precio transferencia (MXN) *" min="0" step="1" />
-        <input aria-label="Precio tarjeta (MXN, opcional)" type="number" id="stock-precio-tarjeta" placeholder="Precio tarjeta (MXN, opcional)" min="0" step="1" />
+        <input aria-label="Precio transferencia (MXN) *" type="number" id="stock-precio" placeholder="Ej. 155" min="0" step="1" />
+        <input aria-label="Precio tarjeta (MXN, opcional)" type="number" id="stock-precio-tarjeta" placeholder="Se calcula solo" min="0" step="1" />
       </div>
       <div class="row">
-        <input aria-label="Categoría (opcional)" type="text" id="stock-categoria" placeholder="Categoría (opcional)" />
-        <input aria-label="Peso en kg (opcional)" type="number" id="stock-peso" placeholder="Peso en kg (opcional)" min="0" step="0.01" />
+        <input aria-label="Categoría (opcional)" type="text" id="stock-categoria" placeholder="Ej. Skincare" />
+        <input aria-label="Peso en kg (opcional)" type="number" id="stock-peso" placeholder="Ej. 0.3" min="0" step="0.01" />
       </div>
-      <input aria-label="Link de la foto (opcional)" type="text" id="stock-imagen" placeholder="Link de la foto (opcional)" />
-      <textarea aria-label="Descripción (opcional)" id="stock-descripcion" placeholder="Descripción (opcional)" rows="2" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;font-size:14px;font-family:inherit;"></textarea>
+      <input aria-label="Link de la foto (opcional)" type="text" id="stock-imagen" placeholder="https://…" />
+      <textarea aria-label="Descripción (opcional)" id="stock-descripcion" placeholder="Qué es, tamaño, aroma…" rows="2" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;font-size:14px;font-family:inherit;"></textarea>
       <div class="guide-error" id="stock-add-error"></div>
       <p id="stock-add-success" style="display:none;color:#17803d;font-size:14px;font-weight:700;"></p>
       <div class="filters-row">
@@ -1644,7 +1702,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261225c"></script>
+<script src="./admin.js?v=20261225d"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>
