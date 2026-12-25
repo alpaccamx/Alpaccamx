@@ -1136,6 +1136,45 @@
   .ps-wrap { background: #fff !important; border: 1px solid var(--card-line) !important; border-radius: 22px !important; box-shadow: var(--card-shadow) !important; padding: 16px !important; }
   .ps-wrap > .swm-card[data-kind="compra"] { border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
   /* ===== fin rediseño paso 5 ===== */
+  /* ===== Rediseño paso 6: qué hacer primero ===== */
+  #swm-list .pills > button.btn-secondary.on { background: var(--ink-dark) !important; color: #fff !important; border-color: var(--ink-dark) !important; }
+  @media (max-width: 699px) { .adm-head h1 { font-size: 21px !important; } }
+  /* Lo que sigue */
+  #home-sigue { padding: 16px 16px 8px !important; margin-bottom: 16px; }
+  #home-sigue h2 { display: flex; align-items: center; margin: 0 0 6px; }
+  .sigue { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 0; background: none; border: 0; border-top: 1px solid #f8edf2; border-radius: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 64px; }
+  .sg-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .sg-t b { font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sg-t > span { font-size: 13.5px; color: #75646d; } .sg-t i { font-style: normal; }
+  .sg-d { flex: none; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #f7eff3; color: #6e4a59; } .sg-d.tarde { background: #fde2e0; color: #b3261e; }
+  .sg-f { flex: none; color: #c9a9b6; font-size: 20px; }
+  .sigue-mas { width: 100%; background: none; border: 0; border-top: 1px solid #f8edf2; padding: 13px; font: inherit; font-weight: 700; color: #b33660; cursor: pointer; }
+  .sigue-vacio { margin: 4px 0 10px; color: #75646d; }
+  @media (min-width: 900px) { .sigue { padding: 9px 4px; } .sigue:hover { background: #fff7fa; } }
+  /* En qué va el pedido */
+  .pasos { list-style: none; display: flex; margin: 16px 0 8px; padding: 0; }
+  .pasos li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #a08d96; text-align: center; position: relative; line-height: 1.2; }
+  .pasos li + li::before { content: ""; position: absolute; top: 13px; right: calc(50% + 17px); width: calc(100% - 34px); height: 3px; border-radius: 3px; background: #f3e2ea; }
+  .pasos li.ya + li.ya::before { background: #7ccb9c; }
+  .pasos i { width: 28px; height: 28px; border-radius: 50%; background: #f7eff3; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; font-weight: 800; }
+  .pasos .ya { color: #17703a; } .pasos .ya i { background: #d8f3e4; } .pasos .aqui i { background: #17803d; color: #fff; box-shadow: 0 0 0 4px #d8f3e4; } .pasos .aqui { font-weight: 800; }
+  /* Cuenta, clienta y siguiente paso */
+  .cuenta { background: #fdf6f9; border-radius: 16px; padding: 12px 14px; margin-top: 10px; } .cuenta .breakdown { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  .order-card .cuenta .total { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid #f3e2ea; font-size: 15px; } .cuenta .total b { font-size: 21px; }
+  .dato-clienta { background: #fff; border: 1px solid var(--card-line); border-radius: 16px; padding: 14px; margin-top: 12px !important; }
+  .dc-t { display: flex; flex-direction: column; gap: 2px; line-height: 1.45; } .dc-t b { font-size: 15.5px; color: #2b1f25; } .dc-ref { color: #8a7680; font-size: 13.5px; }
+  .dc-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .dc-b > * { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 14px; border-radius: 999px; background: #fdf1f5; border: 0; color: #6e4a59 !important; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .dc-b .dc-wa { background: #dcf8e8; color: #17803d !important; }
+  .next-step { background: #fff5f9 !important; border: 1.5px solid #f7c9d8; border-radius: 18px !important; padding: 14px !important; }
+  .next-step .ns-label { font-weight: 800; color: #b33660 !important; }
+  .mas-acc { margin-top: 14px; border-top: 1px solid #f8edf2; } .mas-acc > summary { cursor: pointer; list-style: none; padding: 14px 0; font-weight: 700; color: #6e4a59; text-align: center; } .mas-acc > summary::-webkit-details-marker { display: none; } .mas-acc > summary::after { content: " ▾"; } .mas-acc[open] > summary::after { content: " ▴"; }
+  /* Shopper y dirección americana */
+  .quien-st { margin: 10px 0 2px; } .quien-st .swm-pill { font-size: 13px; padding: 5px 13px; }
+  .suma { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; background: #fdf6f9; border-radius: 16px; padding: 12px 14px; margin-top: 10px; font-size: 13.5px; color: #75646d; line-height: 1.5; } .suma b { font-size: 22px; color: #b33660; }
+  .swm-card .pay { align-items: center; } .swm-card .pay > b { flex: 1 1 100%; } .pay-pendiente > b { color: #8a5a00; } .pay-pagado > b { color: #17803d; } .pay-revision > b { color: #b3261e; }
+  .cli-n { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; } .cli-n .avatar { width: 38px; height: 38px; font-size: 13.5px; }
+  .order-card .customer .dc-b > * { gap: 6px; color: #6e4a59 !important; } .order-card .customer .dc-b .dc-wa { color: #17803d !important; }
+  .sigue, .sigue-mas { border-radius: 0 !important; }
+  .guide-toggle { width: 100%; min-height: 50px; }
+  /* ===== fin rediseño paso 6 ===== */
 </style>
 </head>
 <body class="sin-sesion">
@@ -1179,6 +1218,7 @@
       <button type="button" data-acceso="paquete"><span aria-hidden="true">📦</span>Llegó paquete</button>
       <button type="button" data-acceso="stock"><span aria-hidden="true">➕</span>Subir a Stock</button>
     </div>
+    <div class="home-card" id="home-sigue"></div>
     <div class="home-todo" id="home-todo"></div>
     <div class="home-card" id="home-refunds" style="display:none;"></div>
     <div class="home-card" id="home-sales"></div>
@@ -1604,7 +1644,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261225b"></script>
+<script src="./admin.js?v=20261225c"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>
