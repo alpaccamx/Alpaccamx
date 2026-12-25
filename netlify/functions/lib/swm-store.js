@@ -29,6 +29,19 @@ function filesStore() {
   return getStore({ name: "swm-files", consistency: "strong", ...blobsClientOptions() });
 }
 
+/* Lee muchos registros con un máximo de lecturas a la vez. Pedir los cientos
+   de golpe abre una conexión por cada uno, y con el servidor recién
+   encendido eso tardaba varios segundos. El límite es para todo el módulo,
+   porque las listas se piden en paralelo. */
+const LECTURAS_A_LA_VEZ = 40;
+let leyendo = 0;
+const enEspera = [];
+async function leer(s, key) {
+  if (leyendo >= LECTURAS_A_LA_VEZ) await new Promise((r) => enEspera.push(r));
+  leyendo++;
+  try { return await s.get(key, { type: "json" }); } finally { leyendo--; const sig = enEspera.shift(); if (sig) sig(); }
+}
+
 async function nextFolio(kind) {
   const s = store();
   const key = `counter/${kind}`;
@@ -53,7 +66,7 @@ async function getRecord(kind, id) {
 async function listRecords(kind, { email } = {}) {
   const s = store();
   const { blobs } = await s.list({ prefix: PREFIX[kind] });
-  const out = (await Promise.all(blobs.map((b) => s.get(b.key, { type: "json" })))).filter((r) => r && (!email || r.email === email));
+  const out = (await Promise.all(blobs.map((b) => leer(s, b.key)))).filter((r) => r && (!email || r.email === email));
   out.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   return out;
 }
@@ -132,7 +145,7 @@ async function todosLosCasilleros() {
   const s = store();
   const { blobs } = await s.list({ prefix: "casillero/" });
   const out = {};
-  (await Promise.all(blobs.map((b) => s.get(b.key, { type: "json" })))).forEach((r) => { if (r && r.email) out[r.email] = r.code; });
+  (await Promise.all(blobs.map((b) => leer(s, b.key)))).forEach((r) => { if (r && r.email) out[r.email] = r.code; });
   return out;
 }
 

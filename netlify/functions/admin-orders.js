@@ -11,12 +11,12 @@ const { checkAdminKey } = require("./lib/admin-auth.js");
 const { getCustomerByEmail } = require("./lib/customer-store.js");
 
 /* Nombre de la dueña de la cuenta con la que se hizo cada pedido (puede ser
-   distinto del de quien recibe el envío). Se buscan las cuentas de 60 en 60. */
+   distinto del de quien recibe el envío). Se buscan las cuentas de 40 en 40. */
 async function nombresDeCuentas(orders) {
   const emails = [...new Set(orders.map((o) => String(o.customerEmail || "").toLowerCase()).filter(Boolean))];
   const nombres = new Map();
-  for (let i = 0; i < emails.length; i += 60) {
-    await Promise.all(emails.slice(i, i + 60).map(async (e) => {
+  for (let i = 0; i < emails.length; i += 40) {
+    await Promise.all(emails.slice(i, i + 40).map(async (e) => {
       const c = await getCustomerByEmail(e).catch(() => null);
       if (c && c.name) nombres.set(e, String(c.name).trim());
     }));
