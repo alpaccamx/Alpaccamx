@@ -1593,6 +1593,11 @@
     const r = (n.slice(0, i) + n.slice(i + m.length)).replace(/\s{2,}/g, " ").replace(/^[\s·—-]+|[\s·—-]+$/g, "");
     return r.length >= 3 ? r[0].toUpperCase() + r.slice(1) : n;
   }
+  // Nombre en el checklist: sin repetir la marca y con el tono en rosa.
+  function nombreTonoHTML(it) {
+    const v = INV_VARIANT_RE.exec(it.nombre || "");
+    return `<span class="pk-n">${escapeHtml(sinMarca(v ? v[1] : it.nombre, itemMarca(it)))}</span>${v ? `<span class="pk-tono">${escapeHtml(v[2].replace(/^#/, ""))}</span>` : ""}`;
+  }
   // Tira de fotos: las primeras y "+N" con las que faltan.
   function tiraFotosHTML(items, max = 5) {
     const l = items || [];
@@ -4777,7 +4782,7 @@ ${itemLines}
             ? `<div class="pack-sec">${escapeHtml(base)} · ${grupo.reduce((t, x) => t + x.qty, 0)} piezas (${grupo.filter((x) => x.n >= x.qty).length} de ${grupo.length} listas)</div>` : "";
           return `${titulo}<div class="pack-row${ok ? " ok" : r.n ? " half" : ""}" data-pack-jrow="${k}" data-q="${packQ(r.it)}" role="button" tabindex="0">
             <span class="pack-pic">${packImg(r.it)}<span class="pack-qty${r.qty > 1 ? " multi" : ""}">×${r.qty}</span></span>
-            <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${escapeHtml(r.it.nombre)}${(r.it.guias || []).length ? `<span class="pack-guias">${r.it.guias.map((g) => `🔎 ${escapeHtml(g)}`).join("<br>")}</span>` : ""}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em>${cajasHechas.some((c) => (c.filas || {})[r.key]) ? `<span class="pack-guias">${cajasHechas.filter((c) => (c.filas || {})[r.key]).map((c) => `📦 Caja ${c.n}${r.qty > 1 ? ` ×${c.filas[r.key]}` : ""}`).join(" · ")}</span>` : ""}</span>
+            <span class="pack-name"><b>${escapeHtml(itemMarca(r.it))}</b>${nombreTonoHTML(r.it)}${(r.it.guias || []).length ? `<span class="pack-guias">${r.it.guias.map((g) => `🔎 ${escapeHtml(g)}`).join("<br>")}</span>` : ""}${(r.it.archivos || []).length ? `<span class="pack-caps">${r.it.archivos.map((k, i) => `<button type="button" class="pack-ver" data-swm-file="${escapeHtml(k)}"${i ? ' hidden' : ""}>📷 Ver ${r.it.archivos.length === 1 ? "captura" : `${r.it.archivos.length} capturas`}</button>`).join("")}</span>` : ""}${r.it.variante ? ` · ${escapeHtml(r.it.variante)}` : ""}${r.it.tamano ? ` (${escapeHtml(r.it.tamano)})` : ""}<em class="pack-cant">${r.qty > 1 ? `${r.qty} piezas · llevas ${r.n}` : "1 pieza"}${r.partes.length > 1 ? ` · de ${r.partes.length} pedidos` : ""}</em>${cajasHechas.some((c) => (c.filas || {})[r.key]) ? `<span class="pack-guias">${cajasHechas.filter((c) => (c.filas || {})[r.key]).map((c) => `📦 Caja ${c.n}${r.qty > 1 ? ` ×${c.filas[r.key]}` : ""}`).join(" · ")}</span>` : ""}</span>
             ${r.qty > 1 && r.n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-jminus="${k}" aria-label="Quitar una">−</button>` : ""}
             ${r.qty > 1 && !ok ? `<button type="button" class="pack-todas" data-pack-jtodas="${k}" aria-label="Marcar las ${r.qty} piezas">Todas</button>` : ""}
             <span class="pack-check">${ok ? "✓" : r.qty > 1 ? `${r.n}/${r.qty}` : ""}</span>
@@ -4812,7 +4817,7 @@ ${itemLines}
             const ok = n >= it.qty;
             return `<div class="pack-row${ok ? " ok" : n ? " half" : ""}" data-pack-row="${o.id}:${i}" data-q="${packQ(it)}" role="button" tabindex="0">
               <span class="pack-pic">${packImg(it)}<span class="pack-qty${it.qty > 1 ? " multi" : ""}">×${it.qty}</span></span>
-              <span class="pack-name"><b>${escapeHtml(itemMarca(it))}</b>${escapeHtml(it.nombre)}<em class="pack-cant">${it.qty > 1 ? `${it.qty} piezas · llevas ${n}` : "1 pieza"}</em></span>
+              <span class="pack-name"><b>${escapeHtml(itemMarca(it))}</b>${nombreTonoHTML(it)}<em class="pack-cant">${it.qty > 1 ? `${it.qty} piezas · llevas ${n}` : "1 pieza"}</em></span>
               ${it.qty > 1 && n > 0 && !ok ? `<button type="button" class="pack-minus" data-pack-minus="${o.id}:${i}" aria-label="Quitar una">−</button>` : ""}
               ${it.qty > 1 && !ok ? `<button type="button" class="pack-todas" data-pack-todas="${o.id}:${i}" aria-label="Marcar las ${it.qty} piezas">Todas</button>` : ""}
               <span class="pack-check">${ok ? "✓" : it.qty > 1 ? `${n}/${it.qty}` : ""}</span>
@@ -4852,7 +4857,7 @@ ${itemLines}
       totalReembolso += q * (Number(it.precio) || 0);
       filas.push(`<div class="pack-row falt${q ? " sel" : ""}">
         ${packImg(it)}
-        <span class="pack-name"><b>${escapeHtml(itemMarca(it))}</b>${escapeHtml(it.nombre)}<em>${orders.length > 1 ? `#${orderNumber(o)} · ` : ""}${formatPrice(it.precio)} c/u</em></span>
+        <span class="pack-name"><b>${escapeHtml(itemMarca(it))}</b>${nombreTonoHTML(it)}<em>${orders.length > 1 ? `#${orderNumber(o)} · ` : ""}${formatPrice(it.precio)} c/u</em></span>
         <span class="pack-step">
           <button type="button" data-falt="${key}" data-falt-d="-1" aria-label="Menos">−</button>
           <b>${q}</b>
@@ -4869,7 +4874,7 @@ ${itemLines}
       totalReembolso += q * (Number(it.precio) || 0);
       filas.push(`<div class="pack-row falt${q ? " sel" : ""}">
         ${packImg(it)}
-        <span class="pack-name"><b>${escapeHtml(itemMarca(it))}</b>${escapeHtml(it.nombre)}${it.variante ? ` · ${escapeHtml(it.variante)}` : ""}<em>${escapeHtml(a.folio || "Preventa")} · ${formatPrice(it.precio)} c/u</em></span>
+        <span class="pack-name"><b>${escapeHtml(itemMarca(it))}</b>${nombreTonoHTML(it)}${it.variante ? ` · ${escapeHtml(it.variante)}` : ""}<em>${escapeHtml(a.folio || "Preventa")} · ${formatPrice(it.precio)} c/u</em></span>
         <span class="pack-step">
           <button type="button" data-falt="${key}" data-falt-d="-1" aria-label="Menos">−</button>
           <b>${q}</b>
@@ -6073,6 +6078,7 @@ ${itemLines}
     const el = e.target.closest && e.target.closest("[data-perfil]");
     if (!el) return;
     e.preventDefault(); e.stopPropagation();
+    cerrarBusca(); // si venía del buscador general, el perfil quedaba detrás
     abrirPerfil({ email: el.dataset.perfilEmail || "", tel: el.dataset.perfilTel || "", nombre: el.dataset.perfilNombre || "" });
   }, true);
   document.addEventListener("keydown", (e) => {
@@ -6541,18 +6547,25 @@ ${itemLines}
   }
 
   function renderCoupons() {
-    document.getElementById("coupons-list").innerHTML = coupons.length
-      ? coupons.map((c) => `<div class="trash-row"><div class="who"><b>${escapeHtml(c.code)}</b>${c.activo ? "" : ' <span class="badge">Pausado</span>'} · ${escapeHtml(couponDesc(c))}
+    const fila = (c) => `<div class="cupon${c.activo ? "" : " pausado"}"><div class="cu-t"><b>${escapeHtml(c.code)}</b><span class="badge ${c.activo ? "status-paid" : ""}">${c.activo ? "Activo" : "Pausado"}</span></div>
+          <div class="cu-d">${escapeHtml(couponDesc(c))}</div>
           <small>Usado ${c.usos || 0} ${c.usos === 1 ? "vez" : "veces"}${c.nota ? ` · ${escapeHtml(c.nota)}` : ""}</small>
-          ${c.activo ? couponTimer(c).html : ""}</div>
-          <button type="button" class="btn-secondary" data-coupon-edit="${escapeHtml(c.code)}">✏️ Editar</button>
+          ${c.activo ? couponTimer(c).html : ""}
+          <div class="cu-b"><button type="button" class="btn-secondary" data-coupon-edit="${escapeHtml(c.code)}">✏️ Editar</button>
           <button type="button" class="btn-secondary" data-coupon-toggle="${escapeHtml(c.code)}">${c.activo ? "Pausar" : "Activar"}</button>
-          <button type="button" class="btn-danger" data-coupon-delete="${escapeHtml(c.code)}">Borrar</button></div>`).join("")
+          <button type="button" class="btn-danger" data-coupon-delete="${escapeHtml(c.code)}">Borrar</button></div></div>`;
+    // Los de "Invita a una amiga" se crean solos (uno por clienta): van aparte para no tapar los tuyos.
+    const esAmiga = (c) => /^AMIGA-/i.test(c.code || "");
+    const mios = coupons.filter((c) => !esAmiga(c)), amigas = coupons.filter(esAmiga);
+    const abierto = (document.querySelector("#coupons-list details") || {}).open;
+    document.getElementById("coupons-list").innerHTML = coupons.length
+      ? `${mios.map(fila).join("") || `<p class="abw-intro">No tienes cupones tuyos.</p>`}${amigas.length ? `<details class="mas-acc"${abierto ? " open" : ""}><summary>💕 Códigos de Invita a una amiga (${amigas.length})</summary><div style="display:grid;gap:10px;">${amigas.map(fila).join("")}</div></details>` : ""}`
       : `<p class="abw-intro">Todavía no hay cupones.</p>`;
   }
 
   function fillCouponForm(c) {
     const f = document.getElementById("coupon-form");
+    f.closest("details").open = true;
     const set = (k, v) => { const el = f.querySelector(`[name="${k}"]`); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; };
     ["code", "tipo", "valor", "tope", "aplica", "minimo", "usosMax", "nota", "envioKg"].forEach((k) => set(k, c[k] || (k === "tipo" ? "pct" : k === "aplica" ? "ambos" : "")));
     set("desde", couponIni(c));
@@ -7822,7 +7835,7 @@ ${itemLines}
       const items = pmProductos(x);
       if (items) items.forEach((it) => {
         const k = [it.marca || "", it.nombre || it.sku || "", it.variante || "", it.tamano || ""].join("|").toLowerCase();
-        const p = prods.get(k) || { marca: it.marca || "", nombre: it.nombre || it.sku || "", variante: it.variante || "", tamano: it.tamano || "", qty: 0, quien: new Map() };
+        const p = prods.get(k) || { marca: it.marca || "", nombre: it.nombre || it.sku || "", variante: it.variante || "", tamano: it.tamano || "", sku: it.sku || "", imagen: it.imagen || "", qty: 0, quien: new Map() };
         const n = Number(it.qty) || 0; p.qty += n;
         const quien = g.nombre || g.email || g.tel || "Clienta"; p.quien.set(quien, (p.quien.get(quien) || 0) + n);
         prods.set(k, p);
@@ -7865,7 +7878,8 @@ ${itemLines}
         <button type="button" class="btn-primary" data-pm-dia-imp="cajas" ${cajas.length ? "" : "disabled"}>📦 Imprimir hojas por caja</button>
       </div>
       ${lista.length ? `<div style="margin-top:10px;font-weight:700;">🧺 Qué sacar del inventario</div>
-        <ul style="margin:4px 0 0;padding-left:18px;font-size:14px;">${lista.map((p) => `<li style="padding:2px 0;"><b>${p.qty} ×</b> ${prodTxt(p)} <span class="meta">— ${[...p.quien].map(([n, q]) => `${escapeHtml(String(n).split(/\s+/).slice(0, 2).join(" "))}${q > 1 ? ` ×${q}` : ""}`).join(", ")}</span></li>`).join("")}</ul>` : ""}
+        <ul class="pis">${lista.map((p) => { const v = INV_VARIANT_RE.exec(p.nombre); const tono = [v ? v[2].replace(/^#/, "") : "", p.variante, p.tamano].filter(Boolean).join(" · ");
+          return `<li class="pi">${miniHTML(itemImagen(p))}<span class="pi-t"><span class="pi-n">${escapeHtml(sinMarca(v ? v[1] : p.nombre, p.marca))}</span>${tono ? `<span class="pi-tono">${escapeHtml(tono)}</span>` : ""}<span class="pi-d">${[...p.quien].map(([n, q]) => `${escapeHtml(String(n).split(/\s+/).slice(0, 2).join(" "))}${q > 1 ? ` ×${q}` : ""}`).join(", ")}</span></span><span class="pi-r"><b class="pi-q${p.qty > 1 ? " varias" : ""}">×${p.qty}</b></span></li>`; }).join("")}</ul>` : ""}
       ${paqs.length ? `<div style="margin-top:10px;font-weight:700;">📦 Paquetes que sacar del almacén</div>
         <ul style="margin:4px 0 0;padding-left:18px;font-size:14px;">${paqs.map((x) => `<li>${escapeHtml(x.folio)}${x.tienda ? ` · ${escapeHtml(x.tienda)}` : ""} <span class="meta">— ${escapeHtml(x.quien)}</span></li>`).join("")}</ul>` : ""}
       <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><b>🏷️ Guías ${pmDiaDe() === hoyJuarez() ? "de hoy" : `del ${escapeHtml(new Date(`${pmDiaDe()}T12:00:00`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" }))}`} (${guias.length})</b>
@@ -10561,7 +10575,10 @@ ${itemLines}
       const el = document.getElementById(v.el);
       el.style.display = key === view ? (v.display || "flex") : "none";
     });
-    document.getElementById("view-title").textContent = VIEWS[view].title;
+    document.getElementById("view-title").textContent = VIEWS[view].title.replace(/^[^\p{L}]+/u, "");
+    const ayudaVista = document.querySelector(`#${VIEWS[view].el} details.help`);
+    if (ayudaVista) ayudaVista.open = false;
+    document.getElementById("help-btn").style.display = ayudaVista ? "inline-flex" : "none";
     const navKey = VIEWS[view].nav || view;
     toolbar.querySelectorAll("[data-view]").forEach((b) => {
       const on = b.dataset.view === navKey;
@@ -10610,6 +10627,8 @@ ${itemLines}
     document.body.classList.toggle("sin-sesion", !on); // sin la barra lateral: la entrada va centrada
     document.getElementById("logout-btn").style.display = on ? "inline-flex" : "none";
     document.getElementById("app-refresh-btn").style.display = on ? "inline-flex" : "none";
+    document.getElementById("find-btn").style.display = on ? "inline-flex" : "none";
+    if (!on) document.getElementById("help-btn").style.display = "none";
     if (on) { showView("inicio"); startPolling(); loadSwm({ quiet: true }); loadRevision(); loadPreventaAdmin({ quiet: true }); }
     else stopPolling();
     if (!on) Object.values(VIEWS).forEach((v) => { document.getElementById(v.el).style.display = "none"; });
@@ -10784,6 +10803,74 @@ ${itemLines}
     muts.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) addVisibleLabels(n); }));
   }).observe(document.querySelector(".wrap"), { childList: true, subtree: true });
   document.getElementById("logout-btn").addEventListener("click", logout);
+  document.getElementById("mas-salir").addEventListener("click", logout);
+  document.getElementById("help-btn").addEventListener("click", () => {
+    const d = document.querySelector(`#${VIEWS[currentView].el} details.help`);
+    if (d) d.open = !d.open;
+  });
+
+  /* 🔍 Buscador general: desde cualquier pantalla encuentra clientas, pedidos,
+     compras y paquetes, productos de tu Stock y secciones del admin. */
+  const buscaEl = document.getElementById("busca");
+  const buscaIn = document.getElementById("busca-in");
+  const buscaRes = document.getElementById("busca-res");
+  function abrirBusca() {
+    buscaEl.hidden = false;
+    document.body.style.overflow = "hidden";
+    buscaIn.value = "";
+    pintarBusca();
+    buscaIn.focus();
+    if (!swmLoaded) loadSwm({ quiet: true }).then(pintarBusca).catch(() => {});
+    if (!inventoryLoaded) loadInventory().then(pintarBusca).catch(() => {});
+  }
+  function cerrarBusca() { if (buscaEl.hidden) return; buscaEl.hidden = true; document.body.style.overflow = ""; }
+  function pintarBusca() {
+    if (buscaEl.hidden) return;
+    const q = buscaIn.value.trim();
+    if (q.length < 2) { buscaRes.innerHTML = `<p class="bu-pista">Escribe un nombre, teléfono, número de pedido, folio, guía o producto.</p>`; return; }
+    const nq = normalizeForSearch(q), dq = q.replace(/\D/g, "");
+    const fila = (attrs, foto, t, sub, der = "") => `<button type="button" class="sigue" ${attrs}>${foto}<span class="sg-t"><b>${t}</b><span>${sub}</span></span>${der}<span class="sg-f" aria-hidden="true">›</span></button>`;
+    const grupo = (t, l, max, fn) => (l.length ? `<h3>${t} <span class="cnt">${l.length}</span></h3>${l.slice(0, max).map(fn).join("")}` : "");
+    // Clientas: las de la tienda y las que solo tienen casillero o compras de Personal shopper.
+    const gente = new Map();
+    buildClients().forEach((c) => gente.set(String(c.phone || "").replace(/\D/g, "").slice(-10) || String(c.email).toLowerCase() || c.key, { nombre: c.name, tel: c.phone, email: c.email, sub: `${c.paid} pedido${c.paid === 1 ? "" : "s"}${c.city ? ` · ${c.city}` : ""}` }));
+    const D = swmLoaded ? swmData : { paquetes: [], compras: [], envios: [], casilleros: {} };
+    const correos = new Set([...gente.values()].map((c) => String(c.email || "").toLowerCase()).filter(Boolean));
+    [...D.compras, ...D.envios, ...D.paquetes].forEach((r) => { const em = String(r.email || "").toLowerCase(); const k = String(r.phone || "").replace(/\D/g, "").slice(-10) || em; if (k && !gente.has(k) && !correos.has(em)) gente.set(k, { nombre: r.name, tel: r.phone, email: r.email, sub: (D.casilleros || {})[r.email] || "Dirección americana" }); });
+    const clientas = [...gente.values()].filter((c) => normalizeForSearch(`${c.nombre || ""} ${c.email || ""} ${(D.casilleros || {})[c.email] || ""}`).includes(nq) || (dq.length >= 4 && String(c.tel || "").replace(/\D/g, "").includes(dq)));
+    const pedidos = allOrders.filter((o) => matchesSearch(o, q.toLowerCase())).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    const sw = [...D.compras.map((r) => ["ps", r, "Compra"]), ...D.envios.map((r) => [envioEsPs(r, swmData) ? "ps" : "swm", r, "Envío"]), ...D.paquetes.map((r) => [r.origen === "compra" ? "ps" : "swm", r, "Paquete"])].filter(([, r]) => swmMatches(r, q)).sort((a, b) => String(b[1].createdAt).localeCompare(String(a[1].createdAt)));
+    const prods = inventoryProducts.filter((p) => matchesInventorySearch(p, q)).sort((a, b) => (invNum(b.piezas) > 0) - (invNum(a.piezas) > 0));
+    const secc = Object.entries(VIEWS).filter(([k, v]) => !["usa", "mas"].includes(k) && normalizeForSearch(v.title).includes(nq));
+    const etapa = (o) => (o.status === "paid" ? (BUCKETS[orderBucket(o)] || "Pagado") : (STATUS_LABELS[o.status] || o.status));
+    buscaRes.innerHTML = (grupo("Clientas", clientas, 5, (c) => fila(perfilAttrs({ email: c.email, tel: c.tel, nombre: c.nombre }), avatarHTML(c.nombre || c.email), escapeHtml(c.nombre || c.email || "(sin nombre)"), escapeHtml([c.tel, c.sub].filter(Boolean).join(" · "))))
+      + grupo("Pedidos", pedidos, 6, (o) => fila(`data-global-go="${pedidoTipo(o) === "corea" ? "corea" : "pedidos"}" data-global-q="#${orderNumber(o)}"`, miniHTML(itemImagen((o.items || [])[0] || {})), escapeHtml(o.cuentaNombre || (o.customer || {}).name || "(sin nombre)"), `#${orderNumber(o)} · ${escapeHtml(formatFecha(o.createdAt).replace(/,.*$/, ""))} · ${etapa(o)}`, `<span class="sg-d">${precioLimpio(o.grandTotal)}</span>`))
+      + grupo("Compras y paquetes", sw, 6, ([go, r, t]) => fila(`data-global-go="${go}" data-global-q="${escapeHtml(r.folio || "")}"`, avatarHTML(r.name || r.email), escapeHtml(r.name || r.email || "Sin dueña"), `${t} ${escapeHtml(r.folio || "")}${r.tienda ? ` · ${escapeHtml(r.tienda)}` : ""} · ${escapeHtml(formatFecha(r.createdAt).replace(/,.*$/, ""))}`))
+      + grupo("Tu Stock", prods, 6, (p) => { const v = INV_VARIANT_RE.exec(p.nombre || ""); return fila(`data-busca-sku="${escapeHtml(p.sku)}"`, miniHTML(p.imagen), escapeHtml(v ? v[2].replace(/^#/, "") : sinMarca(p.nombre, p.marca)), escapeHtml([v ? sinMarca(v[1], p.marca) : "", p.marca].filter(Boolean).join(" · ")), `<span class="sg-d${invNum(p.piezas) <= 0 ? " tarde" : ""}">${invNum(p.piezas) > 0 ? `${invNum(p.piezas)} pz` : "Agotado"}</span>`); })
+      + grupo("Ir a", secc, 4, ([k, v]) => fila(`data-goto-vista="${k}"`, `<span class="mini">${v.title.split(" ")[0]}</span>`, escapeHtml(v.title.replace(/^[^\p{L}]+/u, "")), "Abrir sección")))
+      || `<p class="bu-pista">No encontré nada con “${escapeHtml(q)}”.</p>`;
+  }
+  document.getElementById("find-btn").addEventListener("click", abrirBusca);
+  document.getElementById("busca-x").addEventListener("click", cerrarBusca);
+  buscaEl.addEventListener("click", (e) => {
+    if (e.target === buscaEl) return cerrarBusca();
+    const sku = e.target.closest("[data-busca-sku]"), vista = e.target.closest("[data-goto-vista]");
+    if (sku) {
+      const p = inventoryProducts.find((x) => x.sku === sku.dataset.buscaSku);
+      showView("inventario");
+      if (p) { inventorySearchTerm = p.sku; document.getElementById("inventory-search").value = p.sku; renderInventoryList(); }
+      window.scrollTo(0, 0);
+    } else if (vista) { showView(vista.dataset.gotoVista); window.scrollTo(0, 0); }
+    // Los demás resultados los abre el manejador general; aquí solo se cierra el buscador.
+    if (e.target.closest(".sigue")) setTimeout(cerrarBusca, 0);
+  });
+  let buscaT = null;
+  buscaIn.addEventListener("input", () => { clearTimeout(buscaT); buscaT = setTimeout(pintarBusca, 120); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") cerrarBusca();
+    // Atajo de computadora: "/" abre el buscador (si no estás escribiendo).
+    else if (e.key === "/" && adminKey && buscaEl.hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); abrirBusca(); }
+  });
   document.getElementById("export-btn").addEventListener("click", exportCSV);
   document.getElementById("add-stock-toggle").addEventListener("click", toggleAddStockForm);
   document.getElementById("stock-add-submit").addEventListener("click", submitAddStockProduct);
