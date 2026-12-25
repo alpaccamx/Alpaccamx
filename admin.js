@@ -455,6 +455,9 @@
     return "$" + Math.round(n || 0).toLocaleString("es-MX");
   }
 
+  // Con centavos solo si los tiene ($155, $651.43).
+  const precioLimpio = (n) => (Number.isInteger(Number(n) || 0) ? precioCorto(n) : formatPrice(n));
+
   function formatFecha(iso) {
     if (!iso) return "";
     const d = new Date(iso);
@@ -1564,6 +1567,47 @@
     return `${(kg || 0).toLocaleString("es-MX", { maximumFractionDigits: 2 })} kg`;
   }
 
+  /* Miniatura de un producto. Las fotos de la página se piden chiquitas (unos
+     2 KB) para que las listas con muchas fotos abran rápido en el celular. */
+  function fotoMini(src) {
+    if (!src) return "";
+    const local = /^https?:\/\//.test(src) ? (/^https:\/\/(www\.)?alpacca\.mx\//.test(src) ? src.replace(/^https?:\/\/[^/]+/, "") : "") : "/" + src.replace(/^\/+/, "");
+    return local ? `/.netlify/images?url=${encodeURIComponent(local)}&w=120&h=120&fit=cover` : src;
+  }
+  const itemImagen = (it) => (skuToInfo.get(it.sku) || {}).imagen || it.imagen || "";
+  const miniHTML = (src) => (src ? `<span class="mini"><img src="${escapeHtml(fotoMini(src))}" alt="" loading="lazy" decoding="async"></span>` : `<span class="mini sin">🛍️</span>`);
+  // Foto que no carga: sale la bolsita (con el CSP no sirve el onerror en línea).
+  document.addEventListener("error", (e) => {
+    const t = e.target;
+    if (!t || t.tagName !== "IMG" || !t.closest) return;
+    const m = t.closest(".mini");
+    if (m) { m.classList.add("sin"); m.textContent = "🛍️"; return; }
+    if (t.classList.contains("inv-thumb") && t.src !== INV_IMG_PLACEHOLDER) t.src = INV_IMG_PLACEHOLDER;
+  }, true);
+  // "Body Mist Bath & Body Works" → "Body Mist": la marca ya sale en el renglón de abajo.
+  function sinMarca(nombre, marca) {
+    const n = String(nombre || ""), m = String(marca || "").trim();
+    if (m.length < 3) return n;
+    const i = n.toLowerCase().indexOf(m.toLowerCase());
+    if (i < 0) return n;
+    const r = (n.slice(0, i) + n.slice(i + m.length)).replace(/\s{2,}/g, " ").replace(/^[\s·—-]+|[\s·—-]+$/g, "");
+    return r.length >= 3 ? r[0].toUpperCase() + r.slice(1) : n;
+  }
+  // Tira de fotos: las primeras y "+N" con las que faltan.
+  function tiraFotosHTML(items, max = 5) {
+    const l = items || [];
+    if (!l.length) return "";
+    const ver = l.length > max ? max - 1 : l.length;
+    return `<span class="tira" aria-hidden="true">${l.slice(0, ver).map((it) => miniHTML(itemImagen(it))).join("")}${l.length > ver ? `<span class="mini mas">+${l.length - ver}</span>` : ""}</span>`;
+  }
+  // Circulito con las iniciales; cada clienta siempre del mismo color.
+  function avatarHTML(nombre) {
+    const pal = String(nombre || "").trim().split(/\s+/).filter((w) => /\p{L}/u.test(w));
+    const ini = ((pal[0] || "?")[0] + (pal.length > 1 ? pal[1][0] : "")).toUpperCase();
+    const n = [...normalizeForSearch(String(nombre || "")).trim()].reduce((t, c) => (t * 31 + c.charCodeAt(0)) % 997, 7);
+    return `<span class="avatar av${n % 6}" aria-hidden="true">${escapeHtml(ini)}</span>`;
+  }
+
   function itemsListHTML(o) {
     const term = currentSearchTerm;
     const quitable = o.status === "pending" && o.hasPaymentProof && (o.items || []).length > 1;
@@ -1575,8 +1619,11 @@
           (marca && marca.toLowerCase().includes(term)) ||
           (it.nombre && it.nombre.toLowerCase().includes(term))
         );
-        const marcaHTML = marca ? `<strong>${highlightMatch(marca, term)}</strong> — ` : "";
-        return `<li${isMatch ? ' class="item-hit"' : ""}>${marcaHTML}${highlightMatch(it.nombre, term)} x${it.qty}${it.enStock ? " · en stock" : ""}${it.preorden ? ` · ⏳ preorden (${escapeHtml(String(it.preordenDias || "21").replace("-", " a "))} días)` : ""} <span class="unit-price">(${formatPrice(precio)} c/u)</span> — ${formatPrice(precio * it.qty)}${quitable ? ` <label class="cx" title="Márcalo si ya no lo tienes: se quita del pedido y se le reembolsa"><input type="checkbox" data-cancel-check="${o.id}" data-cancel-i="${idx}" >✕ Quitar</label>${it.qty > 1 ? ` <input type="number" min="1" max="${it.qty}" value="${it.qty}" data-cancel-qty="${o.id}" data-cancel-qi="${idx}" data-labeled="1" aria-label="Piezas a cancelar" class="cx-qty" style="display:none;">` : ""}` : ""}</li>`;
+        const v = INV_VARIANT_RE.exec(it.nombre || "");
+        const detalle = [marca ? highlightMatch(marca, term) : "", `${precioLimpio(precio)} c/u`, it.enStock ? "" : "🇰🇷 Corea", it.preorden ? `⏳ preorden (${escapeHtml(String(it.preordenDias || "21").replace("-", " a "))} días)` : ""].filter(Boolean).join(" · ");
+        return `<li class="pi${isMatch ? " item-hit" : ""}">${miniHTML(itemImagen(it))}
+          <span class="pi-t"><span class="pi-n">${highlightMatch(sinMarca(v ? v[1] : it.nombre, marca), term)}</span>${v ? `<span class="pi-tono">${highlightMatch(v[2].replace(/^#/, ""), term)}</span>` : ""}<span class="pi-d">${detalle}</span></span>
+          <span class="pi-r"><b class="pi-q${it.qty > 1 ? " varias" : ""}">×${it.qty}</b><span class="pi-p">${precioLimpio(precio * it.qty)}</span></span>${quitable ? `<span class="pi-x"><label class="cx" title="Márcalo si ya no lo tienes: se quita del pedido y se le reembolsa"><input type="checkbox" data-cancel-check="${o.id}" data-cancel-i="${idx}">✕ Quitar</label>${it.qty > 1 ? `<input type="number" min="1" max="${it.qty}" value="${it.qty}" data-cancel-qty="${o.id}" data-cancel-qi="${idx}" data-labeled="1" aria-label="Piezas a cancelar" class="cx-qty" style="display:none;">` : ""}</span>` : ""}</li>`;
       })
       .join("") + (quitable ? `<li class="cancel-bar"><button type="button" class="btn-secondary cx-abrir" data-cancel-abrir>¿Se agotó algo?</button><span class="cx-acc"><span class="meta" data-cancel-hint="${o.id}">Marca lo que ya no tienes. Se quita del pedido y a la clienta le llega un solo aviso de su reembolso.</span><button type="button" class="btn-primary" data-cancel-multi="${o.id}" disabled>☑️ Cancelar los marcados (reembolso)</button><button type="button" class="btn-secondary" data-cancel-abrir>Dejarlo como estaba</button></span></li>` : "");
   }
@@ -2237,15 +2284,16 @@ ${itemLines}
     else if (otrosAbiertos(o).length) extra.push(`<span class="badge" style="background:#fff1d8;color:#8a5a00;">⚠️ Tiene otro pedido abierto</span>`);
     return `
       <button type="button" class="card-summary" data-card-toggle="${o.id}" aria-expanded="${expanded ? "true" : "false"}" aria-controls="card-body-${o.id}">
-        <span>
+        <span class="cs-quien">${avatarHTML(o.cuentaNombre || c.name)}<span class="cs-txt">
           <span class="cs-name perfil-link" ${perfilAttrs({ email: o.customerEmail || c.email, tel: c.phone, nombre: o.cuentaNombre || c.name })}>${highlightMatch(o.cuentaNombre || c.name || "(sin nombre)", currentSearchTerm)}</span>
-          <span class="cs-meta">#${orderNumber(o)} · ${formatFecha(o.createdAt)} · ${pieces} pieza${pieces === 1 ? "" : "s"}</span>
-        </span>
+          <span class="cs-meta">#${orderNumber(o)} · ${formatFecha(o.createdAt).replace(/,.*$/, "")} · ${pieces} pieza${pieces === 1 ? "" : "s"} · ${o.source === "mercadopago" ? "Tarjeta" : "Transferencia"}</span>
+        </span></span>
         <span class="cs-right">
-          <span class="cs-total">${formatPrice(o.grandTotal)}</span>
+          <span class="cs-total">${precioLimpio(o.grandTotal)}</span>
           <span class="cs-chev" aria-hidden="true">▾</span>
         </span>
         <span class="cs-chips">${chipsHTML}${extra.join("")}</span>
+        ${tiraFotosHTML(o.items, 6)}
       </button>`;
   }
 
@@ -2267,7 +2315,8 @@ ${itemLines}
     // repetir el mismo id en la página.
     const supplierBlock = o.status === "pending" ? "" : supplierPromptBlockHTML(o);
     const supplierNote = o.status === "pending" ? "" : supplierNoteBlockHTML(o);
-    const chips = `<span class="badge status-${o.status}">${statusLabel}</span><span class="badge ${o.source}">${sourceLabel(o)}</span>`;
+    // Si ya tiene etapa (Por enviar, Enviado…) se sobreentiende que está pagado: una etiqueta basta.
+    const chips = o.status === "paid" && orderBucket(o) ? "" : `<span class="badge status-${o.status}">${statusLabel}</span>`;
     // Con búsqueda activa se abren solos, para ver qué producto coincidió.
     const expanded = Boolean(currentSearchTerm) || openCards.has(o.id);
     return `
@@ -2275,7 +2324,7 @@ ${itemLines}
         ${cardSummaryHTML(o, chips, expanded)}
         <div class="card-body" id="card-body-${o.id}" ${expanded ? "" : "hidden"}>
           <div class="card-cols"><div class="col-a">
-          <ul>${itemsListHTML(o)}</ul>
+          <ul class="pis">${itemsListHTML(o)}</ul>
           ${totalsBreakdownHTML(o)}
           <div class="total">${formatPrice(o.grandTotal)}</div>
           ${profitHTML(o)}
@@ -2297,7 +2346,7 @@ ${itemLines}
 
   function pendingCardHTML(o) {
     const borderColor = STATUS_BORDER_COLORS[o.status] || "#f0ad4e";
-    const chips = `<span class="badge status-pending">⏳ Por confirmar</span><span class="badge ${o.source}">${sourceLabel(o)}</span>`;
+    const chips = `<span class="badge status-pending">⏳ Por confirmar</span>${o.hasPaymentProof ? `<span class="badge chip-ship">📎 Ya mandó comprobante</span>` : ""}`;
     // Los "por confirmar" se muestran abiertos: son los que hay que atender.
     // Los botones de pago van arriba, justo después de los datos de la
     // clienta y el comprobante, no hasta el final de la tarjeta.
@@ -2306,7 +2355,7 @@ ${itemLines}
         ${cardSummaryHTML(o, chips, !closedPendingCards.has(o.id))}
         <div class="card-body" id="card-body-${o.id}" ${closedPendingCards.has(o.id) ? "hidden" : ""}>
           <div class="card-cols"><div class="col-a">
-          <ul>${itemsListHTML(o)}</ul>
+          <ul class="pis">${itemsListHTML(o)}</ul>
           ${totalsBreakdownHTML(o)}
           <div class="total">${formatPrice(o.grandTotal)}</div>
           </div><div class="col-b">
@@ -2784,8 +2833,8 @@ ${itemLines}
     return `
       <div class="inv-mini${invNum(p.piezas) <= 0 ? " cero" : invNum(p.piezas) <= 3 ? " pocas" : ""}" data-inv-row="${escapeHtml(p.sku)}">
         <button type="button" class="inv-abrir" title="Editar este producto">
-          <img class="inv-thumb" loading="lazy" src="${p.imagen ? escapeHtml(p.imagen) : INV_IMG_PLACEHOLDER}" alt="" onerror="this.onerror=null;this.src='${INV_IMG_PLACEHOLDER}'" />
-          <span class="inv-txt"><span class="inv-n">${escapeHtml(m ? m[1] : p.nombre || "(sin nombre)")}</span>${m ? `<span class="inv-tono">${escapeHtml(m[2].replace(/^#/, ""))}</span>` : ""}
+          <img class="inv-thumb" loading="lazy" src="${p.imagen ? escapeHtml(fotoMini(p.imagen)) : INV_IMG_PLACEHOLDER}" alt="" />
+          <span class="inv-txt"><span class="inv-n">${escapeHtml(sinMarca(m ? m[1] : p.nombre, p.marca) || "(sin nombre)")}</span>${m ? `<span class="inv-tono">${escapeHtml(m[2].replace(/^#/, ""))}</span>` : ""}
             <span class="inv-sub">${p.marca ? `${escapeHtml(p.marca)} · ` : ""}<b>${invNum(p.precio) ? precioCorto(p.precio) : "sin precio"}</b>${invNum(p.piezas) <= 0 ? ` · <em>Agotado</em>` : ""}</span></span>
           <span class="inv-lapiz" aria-hidden="true">✏️</span>
         </button>
@@ -5338,10 +5387,13 @@ ${itemLines}
       refEl.style.display = refs.length ? "" : "none";
       refEl.innerHTML = refs.length ? `<h2>💸 Reembolsos pendientes (${refs.length})</h2>${refs.map((o) => `<div style="margin-top:8px;"><b>${escapeHtml((o.customer && o.customer.name) || "Clienta")}</b> · pedido #${orderNumber(o)}${reembolsoHTML(o)}</div>`).join("")}` : "";
     }
-    todoEl.innerHTML = cards
-      .map((c) => `<button type="button" class="todo-card ${c.n ? c.cls || "" : "zero"}${c.wide ? " wide" : ""}" data-home-go="${c.go}">
-        <span class="ico" aria-hidden="true"></span><span class="n">${c.n}</span><span>${String(c.label).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "")}</span><span class="hint">${c.hint} ›</span></button>`)
-      .join("");
+    const nombreCard = (c) => String(c.label).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "");
+    const conAlgo = cards.filter((c) => c.n === "…" || Number(c.n) > 0);
+    const enCero = cards.filter((c) => !conAlgo.includes(c));
+    todoEl.innerHTML = conAlgo
+      .map((c) => `<button type="button" class="todo-card ${c.cls || ""}${c.wide ? " wide" : ""}" data-home-go="${c.go}">
+        <span class="ico" aria-hidden="true"></span><span class="n">${c.n}</span><span>${nombreCard(c)}</span><span class="hint">${c.hint}</span></button>`)
+      .join("") + (enCero.length ? `<div class="al-dia"><b>✓ Al día</b>${enCero.map((c) => `<button type="button" data-home-go="${c.go}">${nombreCard(c)}</button>`).join("")}</div>` : "");
     // Saludo grande con el resumen del día.
     const conPendientes = cards.filter((c) => Number(c.n) > 0).length;
     helloEl.innerHTML = `<span class="hh-hi">Hola Mae 💕</span><span class="hh-sub">${escapeHtml(now.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" }))} · ${conPendientes ? `<b>${conPendientes}</b> ${conPendientes === 1 ? "cosa" : "cosas"} por atender` : "todo al día 🎉"}</span>`;
@@ -5754,7 +5806,7 @@ ${itemLines}
     const spent = buyers.reduce((s, c) => s + c.spent, 0);
     const paidOrdersN = buyers.reduce((s, c) => s + c.paid, 0);
     document.getElementById("clients-summary").textContent = all.length
-      ? `${buyers.length} clienta${buyers.length === 1 ? "" : "s"} con compra · ${repeat} volvi${repeat === 1 ? "ó" : "eron"} a comprar · ticket promedio ${formatPrice(paidOrdersN ? spent / paidOrdersN : 0)}`
+      ? `${buyers.length} clienta${buyers.length === 1 ? "" : "s"} con compra · ${repeat} volvi${repeat === 1 ? "ó" : "eron"} a comprar · ticket promedio ${precioCorto(paidOrdersN ? spent / paidOrdersN : 0)}`
       : "Todavía no hay clientas.";
     const q = normalizeForSearch(document.getElementById("clients-search").value).trim();
     let list = all;
@@ -5776,7 +5828,7 @@ ${itemLines}
       if (c.pending) chips.push(`<span class="badge status-pending">⏳ ${c.pending} por confirmar</span>`);
       const wa = waLinkFromPhone(c.phone);
       return `<div class="client-row">
-        <div class="top"><span class="nm"><span class="perfil-link" ${perfilAttrs({ email: c.email, tel: c.phone, nombre: c.name })}>${escapeHtml(c.name || "(sin nombre)")}</span> ${chips.join(" ")}</span><span class="sp">${formatPrice(c.spent)}</span></div>
+        <div class="top">${avatarHTML(c.name)}<span class="nm"><span class="perfil-link" ${perfilAttrs({ email: c.email, tel: c.phone, nombre: c.name })}>${escapeHtml(c.name || "(sin nombre)")}</span> ${chips.join(" ")}</span><span class="sp">${precioCorto(c.spent)}</span></div>
         <div class="meta">${c.phone ? `<a href="tel:${escapeAttr(c.phone)}">${escapeHtml(c.phone)}</a> · ` : ""}${c.paid} pedido${c.paid === 1 ? "" : "s"} pagado${c.paid === 1 ? "" : "s"} · último ${escapeHtml(formatFecha(c.lastAt))}${c.city ? ` · ${escapeHtml(c.city)}` : ""}${c.paid && c.profit > 0 ? ` · ganancia ≈ ${formatPrice(c.profit)}` : ""}</div>
         <div class="acts">
           ${wa ? `<a class="wa" href="${escapeHtml(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
@@ -7413,12 +7465,13 @@ ${itemLines}
   function pmFila(x, { check = false, marcada = true, dir = false } = {}) {
     const dd = dir ? pmDirDe(x) : null;
     const color = { listo: "#17803d", guardado: "#6a45b8", personal: "#9b2c4f", falta: "#8a5a00", proceso: "#1b6fb3" }[x.estado];
-    return `<div data-pm-fila style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid #f6eef2;">
+    return `<div data-pm-fila style="display:flex;align-items:flex-start;gap:8px;">
       ${check ? `<input type="checkbox" data-pm-chk="${x.tipo}:${escapeHtml(x.id)}" ${marcada ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none;accent-color:#c4466e;">` : ""}
       <div style="flex:1;min-width:0;font-size:14px;"><b>${escapeHtml(x.titulo)}</b> <span class="meta">${escapeHtml(x.corto || x.detalle || "")}${x.kg ? ` · ${x.kg.toFixed(x.kg < 1 ? 2 : 1)} kg` : ""}${pmFechaCorta(x.fecha) ? ` · 📅 ${x.tipo === "paquete" && x.p && x.p.origen !== "compra" ? "registrado" : "pidió"} el ${pmFechaCorta(x.fecha)}` : ""}</span>
         ${(x.avisos || []).map((a) => `<div class="pm-aviso">${escapeHtml(a)}</div>`).join("")}
         ${x.nota ? `<div style="color:${color};font-size:13px;">${escapeHtml(x.nota)}</div>` : ""}
         ${dir ? `<div style="font-size:13px;color:#9a3412;margin-top:2px;">📍 ${dd ? escapeHtml(dd.txt) : "sin dirección en este pedido"}</div>` : ""}
+      ${pmProductos(x) ? tiraFotosHTML(pmProductos(x), 5) : ""}
       <div class="pm-fila-btns">
         ${x.estado === "personal" && x.tipo === "pedido" ? `<button type="button" class="btn-primary" data-pm-entregado="${escapeHtml(x.id)}" style="padding:4px 10px;font-size:12px;">🎁 Ya se lo entregué</button>` : ""}
         ${x.estado === "guardado" && x.tipo === "pedido" ? `<button type="button" class="btn-secondary" data-pm-ya="${escapeHtml(x.id)}" style="padding:4px 10px;font-size:12px;">▶️ Ya puede salir</button>` : ""}
@@ -7437,9 +7490,13 @@ ${itemLines}
   function pmProductosHTML(x) {
     const items = pmProductos(x) || [];
     const total = items.reduce((t, it) => t + (Number(it.qty) || 0), 0);
-    const fila = (it) => `<li style="padding:3px 0;"><b>${Number(it.qty) || 0} ×</b> ${it.marca ? `<span class="meta">${escapeHtml(it.marca)} ·</span> ` : ""}${escapeHtml(it.nombre || it.sku || "")}${it.variante ? ` · ${escapeHtml(it.variante)}` : ""}${it.tamano ? ` <span class="meta">(${escapeHtml(it.tamano)})</span>` : ""}${it.enStock === false && x.tipo === "pedido" ? ` <span class="meta">🇰🇷</span>` : ""}</li>`;
-    return `<div data-pm-prod style="margin:2px 0 8px ${x.estado === "listo" ? "30px" : "0"};background:#faf7fb;border-radius:10px;padding:8px 12px;">
-      <ul style="margin:0;padding-left:18px;font-size:14px;">${items.map(fila).join("")}</ul>
+    const fila = (it) => {
+      const v = INV_VARIANT_RE.exec(it.nombre || "");
+      const tono = [v ? v[2].replace(/^#/, "") : "", it.variante || ""].filter(Boolean).join(" · ");
+      return `<li class="pi">${miniHTML(itemImagen(it))}<span class="pi-t"><span class="pi-n">${escapeHtml(sinMarca(v ? v[1] : it.nombre || it.sku || "", it.marca))}</span>${tono ? `<span class="pi-tono">${escapeHtml(tono)}</span>` : ""}<span class="pi-d">${[escapeHtml(it.marca || ""), it.tamano ? escapeHtml(it.tamano) : "", it.enStock === false && x.tipo === "pedido" ? "🇰🇷 Corea" : ""].filter(Boolean).join(" · ")}</span></span><span class="pi-r"><b class="pi-q${Number(it.qty) > 1 ? " varias" : ""}">×${Number(it.qty) || 0}</b></span></li>`;
+    };
+    return `<div data-pm-prod class="pm-prod">
+      <ul class="pis">${items.map(fila).join("")}</ul>
       <div class="meta" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">${total} pieza${total === 1 ? "" : "s"} en total${x.go ? ` · <button type="button" class="link-btn" data-global-go="${x.go.go}" data-global-q="${escapeHtml(x.go.q)}"${x.go.first ? ` data-global-first="${escapeHtml(x.go.first)}"` : ""} style="background:none;border:0;padding:0;color:#a33a63;text-decoration:underline;cursor:pointer;font-size:13px;">Ir al ${x.tipo === "apartado" ? "apartado" : "pedido"} completo ›</button>` : ""}</div>
     </div>`;
   }
@@ -7579,8 +7636,9 @@ ${itemLines}
     const abierta = pmCaja && pmCaja.key === g.id;
     const varias = pmVariasDirs(g);
     return `<div class="swm-card" data-pm-card="${escapeHtml(g.id)}" style="margin:12px 0;border:2px solid #f6dfe7;">
-      <h4><span>👤 ${perfilLink(g.nombre || g.email || g.tel || "Clienta", { email: g.email, tel: g.tel, nombre: g.nombre })}${g.casillero ? ` · ${escapeHtml(g.casillero)}` : ""}</span><span class="meta" style="font-weight:600;">${chips}</span></h4>
-      ${wa ? `<a class="wa-chip" href="${escapeHtml(wa)}" target="_blank" rel="noopener">💬 ${escapeHtml(g.tel)}</a>` : g.email ? `<div class="meta">${escapeHtml(g.email)}</div>` : ""}
+      <div class="quien">${avatarHTML(g.nombre || g.email)}<div class="quien-t"><h4>${perfilLink(g.nombre || g.email || g.tel || "Clienta", { email: g.email, tel: g.tel, nombre: g.nombre })}</h4>
+        <div class="meta">${[chips, g.casillero ? escapeHtml(g.casillero) : "", wa ? "" : escapeHtml(g.email || "")].filter(Boolean).join(" · ")}</div></div>
+        ${wa ? `<a class="wa-boton" href="${escapeHtml(wa)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${escapeHtml(g.nombre || g.tel)}" title="${escapeHtml(g.tel)}">💬</a>` : ""}</div>
       ${g.dirKey ? `<div style="background:#eef6ff;border:2px solid #9cc3ee;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;"><b>📍 Dirección ${g.dirN} de ${g.dirTotal}:</b> ${escapeHtml(g.dirTxt)}<div class="meta">Esta clienta tiene pedidos a ${g.dirTotal} direcciones diferentes; cada una va en su propio apartado y su propia caja.</div></div>` : ""}
       ${pasosUtiles.length && !abierta ? `<div style="background:#fff7e8;border:1px solid #f3dca8;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;"><div style="font-weight:800;margin-bottom:4px;">Qué hacer</div>${pasosUtiles.map((x) => `<div style="padding:3px 0;">${x.txt}</div>`).join("")}</div>` : ""}
       ${g.pidio ? `<div style="background:#fff1f6;border:2px solid #f4b8cc;border-radius:12px;padding:8px 12px;margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
@@ -8178,8 +8236,8 @@ ${itemLines}
     document.getElementById("swm-filters").innerHTML = `${PS_TABS.filter(([k]) => !["pagadas", "revisar"].includes(k) || cuenta(k) || psTab === k).map(([k, l]) => `<button type="button" class="btn-secondary ${psTab === k ? "on" : ""}" data-ps-tab="${k}">${l} (${cuenta(k)})</button>`).join("")}
       <input type="search" id="swm-search" placeholder="🔍 Busca por clienta, folio, tienda, producto…" value="${escapeHtml(swmSearch)}" style="flex:1;min-width:200px;padding:10px 12px;border-radius:8px;border:1px solid #ddd;font-size:14px;">
       ${ordenSelectHTML("ps", SWM_ORDEN, "reciente")}
-      <button type="button" class="btn-primary" data-swm-nc-toggle data-ps-tipo="tienda">🧾 Nueva factura (compra en tienda)</button>
-      <button type="button" class="btn-secondary" data-swm-nc-toggle data-ps-tipo="linea">🛒 Nueva cotización (compra en línea)</button>
+      <button type="button" class="btn-primary" data-swm-nc-toggle data-ps-tipo="tienda" title="Compra en tienda">🧾 Nueva factura</button>
+      <button type="button" class="btn-secondary" data-swm-nc-toggle data-ps-tipo="linea" title="Compra en línea">🛒 Nueva cotización</button>
       <div id="swm-nc-box" style="width:100%;">${swmNuevaCompraOpen ? swmNuevaCompraForm(null, { ps: psNuevaTipo !== "linea" }) : ""}</div>`;
     const q = swmSearch.trim();
     const match = (c) => !q || swmMatches(c, q) || buscaEnTodo((c.cotizacion && c.cotizacion.items || []).map((x) => x.nombre), q)
@@ -8196,7 +8254,7 @@ ${itemLines}
     psVerEnviados = porDonde && ["enviados", "entregados"].includes(psDonde);
     psFaseCard = porDonde ? psDonde : "";
     const tardeHoy = porDonde ? nTarde(psDonde) : 0;
-    const donde = porDonde ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px;">${PS_FASES.map(([k, l]) => { const t = nTarde(k); return `<button type="button" class="btn-secondary ${psDonde === k ? "on" : ""}" data-ps-donde="${k}">${l} (${nDonde(k)})${t ? ` <span style="color:#b3261e;font-weight:800;">· ${t} ⚠️</span>` : ""}</button>`; }).join("")}</div>`
+    const donde = porDonde ? `<div class="pills" style="margin:0 0 12px;">${PS_FASES.map(([k, l]) => { const t = nTarde(k); return `<button type="button" class="btn-secondary ${psDonde === k ? "on" : ""}" data-ps-donde="${k}">${l}<span class="cnt${t ? " mal" : ""}">${nDonde(k)}${t ? " ⚠️" : ""}</span></button>`; }).join("")}</div>`
       + (tardeHoy ? `<div class="meta" style="color:#b3261e;font-weight:700;margin:-4px 0 10px;">⚠️ ${tardeHoy} compra${tardeHoy === 1 ? "" : "s"} lleva${tardeHoy === 1 ? "" : "n"} más de ${PS_FASE_DIAS[psDonde]} días ${PS_FASE_TXT[psDonde]}. ${psDonde === "enviados" ? " Si ya les llegó, márcalas como entregadas." : psDonde === "llegar" ? " Revisa su rastreo: puede que ya hayan llegado y falte registrarlas, o que se hayan perdido." : ""} Van primero.</div>` : "") : "";
     const vacioFase = { pedir: "No hay compras pagadas por pedir.", llegar: "No hay compras en camino a la dirección americana.", usa: "No hay compras esperando en la dirección americana.", mx: "No hay compras en México por mandar.", enviados: "No hay compras enviadas en camino.", entregados: "Todavía no hay compras entregadas." };
     const vacio = { revisar: "No hay comprobantes por revisar.", cobrar: "No hay facturas por cobrar. Toca “🧾 Nueva factura” para hacer una.", pagadas: "No hay compras pagadas pendientes de comprar.", envio: vacioFase[psDonde] || "No hay compras aquí.", terminadas: "Todavía no hay compras terminadas." }[psTab];
@@ -8355,7 +8413,7 @@ ${itemLines}
     if (swmCompacto) return "";
     const wa = waLinkFromPhone(r.phone);
     const cas = r.email && swmData.casilleros && swmData.casilleros[r.email];
-    return `${cas ? `<b>${escapeHtml(cas)}</b> · ` : ""}${perfilLink(r.name || r.email || "Clienta", { email: r.email, tel: r.phone, nombre: r.name })} · ${escapeHtml(r.email)}${r.phone ? ` · ${escapeHtml(r.phone)}` : ""}${wa ? ` · <a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}`;
+    return `${cas ? `<b>${escapeHtml(cas)}</b> · ` : ""}${perfilLink(r.name || r.email || "Clienta", { email: r.email, tel: r.phone, nombre: r.name })}${wa ? ` <a class="wa-mini" href="${wa}" target="_blank" rel="noopener">💬 ${escapeHtml(r.phone)}</a>` : ` · ${escapeHtml(r.phone || r.email)}`}`;
   }
   const swmPillA = (t, cls = "") => `<span class="swm-pill ${cls}">${t}</span>`;
   const swmCancelBtn = (kind, r) => (["cancelado", "entregado", "comprado", "en_mexico", "enviado"].includes(r.status) || r.enMexicoAt ? "" : `<button type="button" class="btn-secondary" data-swm-cancel="${kind}:${escapeHtml(r.id)}" style="padding:6px 12px;font-size:13px;">Cancelar</button>`);
@@ -10687,6 +10745,25 @@ ${itemLines}
   });
   wireStageControls(ordersEl);
   wireStageControls(historyEl);
+  // Accesos rápidos de Inicio: abren la pantalla con el formulario listo.
+  document.getElementById("home-accesos").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-acceso]");
+    if (!b) return;
+    const [vista, boton, abierto] = {
+      stock: ["inventario", "#add-stock-toggle", () => document.getElementById("add-stock-form").style.display !== "none"],
+      factura: ["ps", '[data-swm-nc-toggle][data-ps-tipo="tienda"]', () => swmNuevaCompraOpen && psNuevaTipo === "tienda"],
+      cotizar: ["ps", '[data-swm-nc-toggle][data-ps-tipo="linea"]', () => swmNuevaCompraOpen && psNuevaTipo === "linea"],
+      paquete: ["swm", "[data-swm-sinreg-toggle]", () => swmSinRegistroOpen],
+    }[b.dataset.acceso];
+    showView(vista);
+    window.scrollTo(0, 0);
+    let vueltas = 0;
+    const t = setInterval(() => {
+      const el = document.querySelector(boton);
+      if (el && el.offsetParent) { clearInterval(t); if (!abierto()) el.click(); }
+      else if (++vueltas > 40 || currentView !== vista) clearInterval(t);
+    }, 150);
+  });
   document.getElementById("home-todo").addEventListener("click", (e) => {
     const c = e.target.closest("[data-home-go]");
     if (!c) return;

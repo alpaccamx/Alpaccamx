@@ -1059,6 +1059,83 @@
   details.lotes > summary::-webkit-details-marker { display: none; } details.lotes > summary::after { content: " ▾"; } details.lotes[open] > summary::after { content: " ▴"; }
   details.lotes > .swm-card { margin-top: 10px; }
   /* ===== fin rediseño paso 4 ===== */
+  /* ===== Rediseño paso 5: fotos, avatares y menos cajas ===== */
+  /* Las listas ya no van dentro de otro recuadro: más espacio y menos líneas */
+  #swm-panel, #inventory-panel, #clients-view, #filters { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  #swm-panel > details.help, #inventory-panel > details.help { margin: -4px 0 0; }
+  #filters > div > label.filters-label { display: none; }
+  /* Avatares y miniaturas */
+  .avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; letter-spacing: .02em; }
+  .av0 { background: #ffe0ea; color: #a82f5b; } .av1 { background: #e7defb; color: #5b3fa0; } .av2 { background: #d8f3e4; color: #17703a; }
+  .av3 { background: #dcecfd; color: #0b5a99; } .av4 { background: #ffeccb; color: #8a5a00; } .av5 { background: #ffe1d3; color: #a5431c; }
+  .mini { flex: none; width: 46px; height: 46px; border-radius: 13px; background: #fff; border: 1px solid #f3e2ea; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+  .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mini.sin { background: #fdf1f5; } .mini.mas { background: #fdeaf1; color: #b33660; font-size: 13px; font-weight: 800; }
+  .tira { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+  /* Pedido cerrado: quién, cuánto, en qué va y qué lleva */
+  .card-summary { gap: 10px 12px; padding: 16px; align-items: start; }
+  .cs-quien, .quien { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .cs-txt, .quien-t { min-width: 0; flex: 1; }
+  .cs-meta { font-size: 13px; line-height: 1.35; }
+  .cs-name.perfil-link, .quien h4 .perfil-link, .client-row .nm .perfil-link { color: #2b1f25 !important; text-decoration: none !important; border-bottom: 0 !important; }
+  .cs-right { padding-top: 2px; } .cs-total { font-size: 18px; }
+  .card-summary .tira { grid-column: 1 / -1; }
+  .card-summary[aria-expanded="true"] .tira { display: none; }
+  @media (min-width: 900px) { .card-summary { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; } .card-summary .cs-right { order: 3; } .card-summary .tira { order: 2; grid-column: auto; } .card-summary .cs-chips { order: 4; padding-left: 56px; } }
+  .order-card.compact { border-left-width: 1px !important; }
+  /* Productos con foto */
+  ul.pis { list-style: none; margin: 8px 0 !important; padding: 0 !important; }
+  .pi { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid #f8edf2; flex-wrap: wrap; }
+  .pi:last-child { border-bottom: 0; }
+  .pi-t { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  .pi-n { font-weight: 700; font-size: 14.5px; } .pi-tono { font-size: 14px; font-weight: 700; color: #b33660; } .pi-d { font-size: 13px; color: #75646d; }
+  .pi-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .pi-q { font-size: 14px; padding: 2px 10px; border-radius: 999px; background: #f7eff3; color: #6e4a59; } .pi-q.varias { background: var(--ink-dark); color: #fff; }
+  .pi-p { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .pi-x { flex: 1 1 100%; display: none; justify-content: flex-end; gap: 8px; align-items: center; } ul.quitando .pi-x { display: flex; }
+  .pi.item-hit { background: #fff8e6; border-radius: 12px; padding-left: 8px; padding-right: 8px; }
+  .cancel-bar { margin-left: 0; }
+  /* Por enviar */
+  [data-pm-card] { border: 1px solid var(--card-line) !important; padding: 16px !important; margin: 0 0 14px !important; }
+  .quien h4 { font-size: 17px !important; display: block !important; margin: 0; } .quien .meta { margin-top: 1px !important; font-size: 13.5px !important; }
+  .wa-boton { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #dcf8e8; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; text-decoration: none; }
+  .wa-mini { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: #dcf8e8; color: #17803d !important; font-weight: 700; font-size: 13px; text-decoration: none; white-space: nowrap; }
+  [data-pm-fila] { background: #fdf6f9; border-radius: 16px; padding: 12px; margin-top: 8px; }
+  [data-pm-fila] .tira { margin-top: 10px; }
+  .pm-prod { margin: 4px 0 8px; padding: 2px 12px 10px; background: #fdf6f9; border-radius: 16px; }
+  /* Tarjeta dentro de tarjeta: la de adentro sin marco */
+  .swm-card .swm-card:not([style*="border:2px"]) { border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 12px 0 0 !important; margin: 10px 0 0 !important; border-top: 1px solid var(--card-line) !important; border-radius: 0 !important; }
+  /* Buscador + orden + botones: compactos */
+  #swm-filters > label { flex: 1 1 150px !important; font-size: 0 !important; gap: 0 !important; margin: 0; }
+  #swm-filters > label select, #inventory-sort-box select { width: 100%; max-width: none !important; min-height: 46px; font-size: 14px !important; border: 1px solid #f1d3de !important; border-radius: 999px !important; padding: 0 14px !important; }
+  #inventory-sort-box label { font-size: 0 !important; gap: 0 !important; }
+  #swm-filters > button { flex: 1 1 140px; min-height: 46px; font-size: 14.5px; padding: 0 14px !important; }
+  @media (min-width: 900px) { #swm-filters > label { flex: 0 0 230px !important; } #swm-filters > button { flex: 0 0 auto; padding: 0 22px !important; } #inventory-sort-box { width: 260px; } }
+  .pills > button.on { background: var(--ink-dark) !important; color: #fff !important; border-color: var(--ink-dark) !important; }
+  .pills > button.on .cnt { background: rgba(255,255,255,.22); color: #fff; } .cnt.mal { background: #fde2e0; color: #b3261e; } .pills > button.on .cnt.mal { background: #b3261e; }
+  #inventory-search, #clients-search, #catalog-search { padding: 15px 20px !important; min-height: 50px; border-radius: 999px !important; border: 1.5px solid #f1d3de !important; font-size: 16px !important; background: #fff; }
+  /* Inicio */
+  .accesos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+  .accesos button { background: none; border: 0; padding: 0; font: inherit; font-size: 12.5px; font-weight: 700; color: #6e4a59; display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; line-height: 1.2; }
+  .accesos button span { width: 58px; height: 58px; border-radius: 20px; background: #fff; border: 1px solid var(--card-line); box-shadow: var(--card-shadow); display: flex; align-items: center; justify-content: center; font-size: 25px; transition: transform .15s; }
+  .accesos button:active span { transform: scale(.94); }
+  @media (min-width: 900px) { .accesos button { flex-direction: row; justify-content: center; font-size: 15px; background: #fff; border: 1px solid var(--card-line); border-radius: 18px; padding: 10px; } .accesos button span { width: 40px; height: 40px; border: 0; box-shadow: none; background: #fdeaf1; border-radius: 13px; font-size: 20px; } }
+  .al-dia { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 2px; font-size: 13.5px; color: #17803d; }
+  .al-dia button { background: rgba(255,255,255,.75); border: 1px solid var(--card-line); border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 13.5px; font-weight: 600; color: #75646d; cursor: pointer; min-height: 40px; }
+  /* Más: mosaicos por grupo */
+  .more-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 899px) { .more-grid { grid-template-columns: 1fr 1fr; } }
+  .more-h { grid-column: 1 / -1; margin: 10px 4px -2px !important; font-size: 15px !important; color: #a0687e; font-weight: 800; }
+  .more-btn { flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px !important; font-size: 15.5px; line-height: 1.25; }
+  .more-btn .ico { width: 46px; height: 46px; border-radius: 15px; background: #fdeaf1; display: flex; align-items: center; justify-content: center; font-size: 23px; }
+  .more-btn .nav-badge { position: absolute; top: 14px; right: 14px; margin: 0; }
+  .more-btn small { font-size: 12.5px; margin-top: 3px; }
+  /* Clientas */
+  .client-row { padding: 16px !important; gap: 10px !important; } .client-row .top { align-items: center !important; } .client-row .nm { flex: 1; min-width: 0; }
+  .inventory-qty button { display: inline-flex; align-items: center; justify-content: center; padding: 0 !important; line-height: 1; }
+  .ps-wrap { background: #fff !important; border: 1px solid var(--card-line) !important; border-radius: 22px !important; box-shadow: var(--card-shadow) !important; padding: 16px !important; }
+  .ps-wrap > .swm-card[data-kind="compra"] { border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
+  /* ===== fin rediseño paso 5 ===== */
 </style>
 </head>
 <body class="sin-sesion">
@@ -1096,6 +1173,12 @@
   <!-- Inicio: lo que hay que hacer hoy + ventas -->
   <div id="home-view" class="home" style="display:none;">
     <p id="home-hello" class="home-hello"></p>
+    <div class="accesos" id="home-accesos" role="group" aria-label="Accesos rápidos">
+      <button type="button" data-acceso="factura"><span aria-hidden="true">🧾</span>Nueva factura</button>
+      <button type="button" data-acceso="cotizar"><span aria-hidden="true">🛒</span>Cotizar compra</button>
+      <button type="button" data-acceso="paquete"><span aria-hidden="true">📦</span>Llegó paquete</button>
+      <button type="button" data-acceso="stock"><span aria-hidden="true">➕</span>Subir a Stock</button>
+    </div>
     <div class="home-todo" id="home-todo"></div>
     <div class="home-card" id="home-refunds" style="display:none;"></div>
     <div class="home-card" id="home-sales"></div>
@@ -1108,21 +1191,24 @@
 
   <!-- Más: las secciones que se usan menos -->
   <div id="more-view" class="more-grid" style="display:none;">
-    <button type="button" class="more-btn" data-goto="clientas"><span class="ico" aria-hidden="true">👩</span><span>Clientas<small>Todas las que te han comprado</small></span></button>
+    <!-- "Encargos USA" (libreta manual vieja) ya no se usa: todo vive en Dirección americana. -->
+    <span id="usa-orders-badge" hidden></span>
+    <h2 class="more-h">Vender</h2>
+    <button type="button" class="more-btn" data-goto="inventario"><span class="ico" aria-hidden="true">📦</span><span>Stock en México<small>Piezas, precios y fotos</small></span></button>
     <button type="button" class="more-btn" data-goto="catalogo"><span class="ico" aria-hidden="true">🏷️</span><span>Catálogo<small>Busca un producto y edita precio, foto o descripción</small></span></button>
-    <button type="button" class="more-btn" data-goto="inventario"><span class="ico" aria-hidden="true">📦</span><span>Inventario<small>Stock en México: piezas, precios y fotos</small></span></button>
-    <button type="button" class="more-btn" data-goto="restock"><span class="ico" aria-hidden="true">🔔</span><span>Avisos de restock<small>Clientas esperando un producto</small></span><span class="nav-badge" id="restock-requests-badge" style="display:none;"></span></button>
-    <button type="button" class="more-btn" data-goto="resenas"><span class="ico" aria-hidden="true">⭐</span><span>Reseñas<small>Ver y borrar reseñas</small></span></button>
+    <button type="button" class="more-btn" data-goto="clientas"><span class="ico" aria-hidden="true">👩</span><span>Clientas<small>Todas las que te han comprado</small></span></button>
+    <button type="button" class="more-btn" data-goto="cupones"><span class="ico" aria-hidden="true">🎟️</span><span>Cupones<small>Descuentos para la tienda y la dirección americana</small></span></button>
+    <h2 class="more-h">Pedidos</h2>
     <button type="button" class="more-btn" data-goto="corea"><span class="ico" aria-hidden="true">🇰🇷</span><span>Pedidos de Corea<small>Pedidos con productos de ABW</small></span></button>
     <button type="button" class="more-btn" data-goto="ps"><span class="ico" aria-hidden="true">🧾</span><span>Personal shopper<small>Facturas, cobro y envío de las compras que haces por tus clientas</small></span></button>
     <button type="button" class="more-btn" data-goto="swm"><span class="ico" aria-hidden="true">🇺🇸</span><span>Dirección americana<small>Casillero EE.UU.: paquetes, compras y envíos</small></span><span class="nav-badge" id="swm-badge" style="display:none;"></span></button>
-    <!-- "Encargos USA" (libreta manual vieja) ya no se usa: todo vive en Dirección americana. -->
-    <span id="usa-orders-badge" hidden></span>
-    <button type="button" class="more-btn" data-goto="cupones"><span class="ico" aria-hidden="true">🎟️</span><span>Cupones<small>Descuentos para la tienda y la dirección americana</small></span></button>
+    <button type="button" class="more-btn" data-goto="restock"><span class="ico" aria-hidden="true">🔔</span><span>Avisos de restock<small>Clientas esperando un producto</small></span><span class="nav-badge" id="restock-requests-badge" style="display:none;"></span></button>
+    <h2 class="more-h">Más</h2>
     <button type="button" class="more-btn" data-goto="revision"><span class="ico" aria-hidden="true">🔄</span><span>Revisión ABW<small>Precios y agotados que cambiaron en ABW</small></span><span class="nav-badge" id="revision-badge" style="display:none;"></span></button>
+    <button type="button" class="more-btn" data-goto="resenas"><span class="ico" aria-hidden="true">⭐</span><span>Reseñas<small>Ver y borrar reseñas</small></span></button>
     <button type="button" class="more-btn" data-goto="preventa"><span class="ico" aria-hidden="true">🗄️</span><span>Archivo · Sephora Sale<small>Ya terminó: apartados y productos para consultar</small></span></button>
-    <button type="button" class="more-btn" data-goto="ajustes"><span class="ico" aria-hidden="true">⚙️</span><span>Ajustes<small>Tipo de cambio, comisiones, descuento</small></span></button>
     <button type="button" class="more-btn" data-goto="papelera"><span class="ico" aria-hidden="true">🗑️</span><span>Papelera<small>Pedidos borrados (30 días)</small></span></button>
+    <button type="button" class="more-btn" data-goto="ajustes"><span class="ico" aria-hidden="true">⚙️</span><span>Ajustes<small>Tipo de cambio, comisiones, descuento</small></span></button>
     <button type="button" class="more-btn" id="notify-toggle"><span class="ico" aria-hidden="true">📣</span><span id="notify-label">Avisos de pedidos nuevos<small>Sonido y notificación mientras el admin está abierto</small></span></button>
   </div>
 
@@ -1518,7 +1604,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261225a"></script>
+<script src="./admin.js?v=20261225b"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>
