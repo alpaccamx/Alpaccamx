@@ -350,10 +350,10 @@ async function listOrders({ status } = {}) {
   const store = getOrdersStore();
   const { blobs } = await store.list();
   const orders = [];
-  // De 80 en 80 en paralelo: uno por uno tardaba ~9 s con todos los
+  // De 40 en 40 en paralelo: uno por uno tardaba ~9 s con todos los
   // pedidos y la opción de "juntar" del checkout no alcanzaba a salir.
-  for (let i = 0; i < blobs.length; i += 80) {
-    const lote = await Promise.all(blobs.slice(i, i + 80).map((b) => store.get(b.key, { type: "json" }).catch(() => null)));
+  for (let i = 0; i < blobs.length; i += 40) {
+    const lote = await Promise.all(blobs.slice(i, i + 40).map((b) => store.get(b.key, { type: "json" }).catch(() => null)));
     for (const order of lote) if (order && (!status || order.status === status)) orders.push(order);
   }
   orders.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
