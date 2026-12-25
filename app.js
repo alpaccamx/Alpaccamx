@@ -1077,30 +1077,50 @@ function hideStatus() {
    ====================================================================== */
 function parseCSV(text) {
   const rows = [];
-  let row = [], field = "", inQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inQuotes) {
-      if (c === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; }
-        else inQuotes = false;
-      } else {
-        field += c;
+  const n = text.length;
+  let row = [], i = 0;
+  while (i < n) {
+    // Una celda: tramos sueltos y tramos entre comillas, hasta la coma o el salto.
+    let field = "";
+    for (;;) {
+      if (i < n && text.charCodeAt(i) === 34) {
+        // Entre comillas; "" es una comilla.
+        i++;
+        for (;;) {
+          const q = text.indexOf('"', i);
+          if (q < 0) { field += text.slice(i); i = n; break; }
+          field += text.slice(i, q);
+          i = q + 1;
+          if (text.charCodeAt(i) === 34) { field += '"'; i++; } else break;
+        }
+        continue;
       }
-    } else if (c === '"') {
-      inQuotes = true;
-    } else if (c === ",") {
-      row.push(field); field = "";
-    } else if (c === "\n") {
-      row.push(field); rows.push(row); row = []; field = "";
-    } else if (c === "\r") {
-      // ignorar
+      let j = i;
+      while (j < n) {
+        const c = text.charCodeAt(j);
+        if (c === 44 || c === 10 || c === 34) break;
+        j++;
+      }
+      if (j > i) {
+        const t = text.slice(i, j);
+        field += t.indexOf("\r") >= 0 ? t.replace(/\r/g, "") : t;
+      }
+      i = j;
+      if (i < n && text.charCodeAt(i) === 34) continue;
+      break;
+    }
+    row.push(field);
+    if (i >= n) break;
+    if (text.charCodeAt(i) === 44) {
+      i++;
+      if (i >= n) row.push(""); // termina en coma: última celda vacía
     } else {
-      field += c;
+      i++;
+      rows.push(row);
+      row = [];
     }
   }
-  if (field.length || row.length) { row.push(field); rows.push(row); }
+  if (row.length) rows.push(row);
   return rows.filter((r) => r.some((f) => f.trim() !== ""));
 }
 
@@ -1684,6 +1704,16 @@ function csvToStockData(text) {
 const STOCK_CLONE_ID_SUFFIX = "__stock";
 
 function applyStockData() {
+  // Índice por SKU: antes se recorrían los 25,000 productos varias veces por
+  // cada producto de Stock. Como .find(), se queda con el primero de cada id.
+  const delCatalogo = new Map(), deStock = new Map(), porId = new Map();
+  const indexar = (p) => {
+    const m = p.enStock ? deStock : delCatalogo;
+    if (!m.has(p.id)) m.set(p.id, p);
+    if (!porId.has(p.id)) porId.set(p.id, p);
+  };
+  products.forEach(indexar);
+  const agregar = (p) => { products.push(p); indexar(p); };
   stockData.forEach((entry, sku) => {
     const vendidas = soldStock.get(sku) || 0;
     const stockPiezas = Math.max(0, entry.piezas - vendidas);
@@ -1692,15 +1722,15 @@ function applyStockData() {
     // vuelta de applyStockData() el producto solo-stock que se creó en la
     // primera ya está en `products` con este mismo id, y tomarlo como
     // original le creaba una copia "__stock" (cada tono salía dos veces).
-    const original = products.find((p) => p.id === sku && !p.enStock);
+    const original = delCatalogo.get(sku);
     if (original) {
       const stockId = `${sku}${STOCK_CLONE_ID_SUFFIX}`;
-      let clone = products.find((p) => p.id === stockId);
+      let clone = porId.get(stockId);
       if (!clone) {
         // "stockSku" guarda el SKU real (sin el sufijo) para que el pedido
         // se registre y se descuente del stock con la clave correcta.
-        clone = { ...original, id: stockId, stockSku: sku, destacado: [] };
-        products.push(clone);
+        clone = { ...original, id: stockId, stockSku: sku, destacado: [], enStock: true };
+        agregar(clone);
       } else {
         // Aunque el clone ya existiera de una vuelta anterior de
         // applyStockData() en esta misma sesión, sus datos "de catálogo"
@@ -1739,7 +1769,7 @@ function applyStockData() {
     // actualiza in place (mismo motivo que arriba: para que un cambio en
     // las columnas opcionales del Sheet se refleje sin recargar desde
     // cero); si no, se crea desde cero.
-    const existingStockOnly = products.find((p) => p.id === sku && p.enStock);
+    const existingStockOnly = deStock.get(sku);
     if (existingStockOnly) {
       existingStockOnly.stockPiezas = stockPiezas;
       existingStockOnly.precio = entry.precioMXN || existingStockOnly.precio;
@@ -1758,7 +1788,7 @@ function applyStockData() {
     }
 
     if (!entry.nombre) return; // sin nombre no se puede mostrar el producto
-    products.push({
+    agregar({
       id: sku,
       nombre: entry.nombre,
       categoria: entry.categoria || "General",
@@ -1784,10 +1814,12 @@ function applyStockData() {
 
 /* Precio para mostrar: si el producto trae "precio antes" mayor (rebaja
    de stock), el nuevo va en rojo y el de antes tachado al lado. */
+// "$155" en vez de "$155.00" (con centavos solo si los tiene).
+const sinCentavos = (n) => formatPrice(n).replace(/\.00(?=\D|$)/, "");
 function precioConAntesHTML(p, antesCls = "text-xs") {
   const antes = Number(p && p.precioAntes) || 0;
-  if (!(antes > (Number(p.precio) || 0))) return escapeHtml(formatPrice(p.precio));
-  return `<span class="text-red-700">${escapeHtml(formatPrice(p.precio))}</span> <span class="${antesCls} font-medium text-ink/60 line-through">${escapeHtml(formatPrice(antes))}</span>`;
+  if (!(antes > (Number(p.precio) || 0))) return escapeHtml(sinCentavos(p.precio));
+  return `<span class="text-red-700">${escapeHtml(sinCentavos(p.precio))}</span> <span class="${antesCls} font-medium text-ink/60 line-through">${escapeHtml(sinCentavos(antes))}</span>`;
 }
 
 /* Trae cuántas piezas de cada SKU en stock ya se vendieron (pagos ya
@@ -1814,6 +1846,7 @@ async function loadStockData() {
   const isPlaceholder = !CONFIG.STOCK_CSV_URL || CONFIG.STOCK_CSV_URL.includes("PEGA_AQUI");
   if (isPlaceholder) { stockLoadState = "ok"; return; }
   try {
+    const vendidas = loadSoldStock(); // a la vez que la hoja, no después
     // Primero desde alpacca.mx (más rápido y confiable en celular); si
     // fallara, directo de Google Sheets.
     let text;
@@ -1823,7 +1856,7 @@ async function loadStockData() {
     } catch (localErr) {
       text = await fetchTextWithRetry(CONFIG.STOCK_CSV_URL);
     }
-    await loadSoldStock();
+    await vendidas;
     stockData = csvToStockData(text);
     stockLoadState = "ok";
     applyStockData();
@@ -1831,6 +1864,7 @@ async function loadStockData() {
     renderAll();
     refreshCurrentView();
     retryProductLink();
+    adelantarBusqueda();
   } catch (err) {
     console.warn("No se pudo cargar la tabla de stock:", err);
     // Un reintento automático; si también falla, la sección lo dice.
@@ -1839,6 +1873,7 @@ async function loadStockData() {
       setTimeout(loadStockData, 3000);
     } else {
       stockLoadState = "error";
+      renderStockRail();
       refreshCurrentView();
     }
   }
@@ -1852,16 +1887,24 @@ async function loadStockData() {
    significa que CADA visita descarga el CSV completo de nuevo, y
    mientras tanto la página se ve vacía (nada se pinta hasta que termina
    de bajar Y parsear). Para que no se sienta tan lento, se guarda la
-   última copia del CSV en localStorage: si ya existe, se pinta de
+   última copia del CSV en el navegador: si ya existe, se pinta de
    inmediato con esa copia (puede tener unos minutos de atraso) mientras
    se descarga la versión fresca en segundo plano, y se vuelve a pintar
    en cuanto llega. Solo la primerísima visita (sin nada en caché
    todavía) se queda esperando al fetch, como antes. */
+/* La copia ya pesa casi 5 MB: no cabe en localStorage (en iPhone el límite es
+   más o menos la mitad), así que se guarda en Cache Storage, que no tiene ese
+   límite. Si el navegador no lo permite (modo privado), no pasa nada: se
+   espera la descarga normal. */
 const PRODUCTS_CSV_CACHE_KEY = "alpacca_products_csv_cache_v2";
+const PRODUCTS_CACHE_NAME = "alpacca-datos-v1";
+const PRODUCTS_CACHE_URL = "/copia-catalogo.csv";
 
-function loadCachedProductsCsv() {
+async function loadCachedProductsCsv() {
   try {
-    return localStorage.getItem(PRODUCTS_CSV_CACHE_KEY) || "";
+    if (!("caches" in window)) return "";
+    const r = await (await caches.open(PRODUCTS_CACHE_NAME)).match(PRODUCTS_CACHE_URL);
+    return r ? await r.text() : "";
   } catch {
     return "";
   }
@@ -1869,13 +1912,14 @@ function loadCachedProductsCsv() {
 
 function saveCachedProductsCsv(text) {
   try {
-    // La copia vieja (catálogo completo, mucho más pesada) ya no se usa.
+    // Las copias viejas ocupaban casi todo el espacio (y podían estorbarle al carrito).
     localStorage.removeItem("alpacca_products_csv_cache_v1");
-    localStorage.setItem(PRODUCTS_CSV_CACHE_KEY, text);
-  } catch {
-    // localStorage lleno o bloqueado (modo incógnito estricto, etc.) --
-    // no es grave, nada más no se guarda la copia para la próxima vez.
-  }
+    localStorage.removeItem(PRODUCTS_CSV_CACHE_KEY);
+  } catch { /* sin almacenamiento */ }
+  if (!("caches" in window)) return;
+  caches.open(PRODUCTS_CACHE_NAME)
+    .then((c) => c.put(PRODUCTS_CACHE_URL, new Response(text, { headers: { "Content-Type": "text/csv; charset=utf-8" } })))
+    .catch(() => { /* lleno o bloqueado: solo no queda copia */ });
 }
 async function loadProducts() {
   const isPlaceholder = !CONFIG.GOOGLE_SHEET_CSV_URL || CONFIG.GOOGLE_SHEET_CSV_URL.includes("PEGA_AQUI");
@@ -1891,7 +1935,7 @@ async function loadProducts() {
     return;
   }
 
-  const cachedCsv = loadCachedProductsCsv();
+  const cachedCsv = await loadCachedProductsCsv();
   if (cachedCsv) {
     try {
       const cachedParsed = csvToProducts(cachedCsv);
@@ -1901,6 +1945,7 @@ async function loadProducts() {
         applyStockData();
         syncCartWithProducts();
         catalogLoaded = true;
+        document.getElementById("search-faltan").classList.add("hidden");
         renderAll();
         refreshCurrentView();
         applyInitialRoute();
@@ -1913,14 +1958,17 @@ async function loadProducts() {
   try {
     // Primero la versión ligera servida desde alpacca.mx (sin descripción
     // ni costos, en la CDN); si fallara, directo del Google Sheet.
-    let text;
+    let text, parsed;
     try {
       text = await fetchTextWithRetry(CONFIG.CATALOG_LIGHT_URL, { retries: 1 });
-      if (!csvToProducts(text).length) throw new Error("catálogo ligero vacío");
+      // Igual a la copia que ya se pintó: no hay nada que volver a hacer.
+      if (cachedCsv && text === cachedCsv && catalogoReal) { hideStatus(); return; }
+      parsed = csvToProducts(text);
+      if (!parsed.length) throw new Error("catálogo ligero vacío");
     } catch (lightErr) {
       text = await fetchTextWithRetry(CONFIG.GOOGLE_SHEET_CSV_URL);
+      parsed = csvToProducts(text);
     }
-    const parsed = csvToProducts(text);
     if (!parsed.length) throw new Error("CSV vacío o encabezados no reconocidos");
     products = parsed;
     catalogoReal = true;
@@ -1943,9 +1991,11 @@ async function loadProducts() {
   applyStockData();
   syncCartWithProducts();
   catalogLoaded = true;
+  document.getElementById("search-faltan").classList.add("hidden");
   renderAll();
   refreshCurrentView();
   if (products.length) applyInitialRoute();
+  quitarRutaCargando();
 }
 let productsRetries = 0;
 
@@ -2476,7 +2526,7 @@ function productCardHTML(p, { rank } = {}) {
   const presKeyAttr = p.presKey && (presClusters.get(p.presKey) || []).length > 1 ? ` data-pres-card="${escapeAttr(p.presKey)}"` : "";
   return `
     <div class="group flex flex-col h-full"${presKeyAttr}${rank ? ` data-rank="${rank}"` : ""}>
-      <div data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="cursor-pointer aspect-square ${isCajaPresentacion(p) ? "bg-lilac/15 border-2 border-lilac/70" : "bg-pill"} overflow-hidden relative rounded-md">
+      <div data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="cursor-pointer aspect-square ${isCajaPresentacion(p) ? "bg-lilac/15 border-2 border-lilac/70" : "bg-pill"} overflow-hidden relative rounded-2xl">
         ${rank ? `<span class="absolute top-0 left-0 z-10 min-w-[1.5rem] h-6 px-1.5 bg-ink text-cream text-xs font-semibold flex items-center justify-center rounded-br-md tabular-nums">${rank}</span>` : ""}
         <img data-card-img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" loading="lazy"
           class="w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
@@ -2485,8 +2535,8 @@ function productCardHTML(p, { rank } = {}) {
         ${wishlistButtonHTML(p.id)}
       </div>
       <div class="pt-2.5 flex flex-col flex-1">
-        <span class="text-[13px] font-bold text-ink leading-tight truncate">${escapeHtml(p.marca || p.categoria)}</span>
-        <h3 class="text-[13px] text-ink/80 leading-snug mt-0.5 line-clamp-2 min-h-[2.4em]" title="${escapeAttr(p.nombre)}"><button type="button" data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="text-left hover:underline underline-offset-2">${escapeHtml(p.nombre)}</button></h3>
+        <span class="text-xs font-medium text-ink/60 leading-tight truncate">${escapeHtml(p.marca || p.categoria)}</span>
+        <h3 class="text-sm font-semibold text-ink leading-snug mt-0.5 line-clamp-2 min-h-[2.75em]" title="${escapeAttr(p.nombre)}"><button type="button" data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="text-left hover:underline underline-offset-2">${escapeHtml(p.nombre)}</button></h3>
         ${p.capacidad ? `<span class="text-xs text-ink/60">${escapeHtml(p.capacidad)}</span>` : ""}
         ${
           hasVariants
@@ -2502,7 +2552,7 @@ function productCardHTML(p, { rank } = {}) {
         ${presChipsHTML(p)}
         <div class="mt-auto pt-1.5">
           <div class="leading-tight tabular-nums">
-            <span data-card-price class="font-bold text-base text-ink block">${precioConAntesHTML(p)}</span>
+            <span data-card-price class="font-bold text-lg text-ink block">${precioConAntesHTML(p)}</span>
             <span data-card-unit>${boxUnitPriceHTML(p)}</span>
             <span data-card-tarjeta></span>
           </div>
@@ -2519,7 +2569,7 @@ function productCardHTML(p, { rank } = {}) {
                   Avísame
                 </button>`
               : `<button data-add="${hasVariants ? "" : escapeAttr(p.id)}" ${hasVariants ? "disabled" : ""} aria-label="Agregar ${escapeHtml(p.nombre)} al carrito" title="${hasVariants ? "Elige una versión" : "Agregar al carrito"}"
-                  class="tap mt-2.5 w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-full border border-ink text-ink text-[13px] font-semibold hover:bg-ink hover:text-cream transition disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-ink">
+                  class="tap mt-2.5 w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-rose-deep text-cream text-sm font-semibold hover:bg-rose-ink transition disabled:bg-ink/10 disabled:text-ink/50 disabled:cursor-not-allowed">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.8 1.8 0 0 0 1.8 1.4h8.4a1.8 1.8 0 0 0 1.8-1.4L21 7H6"/></svg>
                   ${!hasVariants && p.preorden ? "Preordenar" : "Agregar"}
                 </button>`
@@ -2980,7 +3030,7 @@ function renderProductSheet(p) {
           ${out
             ? `<button type="button" data-restock="${escapeAttr(p.id)}" data-restock-name="${escapeAttr((p.marca ? p.marca + " -- " : "") + p.nombre)}" data-restock-sku="${escapeAttr(p.sku || p.id)}" data-restock-marca="${escapeAttr(p.marca || "")}"
                 class="h-12 rounded-full border border-rose/60 text-rose-ink font-semibold hover:bg-rose/10 transition">🔔 Avísame cuando vuelva</button>`
-            : `<button type="button" data-sheet-add="${escapeAttr(p.id)}" class="h-12 rounded-full bg-ink text-cream font-semibold hover:bg-ink/85 transition">${p.preorden && !p.enStock ? "Preordenar" : "Agregar al carrito"}</button>`}
+            : `<button type="button" data-sheet-add="${escapeAttr(p.id)}" class="h-12 rounded-full bg-rose-deep text-cream font-semibold hover:bg-rose-ink transition">${p.preorden && !p.enStock ? "Preordenar" : "Agregar al carrito"}</button>`}
           <div class="flex gap-2">
             <a href="https://wa.me/?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener"
               class="flex-1 h-11 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#dcf8e8] text-[#11632d] text-sm font-semibold hover:brightness-95">Compartir por WhatsApp</a>
@@ -3007,7 +3057,7 @@ function renderProductSheet(p) {
       ${out
         ? `<button type="button" tabindex="-1" data-restock="${escapeAttr(p.id)}" data-restock-name="${escapeAttr((p.marca ? p.marca + " -- " : "") + p.nombre)}" data-restock-sku="${escapeAttr(p.sku || p.id)}" data-restock-marca="${escapeAttr(p.marca || "")}"
             class="h-12 shrink-0 rounded-full border border-rose/60 px-5 text-rose-ink font-semibold">🔔 Avísame</button>`
-        : `<button type="button" tabindex="-1" data-sheet-add="${escapeAttr(p.id)}" class="h-12 shrink-0 rounded-full bg-ink px-6 text-cream font-semibold hover:bg-ink/85 transition">${p.preorden && !p.enStock ? "Preordenar" : "Agregar al carrito"}</button>`}
+        : `<button type="button" tabindex="-1" data-sheet-add="${escapeAttr(p.id)}" class="h-12 shrink-0 rounded-full bg-rose-deep px-6 text-cream font-semibold hover:bg-rose-ink transition">${p.preorden && !p.enStock ? "Preordenar" : "Agregar al carrito"}</button>`}
     </div>`;
   watchSheetStickyBar();
   loadProductInfo(p);
@@ -3646,6 +3696,61 @@ document.addEventListener("click", (e) => {
 });
 
 /* ======================================================================
+   "Listo para enviar": Stock en México en la portada, con pestañas por
+   marca. Sale en cuanto llega la hoja de Stock, sin esperar al catálogo.
+   ====================================================================== */
+let stockRailTab = "all";
+let stockRailFirma = "";
+
+function renderStockRail() {
+  const section = document.getElementById("stock-rail-section");
+  if (!section) return;
+  const hay = products.filter((p) => p.enStock && p.disponible && p.stockPiezas > 0);
+  if (!hay.length) {
+    // Mientras carga se queda el esqueleto; si no hay stock o falló, se quita.
+    if (stockLoadState !== "loading") section.classList.add("hidden");
+    return;
+  }
+  section.classList.remove("hidden");
+  // Las reseñas, los ajustes y el catálogo vuelven a pintar todo: si aquí nada
+  // cambió no se toca, para no regresar la fila al principio mientras la ven.
+  const firma = `${stockRailTab}|${reviewSummaries.size}|${hay.map((p) => `${p.id}:${p.stockPiezas}:${p.precio}:${p.imagen}`).join(",")}`;
+  if (firma === stockRailFirma) return;
+  stockRailFirma = firma;
+
+  const todos = groupVariants(hay);
+  const porMarca = new Map();
+  todos.forEach((p) => {
+    const k = countryBrandKey(p.marca) || "otras";
+    if (!porMarca.has(k)) porMarca.set(k, { key: k, label: p.marca || "Otras", items: [] });
+    porMarca.get(k).items.push(p);
+  });
+  const piezas = (p) => (p.variants ? p.variants.reduce((t, v) => t + (v.product.stockPiezas || 0), 0) : p.stockPiezas || 0);
+  const marcas = [...porMarca.values()].sort((a, b) => b.items.length - a.items.length);
+  marcas.forEach((m) => m.items.sort((a, b) => piezas(b) - piezas(a)));
+  // "Todo": uno de cada marca por turno, para que no salgan puros mist seguidos.
+  const mezcla = [];
+  for (let i = 0; mezcla.length < 20 && marcas.some((m) => m.items[i]); i++) marcas.forEach((m) => { if (m.items[i] && mezcla.length < 20) mezcla.push(m.items[i]); });
+
+  const tabs = [{ key: "all", label: "Todo" }, ...marcas.filter((m) => m.items.length >= 3 && m.key !== "otras").slice(0, 7)];
+  if (!tabs.some((t) => t.key === stockRailTab)) stockRailTab = "all";
+  const tabsEl = document.getElementById("stock-rail-tabs");
+  tabsEl.innerHTML = tabPillsHTML(tabs, stockRailTab, "data-sr-tab");
+  tabsEl.classList.toggle("hidden", tabs.length < 3);
+  tabsEl.onclick = (e) => {
+    const btn = e.target.closest("[data-sr-tab]");
+    if (!btn) return;
+    stockRailTab = btn.dataset.srTab;
+    renderStockRail();
+  };
+  const items = stockRailTab === "all" ? mezcla : porMarca.get(stockRailTab).items.slice(0, 20);
+  mountProductRow(document.getElementById("stock-rail-row"), items);
+  const mas = document.getElementById("stock-rail-more");
+  mas.textContent = `Ver los ${todos.length}`;
+  mas.onclick = () => openStockSection();
+}
+
+/* ======================================================================
    Best Seller -- productos cuya columna "Destacado" incluye "Best
    Seller" (en el orden del Google Sheet), numerados, en una fila con
    pestañas por categoría. Si no hay ninguno, la sección se oculta.
@@ -3721,13 +3826,12 @@ function renderQuickIcons() {
     return p.imagen;
   };
   const avail = products.filter((p) => !p.enStock);
-  const icons = [{ key: "howto", label: "Cómo comprar", img: icon("como-comprar") }];
+  const icons = [];
+  if (products.some((p) => p.enStock)) icons.push({ key: "stock", label: "Stock en México", img: icon("stock") });
+  icons.push({ key: "howto", label: "Cómo comprar", img: icon("como-comprar") });
 
   if (avail.some((p) => (p.destacado || []).includes("Best Seller"))) {
     icons.push({ key: "best", label: "Best Seller", img: icon("best") });
-  }
-  if (products.some((p) => p.enStock)) {
-    icons.push({ key: "stock", label: "Stock en México", img: icon("stock") });
   }
   icons.push({ key: "catalog", label: "Catálogo completo", img: icon("catalogo") });
   // Calculadora de Personal shopper (precio en dólares → pesos en México).
@@ -4285,11 +4389,22 @@ const COUNTRY_ORDER = ["Corea del Sur", "Japón"];
 
 let brandCountryCache = null; // Map marca -> país, se recalcula si cambia el catálogo
 let brandCountryCacheSize = -1;
+// Las fijadas a mano, ya con su llave; y lo que se resolvió de cada marca (se
+// pregunta por cada uno de los 25,000 productos, así que no se recalcula).
+const COUNTRY_BRAND_FIJAS = new Map();
+Object.entries(COUNTRY_BRAND_OVERRIDES).forEach(([country, brands]) => brands.forEach((b) => {
+  const k = countryBrandKey(b);
+  if (!COUNTRY_BRAND_FIJAS.has(k)) COUNTRY_BRAND_FIJAS.set(k, country);
+}));
+const marcaFijaCache = new Map();
+function marcaFija(marca) {
+  if (!marcaFijaCache.has(marca)) marcaFijaCache.set(marca, COUNTRY_BRAND_FIJAS.get(countryBrandKey(marca)) || "");
+  return marcaFijaCache.get(marca);
+}
 
 function brandCountry(marca) {
-  for (const [country, brands] of Object.entries(COUNTRY_BRAND_OVERRIDES)) {
-    if (brands.some((b) => countryBrandKey(b) === countryBrandKey(marca))) return country;
-  }
+  const fija = marcaFija(marca);
+  if (fija) return fija;
   if (!brandCountryCache || brandCountryCacheSize !== products.length) {
     const counts = new Map();
     products.forEach((p) => {
@@ -4341,10 +4456,16 @@ function showCategoryProducts(categoria, { restore = false } = {}) {
 /* ======================================================================
    Tiles de "preocupación de piel" -- ver CONFIG.SKIN_CONCERNS arriba.
    ====================================================================== */
+const normalizadas = new Map(); // etiqueta o palabra clave -> sin acentos ni mayúsculas
+function normalizada(t) {
+  let v = normalizadas.get(t);
+  if (v == null) { v = normalizeForSearch(t); normalizadas.set(t, v); }
+  return v;
+}
 function productMatchesConcern(p, concern) {
   return (p.tipoPiel || []).some((tag) => {
-    const normalizedTag = normalizeForSearch(tag);
-    return concern.keywords.some((kw) => normalizedTag.includes(normalizeForSearch(kw)));
+    const normalizedTag = normalizada(tag);
+    return concern.keywords.some((kw) => normalizedTag.includes(normalizada(kw)));
   });
 }
 
@@ -4354,8 +4475,7 @@ function renderConcernTiles() {
   const section = document.getElementById("concerns-section");
   const concerns = CONFIG.SKIN_CONCERNS || [];
   const withItems = concerns
-    .map((c) => ({ ...c, items: groupVariants(products.filter((p) => !p.enStock && productMatchesConcern(p, c))) }))
-    .filter((c) => c.items.length > 0);
+    .filter((c) => products.some((p) => !p.enStock && productMatchesConcern(p, c)));
 
   if (!withItems.length) {
     section.classList.add("hidden");
@@ -4378,7 +4498,8 @@ function renderConcernTiles() {
     renderConcernTiles();
   };
 
-  mountProductRow(document.getElementById("concerns-row"), current.items.slice(0, 20));
+  const items = groupVariants(products.filter((p) => !p.enStock && productMatchesConcern(p, current)));
+  mountProductRow(document.getElementById("concerns-row"), items.slice(0, 20));
   const more = document.getElementById("concerns-more");
   more.onclick = () => showConcernProducts(concernTab);
 }
@@ -4428,6 +4549,7 @@ const DEFAULT_VIEW_ROUTES = {
 
 function showHomeView(view, route) {
   currentHomeView = view;
+  document.getElementById("ruta-cargando").classList.add("hidden");
   const r = route || DEFAULT_VIEW_ROUTES[view];
   if (r) {
     pushRoute(r);
@@ -4481,6 +4603,10 @@ function renderSearchResults(query, { restore = false } = {}) {
     : `Resultados para "${query.trim()}"`;
   hideSuggestions();
   const count = mountListing("search", matches, { restore, id: q });
+  // Sin resultados: que no sea un callejón sin salida.
+  const ayuda = document.getElementById("search-results-ayuda");
+  ayuda.classList.toggle("hidden", count > 0 || !!(enPreventa && enPreventa.length));
+  document.getElementById("search-results-mae").href = whatsappHref(`Hola Mae 💕 busco "${query.trim()}" y no lo encontré en la página. ¿Me ayudas a conseguirlo?`) || "#";
   // Si solo hay resultados en la preventa, no se muestran los filtros ni
   // el "no encontramos" del catálogo normal.
   const soloPreventa = !count && !!(enPreventa && enPreventa.length);
@@ -5080,11 +5206,50 @@ function applyRoute({ restore, scrollY } = {}) {
 }
 
 let initialRouteApplied = false;
+let rutaAdelantada = false; // ya se enseñó el Stock de esa búsqueda; falta el catálogo
 function applyInitialRoute() {
   if (initialRouteApplied) return;
   initialRouteApplied = true;
   const params = new URLSearchParams(location.search);
-  if ([...params.keys()].length) applyRoute({ restore: false });
+  if (rutaAdelantada) currentRouteKey = null; // se vuelve a pintar, ahora completa
+  if ([...params.keys()].length) applyRoute({ restore: rutaAdelantada });
+  quitarRutaCargando();
+}
+
+/* Quien abre un link (una búsqueda, Stock, una marca, la dirección americana)
+   veía primero la portada y tenía que esperar a que bajara todo el catálogo.
+   Lo que no depende del catálogo se abre de una vez; lo demás enseña "Buscando
+   …" en lugar de la portada. */
+const RUTAS_SIN_CATALOGO = new Set(["direccion-americana", "shopwithmae", "compras-en-vivo", "personalshopperenusa", "personal-shopper-en-usa", "personal-shopper", "cotizador", "como-comprar", "como-comprar-stock", "mis-pedidos", "stock"]);
+function adelantarRuta() {
+  const params = new URLSearchParams(location.search);
+  const ver = params.get("ver");
+  if (!params.get("q") && RUTAS_SIN_CATALOGO.has(ver) && !params.get("p")) { applyInitialRoute(); return; }
+  const que = params.get("q") ? `Buscando “${params.get("q")}”…`
+    : params.get("marca") ? `Abriendo ${params.get("marca")}…`
+    : params.get("categoria") ? `Abriendo ${params.get("categoria")}…`
+    : params.get("pais") || params.get("preocupacion") || ["catalogo", "kits", "preventa", "favoritos"].includes(ver) ? "Abriendo…" : "";
+  if (!que) return;
+  document.getElementById("ruta-cargando-titulo").textContent = que;
+  document.getElementById("ruta-cargando").classList.remove("hidden");
+  document.getElementById("homepage-sections").classList.add("hidden");
+}
+function quitarRutaCargando() {
+  const el = document.getElementById("ruta-cargando");
+  if (el.classList.contains("hidden")) return;
+  el.classList.add("hidden");
+  if (currentHomeView === "home") document.getElementById("homepage-sections").classList.remove("hidden");
+}
+// Una búsqueda por link enseña de una vez lo que ya está en México.
+function adelantarBusqueda() {
+  if (initialRouteApplied || catalogLoaded) return;
+  const q = new URLSearchParams(location.search).get("q");
+  if (!q || !searchMatches(normalizeForSearch(q).trim()).length) return;
+  rutaAdelantada = true;
+  routeRestoring = true;
+  try { renderSearchResults(q); } finally { routeRestoring = false; }
+  document.getElementById("search-input").value = q;
+  document.getElementById("search-faltan").classList.remove("hidden");
 }
 
 /* Links internos tipo "?marca=ANUA" (banners, entradas de la portada):
@@ -5142,6 +5307,9 @@ function renderAll() {
   // a crecer al llegar el catálogo (el mayor salto de contenido de la
   // página). Se deja el esqueleto hasta que haya productos.
   if (!catalogLoaded) {
+    // Lo que ya está en México sí se enseña: pesa 20 veces menos que el
+    // catálogo y es lo que más se vende.
+    renderStockRail();
     renderCart();
     return;
   }
@@ -5152,6 +5320,7 @@ function renderAll() {
 
   // El orden importa: renderQuickIcons/renderMobileMenu leen qué secciones
   // quedaron visibles, así que corren después de decidir esa visibilidad.
+  renderStockRail();
   renderTimeDeal();
   renderBestSellers();
   renderConcernTiles();
@@ -5245,7 +5414,9 @@ function updateHeaderCartBadge() {
   const pvB = typeof pvBolsaCarrito === "function" ? pvBolsaCarrito() : { piezas: 0, total: 0 };
   const count = (useAmericano ? americanoCartCount() : cartCount()) + pvB.piezas;
   const totalText = formatPrice((useAmericano ? americanoCartTotal() : cartTotal()) + pvB.total);
-  document.getElementById("cart-count").textContent = count;
+  const globo = document.getElementById("cart-count");
+  globo.textContent = count;
+  globo.classList.toggle("!hidden", !count);
   document.getElementById("cart-total-header").textContent = totalText;
   document.getElementById("cart-toggle").setAttribute(
     "aria-label",
@@ -5617,10 +5788,13 @@ function actualizarReventa() {
     // de Amazon: se avisa en vez de esconderlo.
     const caro = l.amazon && l.ventaPieza > l.amazon;
     const enCaja = l.piezas > 1 ? ` <span class="text-ink/60">(caja de ${l.piezas})</span>` : "";
-    el.innerHTML = `💰 Te sale en <b>${formatPrice(Math.round(l.costoPieza))}</b> por pieza con envío · 💡 Véndela en <b>${formatPrice(l.ventaPieza)}</b> c/u${enCaja}` +
+    // "Con envío" solo cuando de verdad ya se sabe (puso su código postal).
+    const gana = `ganas aprox. <b>${sinCentavos(Math.round(l.ganancia))}</b>`;
+    el.innerHTML = (r.conNacional
+      ? `Con envío te sale en <b>${sinCentavos(Math.round(l.costoPieza))}</b>. Véndela en <b>${sinCentavos(l.ventaPieza)}</b> y ${gana}${enCaja}`
+      : `Véndela en <b>${sinCentavos(l.ventaPieza)}</b> y ${gana}, antes de envío${enCaja}`) +
       (caro ? `<span class="block text-rose-ink">⚠️ En Amazon está en ~${formatPrice(l.amazon)}. Con un pedido más grande el envío por pieza baja.</span>`
-        : l.amazon ? ` <span class="text-ink/60">(Amazon ~${formatPrice(l.amazon)})</span>` : "") +
-      `<span class="block font-semibold">⭐ Ganancia aprox.: ${formatPrice(Math.round(l.ganancia))}</span>`;
+        : l.amazon ? ` <span class="text-ink/60">(Amazon ~${formatPrice(l.amazon)})</span>` : "");
   });
   document.getElementById("cart-reventa-venta").textContent = formatPrice(r.ventaTotal);
   document.getElementById("cart-reventa-ganancia").textContent = formatPrice(r.ventaTotal - r.costoTotal);
@@ -6012,7 +6186,7 @@ function updatePayMethodUI() {
 function renderGrandTotal() {
   const t = cartPayTotals();
   const m = selectedPayMethod();
-  document.getElementById("cart-grand-total-label").textContent = m === "card" ? "Total con tarjeta" : m === "transfer" ? "Total por transferencia" : "Total estimado";
+  document.getElementById("cart-grand-total-label").textContent = m === "card" ? "Total con tarjeta" : m === "transfer" ? "Total por transferencia" : cartReventa().conNacional ? "Total estimado" : "Total, falta tu envío";
   document.getElementById("cart-grand-total").textContent = formatPrice(m === "card" ? t.card : t.transfer);
   renderExtrasUI();
   renderCouponUI();
@@ -6106,7 +6280,7 @@ function renderCart() {
       <div class="flex gap-3 items-center rounded-xl -mx-2 px-2 py-1" data-line="${escapeAttr(id)}">
         <img src="${escapeAttr(img)}" alt="${name}" class="w-16 h-16 rounded-lg object-cover border border-ink/10" />
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-semibold text-ink truncate">${escapeHtml(it.product.nombre)}</p>
+          <p class="text-sm font-semibold text-ink leading-snug line-clamp-2">${escapeHtml(it.product.nombre)}</p>
           ${it.product.presentacion ? `<p class="text-xs text-ink/75">${escapeHtml(it.product.presentacion)}</p>` : ""}
           <p class="text-xs text-ink/75">${formatPrice(it.product.precio)} c/u</p>
           <p class="text-xs text-green-800 leading-snug" data-reventa="${escapeAttr(id)}"></p>
@@ -6241,6 +6415,8 @@ function resumeCheckoutIfPending() {
    Drawer del carrito
    ====================================================================== */
 function openCart() {
+  const aviso = document.getElementById("aviso-carrito");
+  if (aviso) aviso.classList.add("opacity-0", "pointer-events-none"); // ya está viendo su carrito
   updateCartLoginGate();
   prepararCarritoDirecciones();
   document.getElementById("cart-drawer").classList.remove("translate-x-full");
@@ -8434,6 +8610,7 @@ document.addEventListener("DOMContentLoaded", () => {
     saveAmericanoCart();
   }
 
+  adelantarRuta();
   loadProducts();
   loadShippingSettings();
   loadBankDetails();

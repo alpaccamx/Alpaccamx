@@ -28,7 +28,7 @@ exports.handler = async () => {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Cache-Control": "public, max-age=0, must-revalidate",
-        "Netlify-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Netlify-CDN-Cache-Control": "public, durable, s-maxage=60, stale-while-revalidate=1800",
       },
       body,
     };
