@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261226b">
+<link rel="stylesheet" href="./styles.css?v=20261227a">
 <!-- Precargas: el navegador empieza a bajar estos archivos de inmediato,
      sin esperar a que corra app.js (que es quien pinta el banner).
      OJO: si cambias el PRIMER slide de CONFIG.HERO_SLIDES en app.js,
@@ -986,13 +986,18 @@
         <span id="cart-grand-total">$0.00</span>
       </div>
     </div>
-    <div id="cart-reventa" class="hidden rounded-xl border border-green-700/30 bg-green-50 px-3 py-2.5 text-sm text-ink">
-      <p class="font-semibold text-green-900">💡 ¿Lo vas a revender?</p>
-      <p class="mt-1 text-lg font-bold text-green-800">⭐ Tu ganancia total aprox.: <span id="cart-reventa-ganancia" class="tabular-nums">$0.00</span></p>
-      <p class="text-sm">Si vendes todas las piezas al precio sugerido: <b id="cart-reventa-venta" class="tabular-nums">$0.00</b></p>
-      <p class="mt-1 text-xs text-ink/70 leading-snug">El costo por pieza ya incluye el envío repartido por peso. El precio sugerido queda un poco abajo de Amazon México cuando lo tenemos; si no, es tu costo × 1.35. Es una guía: tú decides tu precio.</p>
-      <p id="cart-reventa-nota" class="mt-1 text-xs text-rose-ink">Escribe tu código postal para sumar el envío nacional.</p>
-    </div>
+    <!-- Cerrado: un renglón con la ganancia. Abierto: precio sugerido por producto (actualizarReventa). -->
+    <details id="cart-reventa" class="hidden group rounded-xl bg-green-50 text-sm">
+      <summary class="tap flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <span class="font-medium text-ink">¿Lo revendes?</span>
+        <span class="flex items-center gap-1.5 text-green-800">Ganas aprox. <b id="cart-reventa-ganancia" class="tabular-nums">$0</b>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      </summary>
+      <div class="px-4 pb-3">
+        <ul id="cart-reventa-detalle" class="divide-y divide-green-700/15 border-t border-green-700/15 tabular-nums"></ul>
+        <p id="cart-reventa-nota" class="pt-2 text-xs text-ink/70"></p>
+      </div>
+    </details>
     <div id="cart-coupon-box">
       <div class="flex gap-2">
         <input id="cart-coupon-input" type="text" autocomplete="off" autocapitalize="characters" placeholder="¿Tienes un cupón?" aria-label="Código de cupón"
@@ -1663,7 +1668,7 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261226d"></script>
+<script src="./app.js?v=20261227a"></script>
 <script src="./swm.js?v=20261221a"></script>
 <script src="./preventa.js?v=20261219a"></script>
 <script src="./kits.js"></script>
