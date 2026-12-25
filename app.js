@@ -1945,7 +1945,7 @@ async function loadProducts() {
         applyStockData();
         syncCartWithProducts();
         catalogLoaded = true;
-        document.getElementById("search-faltan").classList.add("hidden");
+        alternarSiExiste("search-faltan", "hidden", true);
         renderAll();
         refreshCurrentView();
         applyInitialRoute();
@@ -1991,7 +1991,7 @@ async function loadProducts() {
   applyStockData();
   syncCartWithProducts();
   catalogLoaded = true;
-  document.getElementById("search-faltan").classList.add("hidden");
+  alternarSiExiste("search-faltan", "hidden", true);
   renderAll();
   refreshCurrentView();
   if (products.length) applyInitialRoute();
@@ -3699,6 +3699,14 @@ document.addEventListener("click", (e) => {
    "Listo para enviar": Stock en México en la portada, con pestañas por
    marca. Sale en cuanto llega la hoja de Stock, sin esperar al catálogo.
    ====================================================================== */
+/* Justo después de publicar, un link puede traer por unos minutos la página
+   anterior (sin estas partes nuevas) con este programa ya actualizado: si no
+   existe el elemento, no se truena la tienda, solo no se usa. */
+function alternarSiExiste(id, clase, poner) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle(clase, poner);
+  return el;
+}
 let stockRailTab = "all";
 let stockRailFirma = "";
 
@@ -4549,7 +4557,7 @@ const DEFAULT_VIEW_ROUTES = {
 
 function showHomeView(view, route) {
   currentHomeView = view;
-  document.getElementById("ruta-cargando").classList.add("hidden");
+  alternarSiExiste("ruta-cargando", "hidden", true);
   const r = route || DEFAULT_VIEW_ROUTES[view];
   if (r) {
     pushRoute(r);
@@ -4604,9 +4612,7 @@ function renderSearchResults(query, { restore = false } = {}) {
   hideSuggestions();
   const count = mountListing("search", matches, { restore, id: q });
   // Sin resultados: que no sea un callejón sin salida.
-  const ayuda = document.getElementById("search-results-ayuda");
-  ayuda.classList.toggle("hidden", count > 0 || !!(enPreventa && enPreventa.length));
-  document.getElementById("search-results-mae").href = whatsappHref(`Hola Mae 💕 busco "${query.trim()}" y no lo encontré en la página. ¿Me ayudas a conseguirlo?`) || "#";
+  if (alternarSiExiste("search-results-ayuda", "hidden", count > 0 || !!(enPreventa && enPreventa.length))) document.getElementById("search-results-mae").href = whatsappHref(`Hola Mae 💕 busco "${query.trim()}" y no lo encontré en la página. ¿Me ayudas a conseguirlo?`) || "#";
   // Si solo hay resultados en la preventa, no se muestran los filtros ni
   // el "no encontramos" del catálogo normal.
   const soloPreventa = !count && !!(enPreventa && enPreventa.length);
@@ -5229,14 +5235,13 @@ function adelantarRuta() {
     : params.get("marca") ? `Abriendo ${params.get("marca")}…`
     : params.get("categoria") ? `Abriendo ${params.get("categoria")}…`
     : params.get("pais") || params.get("preocupacion") || ["catalogo", "kits", "preventa", "favoritos"].includes(ver) ? "Abriendo…" : "";
-  if (!que) return;
+  if (!que || !alternarSiExiste("ruta-cargando", "hidden", false)) return;
   document.getElementById("ruta-cargando-titulo").textContent = que;
-  document.getElementById("ruta-cargando").classList.remove("hidden");
   document.getElementById("homepage-sections").classList.add("hidden");
 }
 function quitarRutaCargando() {
   const el = document.getElementById("ruta-cargando");
-  if (el.classList.contains("hidden")) return;
+  if (!el || el.classList.contains("hidden")) return;
   el.classList.add("hidden");
   if (currentHomeView === "home") document.getElementById("homepage-sections").classList.remove("hidden");
 }
@@ -5249,7 +5254,7 @@ function adelantarBusqueda() {
   routeRestoring = true;
   try { renderSearchResults(q); } finally { routeRestoring = false; }
   document.getElementById("search-input").value = q;
-  document.getElementById("search-faltan").classList.remove("hidden");
+  alternarSiExiste("search-faltan", "hidden", false);
 }
 
 /* Links internos tipo "?marca=ANUA" (banners, entradas de la portada):
