@@ -2995,7 +2995,7 @@ function sheetVariantsHTML(fam, p) {
   const hay = (v) => v.disponible && !(v.enStock && v.stockPiezas <= 0);
   const lista = [...fam.variants].sort((a, b) => Number(hay(b)) - Number(hay(a)));
   return `<div class="min-w-0">
-      <p class="text-xs font-semibold text-ink/75 mb-1.5">Elige tu versión (${lista.length})</p>
+      <p class="text-sm font-semibold text-ink mb-2">Elige tu versión <span class="font-normal text-ink/60">(${lista.length})</span></p>
       <div data-sheet-tonos role="group" aria-label="Versiones" class="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:max-h-64 sm:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${lista.map((v) => {
         const on = v.id === p.id;
         const nombre = tonoLimpio(splitBaseName(v).shade || v.nombre);
@@ -3024,7 +3024,7 @@ function sheetParecidosHTML(p, fam) {
     .slice(0, 8);
   if (lista.length < 3) return "";
   return `<div class="mt-6 border-t border-ink/10 pt-5">
-      <p class="font-display text-lg text-ink mb-3">También te puede gustar</p>
+      <p class="font-logo text-[1.75rem] leading-none text-rose-deep mb-3">También te puede gustar</p>
       <div class="flex gap-3 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${lista.map((x) => `
         <button type="button" data-sheet-goto="${escapeAttr(x.id)}" class="shrink-0 w-32 flex flex-col items-start justify-start text-left">
           <span class="block w-32 h-32 rounded-2xl overflow-hidden bg-pill"><img src="${escapeAttr(x.imagen)}" alt="" loading="lazy" class="w-full h-full object-contain" /></span>
@@ -3054,43 +3054,48 @@ function renderProductSheet(p) {
   const tono = tonoLimpio(fam.shade);
   document.getElementById("product-crumb").textContent = [p.categoria, p.marca].filter(Boolean).join(" · ");
   document.getElementById("product-body").innerHTML = `
-    <div class="grid gap-5 sm:grid-cols-2 sm:gap-8">
+    <div class="grid sm:grid-cols-2 sm:gap-8">
       <div class="min-w-0">
-      <div class="relative aspect-square w-full max-w-[min(100%,34vh)] mx-auto sm:max-w-full rounded-xl overflow-hidden ${isCajaPresentacion(p) ? "bg-lilac/15 border-2 border-lilac/70" : "bg-pill"}">
-        <img data-sheet-main-img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" class="w-full h-full object-contain" />
-        <div class="absolute top-2 left-2">${cardBadgeHTML(p)}</div>
-        ${wishlistButtonHTML(p.id)}
+      <div class="relative -mx-4 -mt-4 h-[42vh] max-h-[26rem] sm:mx-0 sm:mt-0 sm:h-auto sm:max-h-none sm:aspect-square overflow-hidden sm:rounded-3xl ${isCajaPresentacion(p) ? "bg-lilac/15" : "bg-pill"}">
+        <img data-sheet-main-img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" class="w-full h-full object-contain p-2 pb-7 sm:p-4" />
+        <div class="absolute top-3 left-3">${cardBadgeHTML(p)}</div>
+        <div class="absolute bottom-8 sm:bottom-4 right-4 flex items-center gap-2 [&_[data-wishlist]]:!static [&_[data-wishlist]]:!w-11 [&_[data-wishlist]]:!h-11">
+          <button type="button" data-sheet-copy="${escapeAttr(url)}" class="h-11 px-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 text-[13px] font-semibold text-rose-ink shadow backdrop-blur hover:bg-white transition"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Compartir</span></button>
+          ${wishlistButtonHTML(p.id)}
+        </div>
       </div>
       ${sheetThumbsHTML(p, img)}
       </div>
-      <div class="flex flex-col gap-4 min-w-0">
+      <div class="relative -mx-4 -mt-5 rounded-t-3xl bg-white px-4 pt-5 sm:m-0 sm:p-0 flex flex-col gap-5 min-w-0">
         <div>
-          ${p.marca ? `<button type="button" data-sheet-brand="${escapeAttr(p.marca)}" class="text-sm font-bold text-ink hover:underline underline-offset-2">${escapeHtml(p.marca)}</button>` : ""}
-          <h2 id="product-title" class="font-display text-xl sm:text-2xl text-ink leading-snug mt-0.5 [text-wrap:balance]">${escapeHtml(titulo)}${tono ? ` <span class="block text-base font-semibold text-rose-ink">${escapeHtml(tono)}</span>` : ""}</h2>
+          ${p.marca ? `<button type="button" data-sheet-brand="${escapeAttr(p.marca)}" class="text-sm font-semibold text-ink/60 hover:text-ink hover:underline underline-offset-2">${escapeHtml(p.marca)}</button>` : ""}
+          <h2 id="product-title" class="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight mt-0.5 [text-wrap:balance]">${escapeHtml(titulo)}${tono ? ` <span class="block text-lg font-semibold text-rose-ink mt-0.5">${escapeHtml(tono)}</span>` : ""}</h2>
           ${p.capacidad ? `<p class="text-sm text-ink/70 mt-1">${escapeHtml(p.capacidad)}</p>` : ""}
           ${summary && summary.count ? `<button type="button" data-view-reviews="${escapeAttr(sku)}" data-view-reviews-name="${escapeAttr(p.nombre)}" class="mt-1.5 inline-flex items-center gap-1 text-sm text-ink/80 hover:text-ink">${starIconHTML(true, "w-4 h-4")}<b>${summary.avg}</b> · ${summary.count} reseña${summary.count === 1 ? "" : "s"}</button>` : ""}
         </div>
+        <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 tabular-nums leading-tight">
+          <div>
+            <p class="text-[2rem] leading-none font-bold text-ink">${precioConAntesHTML(p, "text-lg")}</p>
+            ${boxUnitPriceHTML(p).replace("text-xs", "text-sm")}
+          </div>
+          <p class="text-sm text-ink/70">Por transferencia${p.precioTarjeta && p.precioTarjeta > p.precio + 0.5 ? `<br>Con tarjeta ${sinCentavos(p.precioTarjeta)}` : ""}</p>
+        </div>
+        <p class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm text-ink/85 ${p.enStock ? "bg-[#eaf6f0]" : "bg-[#f3edfb]"}"><span class="text-2xl leading-none" aria-hidden="true">${p.enStock ? "🇲🇽" : "🇰🇷"}</span><span>${p.enStock
+          ? `<b class="block text-ink">Ya está en México</b>Sin pedido mínimo · ${p.stockPiezas > 0 ? `${p.stockPiezas} ${p.stockPiezas === 1 ? "disponible" : "disponibles"}` : "agotado"}`
+          : `<b class="block text-ink">Se pide a Corea</b>Pedido mínimo de ${sinCentavos(CONFIG.MIN_ORDER_MXN || 0)}`}</span></p>
         ${fam.presentations.length ? `<div>
-          <p class="text-xs font-semibold text-ink/75 mb-1.5">Presentación</p>
+          <p class="text-sm font-semibold text-ink mb-2">Presentación</p>
           <div class="grid grid-cols-2 gap-2">${fam.presentations.map((x, i) => {
             const on = x.id === p.id;
             const unit = /Caja con (\d+)/i.exec(x.presentacion || "");
             return `<button type="button" data-sheet-goto="${escapeAttr(x.id)}" aria-pressed="${on}"
-              class="text-left rounded-xl border-2 px-3 py-2 transition ${on ? "border-rose-deep bg-blush/30" : "border-ink/15 hover:border-ink/40"}">
+              class="text-left rounded-2xl border-2 px-3 py-2.5 transition ${on ? "border-rose-deep bg-blush/30" : "border-ink/15 hover:border-ink/40"}">
               <span class="block text-sm font-semibold text-ink">${escapeHtml(presLabelsList[i])}</span>
               <span class="block text-sm tabular-nums text-ink">${sinCentavos(x.precio)}</span>
               ${unit ? `<span class="block text-xs text-ink/70 tabular-nums">${formatPrice(x.precio / Number(unit[1]))} c/u</span>` : ""}
             </button>`;
           }).join("")}</div></div>` : p.presentacion ? `<div>${presentacionTagHTML(p)}</div>` : ""}
         ${sheetVariantsHTML(fam, p)}
-        <div class="tabular-nums leading-tight">
-          <p class="text-2xl font-bold text-ink">${precioConAntesHTML(p, "text-base")} <span class="text-sm font-medium text-ink/70">por transferencia</span></p>
-          ${p.precioTarjeta && p.precioTarjeta > p.precio + 0.5 ? `<p class="text-sm text-ink/70 mt-1">Con tarjeta: ${sinCentavos(p.precioTarjeta)}</p>` : ""}
-          ${boxUnitPriceHTML(p).replace("text-xs", "text-sm")}
-        </div>
-        <p class="text-sm text-ink/80">${p.enStock
-          ? `✅ <b>Stock en México</b>, sin pedido mínimo. ${stockBadgeHTML(p)}`
-          : `🇰🇷 Se pide a Corea. Pedido mínimo: ${sinCentavos(CONFIG.MIN_ORDER_MXN || 0)}.`}</p>
         ${p.preorden && !p.enStock ? `<p class="rounded-xl bg-[#fff6e5] border border-[#e8c67a] px-3 py-2 text-sm text-[#6b4700]">⏳ <b>${preordenAviso(p).replace(/^Preorden:/, "Preorden:</b>")}</p>` : ""}
         <div data-sheet-actions class="flex flex-col gap-2">
           ${out
@@ -3105,11 +3110,10 @@ function renderProductSheet(p) {
                 <button type="button" data-sheet-add="${escapeAttr(p.id)}" class="h-12 flex-1 min-w-0 rounded-full bg-rose-deep px-3 text-cream font-semibold hover:bg-rose-ink transition">${p.preorden && !p.enStock ? "Preordenar" : "Agregar"}<span data-sheet-total></span></button>
               </div>
               ${cart[p.id] ? `<p class="text-xs font-semibold text-green-700">✓ Ya llevas ${cart[p.id].qty} en tu carrito</p>` : ""}`}
-          <button type="button" data-sheet-copy="${escapeAttr(url)}" class="h-11 inline-flex items-center justify-center gap-2 rounded-full border border-rose/40 text-sm font-semibold text-rose-ink hover:bg-blush/30 transition"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Compartir</span></button>
         </div>
-        <div class="border-t border-ink/10 pt-4 flex flex-col gap-3 text-sm">
+        <div class="border-t border-ink/10 pt-5 flex flex-col gap-3 text-sm">
           ${desc
-            ? `<p class="text-ink/85 leading-relaxed max-w-prose whitespace-pre-line">${escapeHtml(desc)}</p>`
+            ? `<p class="font-semibold text-ink -mb-1">Descripción</p><p class="text-ink/85 leading-relaxed max-w-prose whitespace-pre-line">${escapeHtml(desc)}</p>`
             : info === undefined || info === null
               ? `<p class="text-ink/60">Cargando descripción…</p>`
               : ""}
@@ -6400,7 +6404,7 @@ function updateNacionalShippingUI() {
     label.textContent = "📦 Va junto con lo que ya tienes pendiente";
     amount.textContent = "Sin costo";
   } else if (shipping && shipping.hasNacional) {
-    label.textContent = cartJuarez() ? `🚚 Envío nacional a CP ${cp} (¿eres de Juárez? elige "Entrega personal" arriba y no pagas envío)` : `🚚 Envío nacional (estimado) a CP ${cp}`;
+    label.textContent = cartJuarez() ? `🚚 Envío nacional a CP ${cp} (¿eres de Juárez? elige "Entrega personal" arriba y no pagas envío)` : `🚚 Envío estimado a CP ${cp}`;
     amount.textContent = formatPrice(shipping.nacionalMXN);
   } else {
     label.textContent = "🚚 Envío nacional";
@@ -6744,7 +6748,7 @@ function renderCart() {
       const atStockLimit = it.product.enStock && it.qty >= it.product.stockPiezas;
       return `
       <div class="flex gap-3 items-center rounded-xl -mx-2 px-2 py-1" data-line="${escapeAttr(id)}">
-        <img src="${escapeAttr(img)}" alt="${name}" class="w-16 h-16 rounded-lg object-cover border border-ink/10" />
+        <img src="${escapeAttr(img)}" alt="${name}" class="w-[4.5rem] h-[4.5rem] shrink-0 rounded-2xl object-contain bg-pill" />
         <div class="flex-1 min-w-0">
           <p class="text-sm font-semibold text-ink leading-snug line-clamp-2">${escapeHtml(nombreSinMarca(splitBaseName(it.product).base, it.product.marca))}</p>
           ${splitBaseName(it.product).shade ? `<p class="text-xs font-semibold text-rose-ink">${escapeHtml(tonoLimpio(splitBaseName(it.product).shade))}</p>` : ""}
