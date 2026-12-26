@@ -94,6 +94,21 @@ const CONFIG = {
       ctaHref: "https://chat.whatsapp.com/Jx4rYqxZvES93A4y4zvfXu",
     },
     {
+      imageCard: "assets/hero/hero-stock-mexico-card.webp",
+      imageAlt: "Stock en México, sin mínimo de compra. Ver productos.",
+      ctaHref: "?ver=stock",
+    },
+    {
+      imageCard: "assets/hero/hero-direccion-americana-card.webp",
+      imageAlt: "Dirección americana: compra en EE.UU. y te lo traemos.",
+      ctaHref: "?ver=direccion-americana",
+    },
+    {
+      imageCard: "assets/hero/hero-personal-shopper-card.webp",
+      imageAlt: "Personal shopper: yo compro por ti en EE.UU.",
+      ctaHref: "?ver=personal-shopper",
+    },
+    {
       imageCard: "assets/hero/hero-kit-emprende-card.webp",
       imageAlt: "Kit Emprende: arma tu negocio de belleza -- skincare y maquillaje coreano para surtir tu negocio, 3 presupuestos desde $6,000.",
       ctaHref: "?ver=kits",
@@ -103,62 +118,8 @@ const CONFIG = {
       imageAlt: "Anua 100+ PDRN: el sérum No.1 de Corea -- rutina con sérum, crema y discos iluminadores para una piel más firme e hidratada.",
       ctaHref: "?q=anua+pdrn",
     },
-    {
-      imageCard: "assets/hero/hero-medicube-card.webp",
-      imageAlt: "Medicube -- Trata. Cuida. Transforma. Limpiador en gel PDRN, sérum TXA Niacinamide 15 y sérum Deep Vita C.",
-      ctaHref: "?marca=Medicube",
-    },
-    {
-      imageCard: "assets/hero/hero-anua-txa-card.webp",
-      imageAlt: "Anua TXA: kit para una piel más luminosa y radiante -- mascarilla, sérum, tónico y almohadillas.",
-      ctaHref: "?q=anua+txa",
-    },
-    {
-      imageCard: "assets/hero/hero-nida-skincare-card.webp",
-      imageAlt: "El mejor skincare coreano: cremas, sérums y contorno de ojos NIDA.",
-      ctaHref: "?marca=NIDA",
-    },
-    {
-      imageCard: "assets/hero/hero-cuida-tu-piel-card.webp",
-      imageAlt: "Cuida tu piel en cualquier momento y lugar: base Clio, sérum y crema solar Goodal, labial Ink Velvet.",
-      ctaHref: "?marca=CLIO",
-    },
-    {
-      imageCard: "assets/hero/hero-girl-dinner-card.webp",
-      imageAlt: "Girl Dinner: contorno de ojos Dr.Melaxin, sérum Medicube EGF Peptide y bruma Anua servidos en un plato de corazón.",
-      ctaHref: "?marca=Dr.Melaxin",
-    },
-    {
-      imageCard: "assets/hero/hero-regalo-labios-card.webp",
-      imageAlt: "Un regalo para ti, para consentirte: tinta Rom&nd Glasting Color, esencia de labios Torriden Solid In y tinta Amuse.",
-      ctaHref: "?marca=rom%26nd",
-    },
-    {
-      imageCard: "assets/hero/hero-medicube-toner-card.webp",
-      imageAlt: "Elige tu tónico Medicube: luminosidad, calma o ilumina. ¿Cuál es para ti?",
-      ctaHref: "?q=medicube+toner",
-    },
-    {
-      imageCard: "assets/hero/hero-anua-oferta-30-card.webp",
-      imageAlt: "Oferta: hasta 30% de descuento en tus productos Anua favoritos -- ampolla 80+, sérum 10+, tónico 77+ y crema 100+.",
-      ctaHref: "?marca=ANUA",
-    },
-    {
-      imageCard: "assets/hero/hero-pdrn-card.webp",
-      imageAlt: "PDRN: estimula la regeneración celular, repara la piel y mejora la elasticidad -- crema, sérum, mascarilla y esencia.",
-      ctaHref: "?q=pdrn",
-    },
-    {
-      imageCard: "assets/hero/hero-numbuzin-70-card.webp",
-      imageAlt: "Grandes ahorros para una piel más sana: hasta 70% de descuento en numbuzin.",
-      ctaHref: "?marca=numbuzin",
-    },
-    {
-      imageCard: "assets/hero/hero-torriden-cellmazing-card.webp",
-      imageAlt: "Torriden Cellmazing: rutina reafirmante con crema, contorno de ojos, ampolleta y mascarilla de gel.",
-      ctaHref: "?q=torriden+cellmazing",
-    },
   ],
+
 
   // Emojis para las etiquetas de la columna opcional "TipoPiel" del Sheet.
   // Si una etiqueta no aparece aquí, se usa el emoji por defecto.
@@ -461,12 +422,14 @@ let displayCurrency =
 
 function formatPrice(n) {
   const mxn = n || 0;
+  // "$155" en vez de "$155.00": los centavos salen solo si los hay.
+  const sinCeros = (t) => t.replace(/\.00$/, "");
   if (displayCurrency === "USD" && shippingSettings.exchangeRate > 0) {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
+    return sinCeros(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
       mxn / shippingSettings.exchangeRate
-    );
+    ));
   }
-  return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(mxn);
+  return sinCeros(new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(mxn));
 }
 
 /* Muestra/oculta el botón MXN↔USD (solo tiene sentido una vez que se
@@ -1814,8 +1777,7 @@ function applyStockData() {
 
 /* Precio para mostrar: si el producto trae "precio antes" mayor (rebaja
    de stock), el nuevo va en rojo y el de antes tachado al lado. */
-// "$155" en vez de "$155.00" (con centavos solo si los tiene).
-const sinCentavos = (n) => formatPrice(n).replace(/\.00(?=\D|$)/, "");
+const sinCentavos = (n) => formatPrice(n); // formatPrice ya no pone ".00"
 function precioConAntesHTML(p, antesCls = "text-xs") {
   const antes = Number(p && p.precioAntes) || 0;
   if (!(antes > (Number(p.precio) || 0))) return escapeHtml(sinCentavos(p.precio));
@@ -2573,7 +2535,7 @@ function productCardHTML(p, { rank } = {}) {
           ${productReviewSummaryHTML(p)}
           <div class="flex flex-wrap gap-1 mt-1.5 empty:hidden">
             <span data-card-stock-badge class="empty:hidden">${hasVariants ? "" : stockBadgeHTML(p)}</span>
-            ${(presClusters.get(p.presKey) || []).length > 1 ? "" : presentacionTagHTML(p)}
+            ${(presClusters.get(p.presKey) || []).length > 1 || /^pieza individual$/i.test(p.presentacion || "") ? "" : presentacionTagHTML(p)}
           </div>
           ${
             outOfStock
@@ -3296,9 +3258,9 @@ let suggestActive = -1;
    y de la más larga a la más corta dentro de cada grupo no importa: se
    buscan primero las frases más largas de todas. */
 const SEARCH_SYNONYMS = [
-  [["protector solar", "bloqueador solar", "bloqueador", "filtro solar", "solar", "sol"], ["sun", "spf", "uv", "protector solar"]],
+  [["protector solar", "bloqueador solar", "bloqueador", "filtro solar", "solar", "sol"], ["sun", "sunscreen", "sunblock", "suncream", "suncare", "sunstick", "spf", "uv", "protector solar"]],
   [["crema para ojos", "crema de ojos", "contorno de ojos", "contorno ojos", "ojeras"], ["eye cream", "eye serum", "eye patch", "eye essence", "eye gel", "eye balm", "eye stick", "eye mask", "eye care", "contorno de ojos"]],
-  [["mascara de pestanas", "rimel", "pestanas"], ["mascara", "colorcara", "lash"]],
+  [["mascara de pestanas", "rimel", "pestanas"], ["mascara", "colorcara", "lash", "eyelash"]],
   [["mascarilla facial", "mascarillas", "mascarilla", "mascaras faciales", "mascara facial"], ["mask", "pack", "mascarilla"]],
   [["manchas", "mancha", "hiperpigmentacion", "melasma", "aclarante", "aclarar", "despigmentante", "luminosidad", "iluminar la piel", "tono disparejo"],
     ["spot", "bright", "whiten", "tone up", "tone-up", "niacinamide", "glutathione", "tranexamic", "vita c", "vitamin c", "melano", "pigment"]],
@@ -3360,7 +3322,7 @@ const SEARCH_SYNONYMS = [
 ];
 // Palabras que no ayudan a encontrar ("crema PARA ojos").
 const SEARCH_STOPWORDS = new Set(["para", "de", "del", "la", "el", "los", "las", "con", "y", "en", "un", "una", "mi", "piel"]);
-const SEARCH_PHRASES = SEARCH_SYNONYMS.flatMap(([keys, alts]) => keys.map((k) => ({ k, alts: [...alts, k] }))).sort((a, b) => b.k.length - a.k.length);
+const SEARCH_PHRASES = SEARCH_SYNONYMS.flatMap(([keys, alts]) => { const g = Object.assign([...new Set([...alts, ...keys.slice(0, 1)])], { dic: true }); return keys.map((k) => ({ k, alts: g.includes(k) ? g : Object.assign([...g, k], { dic: true }) })); }).sort((a, b) => b.k.length - a.k.length);
 
 /* Texto donde se busca: marca, nombre, categoría, tipo de producto (en
    español, ver productType) y tipo de piel. Se guarda en el producto. */
@@ -3421,13 +3383,30 @@ function isSheetQuery(q) {
   return SHEET_QUERY.test(normalizeForSearch(q).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim());
 }
 
+/* Las equivalencias cortas del diccionario se buscan como palabra y no como
+   pedazo: "uv" no es "mauve", "nail" no es "snail". Lo que escribió la
+   clienta sí se busca en cualquier parte. */
+const ALT_RE = new Map();
+function altEnTexto(hay, alt, dic) {
+  const a = alt.trim();
+  if (!dic || a.length > 4) return hay.includes(alt);
+  let re = ALT_RE.get(a);
+  if (!re) {
+    const lit = a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    re = new RegExp(`(^|[^a-z0-9])${lit}${a.length <= 3 ? "s?(?![a-z])" : ""}`);
+    ALT_RE.set(a, re);
+  }
+  return re.test(hay);
+}
+const conceptoEnTexto = (hay, alts) => alts.some((a) => altEnTexto(hay, a, alts.dic));
+
 function searchMatches(q) {
   if (isSheetQuery(q)) return products.filter((p) => sheetMaskLevel(p) > 0);
   const concepts = searchConcepts(q);
   if (!concepts.length) return [];
   return products.filter((p) => {
     const hay = searchHaystack(p);
-    return concepts.every((alts) => alts.some((a) => hay.includes(a)));
+    return concepts.every((alts) => conceptoEnTexto(hay, alts));
   });
 }
 
@@ -4690,6 +4669,8 @@ function showHomeView(view, route) {
   document.getElementById("ps-section").classList.toggle("hidden", view !== "ps");
   document.getElementById("kits-section").classList.toggle("hidden", view !== "kits");
   plegarQuiz();
+  // En celular tapaba los campos de estas páginas, que ya traen su botón de WhatsApp.
+  alternarSiExiste("whatsapp-float", "max-sm:hidden", view === "ps" || view === "swm");
 }
 
 function renderSearchResults(query, { restore = false } = {}) {
@@ -4812,7 +4793,7 @@ const LISTING_PAGE = 24;
 const LISTINGS = {
   search: { grid: "search-results-grid", empty: "search-results-empty", filters: ["categoria", "tipo", "marca", "pres", "precio", "disp"] },
   catalog: { grid: "catalog-grid", empty: "catalog-empty", filters: ["categoria", "tipo", "marca", "pres", "precio", "disp"] },
-  stock: { grid: "stock-grid", empty: "stock-empty", filters: ["categoria", "tipo", "marca", "precio"], defaultSort: "marca" },
+  stock: { grid: "stock-grid", empty: "stock-empty", filters: ["categoria", "tipo", "marca", "precio"], defaultSort: "marca", marcasArriba: true },
   brands: { grid: "brand-products-grid", empty: "brand-products-empty", filters: ["categoria", "tipo", "pres", "precio", "disp"] },
   categories: { grid: "category-products-grid", empty: "category-products-empty", filters: ["tipo", "marca", "pres", "precio", "disp"] },
   country: { grid: "country-products-grid", empty: "country-products-empty", filters: ["categoria", "tipo", "marca", "pres", "precio", "disp"] },
@@ -4948,10 +4929,10 @@ function listingItems(key, { ignoreFilters = false, keepFiltersExceptDisp = fals
    lo que escribió (nombre igual, luego que empieza igual, luego que lo
    contiene, luego que trae todas las palabras), y a igual parecido el
    nombre más corto ("Reedle Shot 100" antes que "Black Truffle Reedle
-   Shot 100"). Lo de Stock en México gana los empates. */
+   Shot 100"). Lo de Stock en México sube un poco. */
 const SEARCH_ACCESSORY_RE = /\b(pad|pads|puff|puffs|case|refill|muestra|sample|mini|brush|pouch|bag|spatula|holder)\b/;
-function searchRelevance(p, nq, words) {
-  const name = normalizeForSearch(splitBaseName(p).base).replace(/[^a-z0-9&+.-]+/g, " ").trim();
+function searchRelevance(p, nq, words, concepts = []) {
+  const name = normalizeForSearch(nombreSinMarca(splitBaseName(p).base, p.marca)).replace(/[^a-z0-9&+.-]+/g, " ").trim();
   const marca = normalizeForSearch(p.marca || "").replace(/[^a-z0-9&+.-]+/g, " ").trim();
   // Buscó solo la marca ("tirtir"): se respeta el orden normal de la tienda.
   if (marca && nq === marca) return 50;
@@ -4967,6 +4948,16 @@ function searchRelevance(p, nq, words) {
     score = 45;
     if (words.some((w) => name.endsWith(" " + w) || name === w)) score += 5; // "... Toner" es un tónico
   } else if (words.every((w) => full.includes(w))) score = 35;
+  // Búsqueda en español ("protector solar"): el equivalente está en el
+  // nombre o es ese tipo de producto, y no nada más en el tono o la categoría.
+  if (!score && concepts.length) {
+    const sinTono = `${marca} ${normalizeForSearch(splitBaseName(p).base)}`;
+    const porTipo = concepts.every((alts) => conceptoEnTexto(normalizeForSearch(productType(p)), alts));
+    const porNombre = concepts.every((alts) => conceptoEnTexto(sinTono, alts));
+    if (porTipo && porNombre) score = p.enStock ? 40 : 35; // seguro es eso: lo de México primero
+    else if (porNombre) score = 30;
+    else if (porTipo) score = 28;
+  }
   // La palabra solo sale en la opción entre paréntesis ("AGE-R (1 Set
   // (English Version))"): no es lo que busca, va después.
   const core = `${marca} ${normalizeForSearch(splitBaseName(p).base).replace(/\(.*$/, "").replace(/[^a-z0-9&+.-]+/g, " ")}`.trim();
@@ -4974,28 +4965,32 @@ function searchRelevance(p, nq, words) {
   // Accesorios y muestras al final, salvo que eso sea lo que busca.
   const acc = name.match(SEARCH_ACCESSORY_RE);
   if (acc && !pad(nq).includes(pad(acc[1]))) score -= 8;
+  // Lo que ya está en México va antes que lo de Corea si de verdad trae lo
+  // que escribió; un nombre idéntico de Corea (100) sigue primero.
+  if (p.enStock && score >= 60 && score < 100) score = Math.min(score + 12, 99);
   return score - Math.min(name.length, 120) / 200;
 }
 
 function rankByRelevance(items, query) {
   const nq = normalizeForSearch(query).replace(/[^a-z0-9&+.-]+/g, " ").trim();
   const words = nq.split(" ").filter((w) => w && !SEARCH_STOPWORDS.has(w));
+  const concepts = searchConcepts(query);
   if (isSheetQuery(query)) {
     // Las que se llaman "sheet mask" primero, luego las demás de hoja.
     return items
-      .map((it, i) => ({ it, i, s: sheetMaskLevel(it) * 1000 + searchRelevance(it, nq, words) + (it.enStock ? 0.001 : 0) }))
+      .map((it, i) => ({ it, i, s: sheetMaskLevel(it) * 1000 + searchRelevance(it, nq, words, concepts) + (it.enStock ? 0.001 : 0) }))
       .sort((a, b) => b.s - a.s || a.i - b.i)
       .map((x) => x.it);
   }
   return items
-    .map((it, i) => ({ it, i, s: searchRelevance(it, nq, words) + (it.enStock ? 0.001 : 0) }))
+    .map((it, i) => ({ it, i, s: searchRelevance(it, nq, words, concepts) + (it.enStock ? 0.001 : 0) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.it);
 }
 
-function listingSelectHTML(name, label, options, value) {
+function listingSelectHTML(name, label, options, value, cls = "w-full sm:w-auto sm:max-w-[11rem]") {
   return `<select data-lf="${name}" aria-label="${escapeHtml(label)}"
-      class="h-9 max-w-[11rem] truncate rounded-full !text-[13px] border ${value ? "border-ink bg-ink text-cream" : "border-ink/15 bg-white text-ink"} pl-3 pr-7 text-[13px] focus:outline-none focus:ring-2 focus:ring-rose/30">
+      class="h-10 sm:h-9 ${cls} truncate rounded-full !text-[13px] border ${value ? "border-ink bg-ink text-cream" : "border-ink/15 bg-white text-ink"} pl-3 pr-7 text-[13px] focus:outline-none focus:ring-2 focus:ring-rose/30">
       ${options.map((o) => `<option value="${escapeHtml(o.value)}"${o.value === value ? " selected" : ""}>${escapeHtml(o.label)}</option>`).join("")}
     </select>`;
 }
@@ -5026,17 +5021,32 @@ function listingControlsHTML(key, total) {
   if (cfg.filters.includes("precio")) {
     parts.push(listingSelectHTML("precio", "Precio", [{ value: "", label: "Precio" }, ...PRICE_RANGES.map((r) => ({ value: r.key, label: r.label }))], f.precio));
   }
-  parts.push(listingSelectHTML("sort", "Ordenar por", SORTS.map((o) => ({ value: o.key, label: o.key ? o.label : "Ordenar: recomendados" })), st.sort));
+  const orden = listingSelectHTML("sort", "Ordenar por", SORTS.map((o) => ({ value: o.key, label: o.key ? o.label : "Ordenar: recomendados" })), st.sort, "flex-1 min-w-0 sm:flex-none sm:max-w-[13rem] sm:order-1")
+    // En negro solo cuando la clienta cambió el orden.
+    .replace(st.sort === (cfg.defaultSort || "") ? "border-ink bg-ink text-cream" : "\u0000", "border-ink/15 bg-white text-ink");
   if (cfg.filters.includes("disp")) {
-    parts.push(`<label class="tap inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-ink/15 bg-white text-[13px] text-ink cursor-pointer">
+    parts.push(`<label class="tap inline-flex items-center gap-1.5 h-10 sm:h-9 px-3 rounded-full border border-ink/15 bg-white text-[13px] text-ink cursor-pointer">
       <input type="checkbox" data-lf="disp" class="accent-rose-deep w-4 h-4"${f.disp ? " checked" : ""} /> Solo disponibles</label>`);
   }
   const active = f.categoria || f.tipo || f.marca || f.pres || f.precio || f.disp !== defaultListingFilters(key).disp;
-  // En celular, una sola fila que se desliza de lado (como las pestañas
-  // de Best Seller) en vez de 4 renglones de filtros.
-  return `<div class="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">${parts.join("")}
-      ${active ? `<button type="button" data-lf-clear class="tap h-9 px-3 text-[13px] text-ink/75 underline">Quitar filtros</button>` : ""}
-      <button type="button" data-lf-download class="tap h-9 px-3 rounded-full border border-ink/15 bg-white text-[13px] text-ink hover:bg-ink/5" title="Descarga esta lista (con los filtros que elegiste) para abrirla en Excel">⬇️ Lista de precios</button>
+  const puestos = [f.categoria, f.tipo, f.marca, f.pres, f.precio].filter(Boolean).length;
+  // Marcas a un toque (en Stock), con las que tienen más productos.
+  let marcasHTML = "";
+  if (cfg.marcasArriba) {
+    const cuenta = new Map();
+    st.raw.forEach((p) => { if (p.marca) cuenta.set(p.marca, (cuenta.get(p.marca) || 0) + 1); });
+    const top = [...cuenta].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([m]) => m);
+    if (top.length > 1) marcasHTML = `<div data-lf-marcas class="flex gap-2 overflow-x-auto mb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${tabPillsHTML([{ key: "", label: "Todo" }, ...top.map((m) => ({ key: m, label: m }))], f.marca, "data-lf-marca")}</div>`;
+  }
+  // En celular los filtros se abren con un botón, en dos columnas; en
+  // computadora van todos en una fila.
+  return `${marcasHTML}<div class="flex flex-wrap items-center gap-2">
+      <button type="button" data-lf-abrir aria-expanded="${Boolean(st.abiertos)}" class="tap sm:hidden h-10 px-4 inline-flex items-center gap-1.5 rounded-full border text-[13px] font-semibold ${puestos ? "border-ink bg-ink text-cream" : "border-ink/15 bg-white text-ink"}"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filtrar${puestos ? ` (${puestos})` : ""}</button>
+      ${orden}
+      <div data-lf-panel class="${st.abiertos ? "grid" : "hidden"} w-full grid-cols-2 gap-2 sm:contents">${parts.join("")}
+      ${active ? `<button type="button" data-lf-clear class="tap h-10 sm:h-9 px-3 text-[13px] text-ink/75 underline">Quitar filtros</button>` : ""}
+      <button type="button" data-lf-download class="tap sm:order-2 h-10 sm:h-9 px-3 rounded-full border border-ink/15 bg-white text-[13px] text-ink hover:bg-ink/5" title="Descarga esta lista (con los filtros que elegiste) para abrirla en Excel">⬇️ Lista de precios</button>
+      </div>
     </div>
     <p class="mt-2 text-[13px] text-ink/70 tabular-nums" data-lcount>${total.toLocaleString("es-MX")} ${total === 1 ? "producto" : "productos"} · Precios por transferencia</p>`;
 }
@@ -5064,6 +5074,25 @@ function listingContainers(key) {
     controls.addEventListener("click", (e) => {
       if (e.target.closest("[data-lf-download]")) {
         downloadPriceList(key);
+        return;
+      }
+      const st = listingState[key];
+      if (e.target.closest("[data-lf-abrir]")) {
+        st.abiertos = !st.abiertos;
+        const panel = controls.querySelector("[data-lf-panel]");
+        panel.classList.toggle("hidden", !st.abiertos);
+        panel.classList.toggle("grid", st.abiertos);
+        e.target.closest("[data-lf-abrir]").setAttribute("aria-expanded", String(st.abiertos));
+        return;
+      }
+      const marca = e.target.closest("[data-lf-marca]");
+      if (marca) {
+        const x = marca.parentElement.scrollLeft;
+        st.filters.marca = marca.dataset.lfMarca;
+        st.shown = LISTING_PAGE;
+        renderListing(key);
+        const fila = controls.querySelector("[data-lf-marcas]");
+        if (fila) fila.scrollLeft = x;
         return;
       }
       if (!e.target.closest("[data-lf-clear]")) return;
@@ -6410,7 +6439,8 @@ function renderCart() {
       <div class="flex gap-3 items-center rounded-xl -mx-2 px-2 py-1" data-line="${escapeAttr(id)}">
         <img src="${escapeAttr(img)}" alt="${name}" class="w-16 h-16 rounded-lg object-cover border border-ink/10" />
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-semibold text-ink leading-snug line-clamp-2">${escapeHtml(it.product.nombre)}</p>
+          <p class="text-sm font-semibold text-ink leading-snug line-clamp-2">${escapeHtml(nombreSinMarca(splitBaseName(it.product).base, it.product.marca))}</p>
+          ${splitBaseName(it.product).shade ? `<p class="text-xs font-semibold text-rose-ink">${escapeHtml(tonoLimpio(splitBaseName(it.product).shade))}</p>` : ""}
           ${it.product.presentacion ? `<p class="text-xs text-ink/75">${escapeHtml(it.product.presentacion)}</p>` : ""}
           <p class="text-xs text-ink/75">${formatPrice(it.product.precio)} c/u</p>
           ${cartLineAgotada(it) ? `<p class="text-xs font-semibold text-red-700">❌ ${!it.product.disponible || !it.product.stockPiezas ? "Se agotó: quítalo de tu carrito" : `Solo queda${it.product.stockPiezas === 1 ? "" : "n"} ${it.product.stockPiezas}: baja la cantidad`}</p>` : ""}
