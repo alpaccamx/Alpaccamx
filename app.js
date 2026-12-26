@@ -2983,6 +2983,25 @@ function productShareUrl(p) {
   return `https://alpacca.mx/?p=${encodeURIComponent(p.stockSku || p.id)}`;
 }
 
+// Piezas elegidas en la ficha; regresa a 1 al cambiar de producto.
+let sheetQty = 1;
+function pintarTotalFicha() {
+  const p = products.find((x) => x.id === sheetProductId);
+  const el = document.querySelector("#product-body [data-sheet-total]");
+  if (p && el) el.textContent = sheetQty > 1 ? ` · ${formatPrice(p.precio * sheetQty)}` : "";
+}
+function cambiarPiezasFicha(n) {
+  const p = products.find((x) => x.id === sheetProductId);
+  if (!p) return;
+  const tope = p.enStock ? Math.max(1, p.stockPiezas) : 9999;
+  const pedidas = Math.max(1, Math.floor(Number(n) || 1));
+  sheetQty = Math.min(tope, pedidas);
+  if (pedidas > tope) avisoLimite(p);
+  const input = document.querySelector("#product-body [data-sheet-qty]");
+  if (input) input.value = sheetQty;
+  pintarTotalFicha();
+}
+
 /* Los tonos se eligen por su foto. Los agotados también se pueden abrir: ahí
    sale "Avísame cuando vuelva". */
 function sheetVariantsHTML(fam, p) {
@@ -3092,7 +3111,15 @@ function renderProductSheet(p) {
           ${out
             ? `<button type="button" data-restock="${escapeAttr(p.id)}" data-restock-name="${escapeAttr((p.marca ? p.marca + " -- " : "") + p.nombre)}" data-restock-sku="${escapeAttr(p.sku || p.id)}" data-restock-marca="${escapeAttr(p.marca || "")}"
                 class="h-12 rounded-full border border-rose/60 text-rose-ink font-semibold hover:bg-rose/10 transition">🔔 Avísame cuando vuelva</button>`
-            : `<button type="button" data-sheet-add="${escapeAttr(p.id)}" class="h-12 rounded-full bg-rose-deep text-cream font-semibold hover:bg-rose-ink transition">${p.preorden && !p.enStock ? "Preordenar" : "Agregar al carrito"}</button>`}
+            : `<div class="flex gap-2">
+                <div role="group" aria-label="Cuántas piezas" class="h-12 shrink-0 flex items-center rounded-full border border-ink/20 bg-white text-ink">
+                  <button type="button" data-sheet-n="-1" aria-label="Una menos" class="w-11 h-full text-xl leading-none">−</button>
+                  <input data-sheet-qty type="number" inputmode="numeric" min="1" ${p.enStock ? `max="${p.stockPiezas}"` : ""} value="${sheetQty}" aria-label="Piezas" class="w-10 bg-transparent text-center text-base font-bold tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+                  <button type="button" data-sheet-n="1" aria-label="Una más" class="w-11 h-full text-xl leading-none">+</button>
+                </div>
+                <button type="button" data-sheet-add="${escapeAttr(p.id)}" class="h-12 flex-1 min-w-0 rounded-full bg-rose-deep px-3 text-cream font-semibold hover:bg-rose-ink transition">${p.preorden && !p.enStock ? "Preordenar" : "Agregar"}<span data-sheet-total></span></button>
+              </div>
+              ${cart[p.id] ? `<p class="text-xs font-semibold text-green-700">✓ Ya llevas ${cart[p.id].qty} en tu carrito</p>` : ""}`}
           <div class="flex gap-2">
             <a href="https://wa.me/?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener"
               class="flex-1 h-11 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#dcf8e8] text-[#11632d] text-sm font-semibold hover:brightness-95">Compartir por WhatsApp</a>
@@ -3127,6 +3154,7 @@ function renderProductSheet(p) {
   const elegido = fila && fila.querySelector('[aria-pressed="true"]');
   if (elegido) fila.scrollTop = elegido.offsetTop - fila.offsetTop - 60;
   if (elegido) fila.scrollLeft = elegido.offsetLeft - fila.offsetLeft - fila.clientWidth / 2 + elegido.clientWidth / 2;
+  pintarTotalFicha();
   watchSheetStickyBar();
   loadProductInfo(p);
 }
@@ -3156,6 +3184,7 @@ function openProductSheet(id, { fromRoute = false } = {}) {
   const p = products.find((x) => x.id === id) || products.find((x) => x.stockSku === id && x.enStock) || products.find((x) => x.id === `${id}${STOCK_CLONE_ID_SUFFIX}`);
   if (!p) return false;
   const wasOpen = sheetProductId != null;
+  if (sheetProductId !== p.id) sheetQty = 1;
   sheetProductId = p.id;
   renderProductSheet(p);
   document.getElementById("product-body").parentElement.scrollTop = 0;
@@ -3239,10 +3268,13 @@ function initProductSheet() {
     const add = e.target.closest("[data-sheet-add]");
     if (add) {
       const id = add.dataset.sheetAdd;
+      const n = sheetQty;
       closeProductSheet();
-      addToCart(id);
+      addToCart(id, n);
       return;
     }
+    const mas = e.target.closest("[data-sheet-n]");
+    if (mas) { cambiarPiezasFicha(sheetQty + Number(mas.dataset.sheetN)); return; }
     const brand = e.target.closest("[data-sheet-brand]");
     if (brand) {
       const marca = brand.dataset.sheetBrand;
@@ -3258,6 +3290,16 @@ function initProductSheet() {
       } else if (navigator.clipboard) {
         navigator.clipboard.writeText(copy.dataset.sheetCopy).then(done).catch(() => {});
       }
+    }
+  });
+  overlay.addEventListener("change", (e) => {
+    if (e.target.matches("[data-sheet-qty]")) cambiarPiezasFicha(e.target.value);
+  });
+  overlay.addEventListener("input", (e) => {
+    if (e.target.matches("[data-sheet-qty]") && Number(e.target.value) >= 1) {
+      const p = products.find((x) => x.id === sheetProductId);
+      sheetQty = Math.min(p && p.enStock ? p.stockPiezas : 9999, Math.floor(Number(e.target.value)));
+      pintarTotalFicha();
     }
   });
 }
@@ -3486,6 +3528,7 @@ function renderSuggestions() {
   const input = document.getElementById("search-input");
   const box = document.getElementById("search-suggest");
   const q = input.value.trim();
+  if (!q && document.activeElement === input) { renderIdeasBusqueda(); return; }
   if (q.length < 2 || !products.length) { hideSuggestions(); return; }
   const nq = normalizeForSearch(q);
   let matches = searchMatches(q);
@@ -3525,6 +3568,36 @@ function renderSuggestions() {
   input.setAttribute("aria-expanded", "true");
 }
 
+/* Con el buscador vacío: lo último que buscó (solo en su celular) e ideas. */
+const BUSQUEDAS_KEY = "alpacca_busquedas";
+const IDEAS_BUSQUEDA = ["Body mist", "Velas", "Labiales", "Protector solar", "Medicube", "Anua", "Mascarillas", "Set de regalo"];
+function busquedasRecientes() {
+  try {
+    const l = JSON.parse(localStorage.getItem(BUSQUEDAS_KEY) || "[]");
+    return Array.isArray(l) ? l.filter((x) => typeof x === "string").slice(0, 5) : [];
+  } catch (err) { return []; }
+}
+function guardarBusqueda(q) {
+  const t = q.trim().slice(0, 40);
+  if (t.length < 3) return;
+  try {
+    const l = busquedasRecientes().filter((x) => normalizeForSearch(x) !== normalizeForSearch(t));
+    localStorage.setItem(BUSQUEDAS_KEY, JSON.stringify([t, ...l].slice(0, 5)));
+  } catch (err) { /* sin localStorage */ }
+}
+function renderIdeasBusqueda() {
+  const box = document.getElementById("search-suggest");
+  const chip = (t) => `<button type="button" data-idea="${escapeAttr(t)}" class="tap h-9 px-4 rounded-full border border-rose/25 bg-white text-[13px] font-medium text-ink/85 hover:border-rose-deep">${escapeHtml(t)}</button>`;
+  const rec = busquedasRecientes();
+  box.innerHTML = `<div class="px-4 py-3 space-y-3">
+      ${rec.length ? `<div><p class="mb-2 flex items-center justify-between text-xs font-semibold text-ink/60">Lo último que buscaste <button type="button" data-idea-borrar class="tap font-medium underline">Borrar</button></p><div class="flex flex-wrap gap-2">${rec.map(chip).join("")}</div></div>` : ""}
+      <div><p class="mb-2 text-xs font-semibold text-ink/60">Ideas para buscar</p><div class="flex flex-wrap gap-2">${IDEAS_BUSQUEDA.map(chip).join("")}</div></div>
+    </div>`;
+  suggestActive = -1;
+  box.classList.remove("hidden");
+  document.getElementById("search-input").setAttribute("aria-expanded", "true");
+}
+
 function hideSuggestions() {
   const box = document.getElementById("search-suggest");
   box.classList.add("hidden");
@@ -3557,7 +3630,7 @@ function initSearchSuggest() {
     clearTimeout(suggestTimer);
     suggestTimer = setTimeout(renderSuggestions, 120);
   });
-  input.addEventListener("focus", () => { if (input.value.trim().length >= 2) renderSuggestions(); });
+  input.addEventListener("focus", () => { if (input.value.trim().length !== 1) renderSuggestions(); });
   input.addEventListener("keydown", (e) => {
     const opts = [...box.querySelectorAll("[data-sg]")];
     if (box.classList.contains("hidden") || !opts.length) return;
@@ -3577,6 +3650,20 @@ function initSearchSuggest() {
   // mousedown para que el clic gane antes de que el input pierda el foco.
   box.addEventListener("mousedown", (e) => e.preventDefault());
   box.addEventListener("click", (e) => {
+    const idea = e.target.closest("[data-idea]");
+    if (idea) {
+      input.value = idea.dataset.idea;
+      hideSuggestions();
+      input.blur();
+      renderSearchResults(input.value);
+      window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
+    if (e.target.closest("[data-idea-borrar]")) {
+      try { localStorage.removeItem(BUSQUEDAS_KEY); } catch (err) { /* sin localStorage */ }
+      renderIdeasBusqueda();
+      return;
+    }
     const btn = e.target.closest("[data-sg]");
     if (btn) chooseSuggestion(btn);
   });
@@ -4780,6 +4867,7 @@ function renderSearchResults(query, { restore = false } = {}) {
     : `Resultados para "${query.trim()}"`;
   hideSuggestions();
   const count = mountListing("search", matches, { restore, id: q });
+  if (count && !restore && !fuzzy) guardarBusqueda(query);
   // Sin resultados: que no sea un callejón sin salida.
   if (alternarSiExiste("search-results-ayuda", "hidden", count > 0 || stockLoadState === "loading" || !!(enPreventa && enPreventa.length))) document.getElementById("search-results-mae").href = whatsappHref(`Hola Mae 💕 busco "${query.trim()}" y no lo encontré en la página. ¿Me ayudas a conseguirlo?`) || "#";
   // Si solo hay resultados en la preventa, no se muestran los filtros ni
@@ -4873,7 +4961,7 @@ const LISTING_PAGE = 24;
 const LISTINGS = {
   search: { grid: "search-results-grid", empty: "search-results-empty", filters: ["categoria", "tipo", "marca", "pres", "precio", "disp"] },
   catalog: { grid: "catalog-grid", empty: "catalog-empty", filters: ["categoria", "tipo", "marca", "pres", "precio", "disp"] },
-  stock: { grid: "stock-grid", empty: "stock-empty", filters: ["categoria", "tipo", "marca", "precio"], defaultSort: "marca", marcasArriba: true },
+  stock: { grid: "stock-grid", empty: "stock-empty", filters: ["categoria", "tipo", "marca", "precio"], defaultSort: "marca", marcasArriba: true, tiposArriba: true },
   brands: { grid: "brand-products-grid", empty: "brand-products-empty", filters: ["categoria", "tipo", "pres", "precio", "disp"] },
   categories: { grid: "category-products-grid", empty: "category-products-empty", filters: ["tipo", "marca", "pres", "precio", "disp"] },
   country: { grid: "country-products-grid", empty: "country-products-empty", filters: ["categoria", "tipo", "marca", "pres", "precio", "disp"] },
@@ -5082,6 +5170,12 @@ function listingSelectHTML(name, label, options, value, cls = "w-full sm:w-auto 
     </select>`;
 }
 
+const NOMBRE_TIPO_CORTO = {
+  "Body mist": "Body mist", "Velas": "Velas", "Crema y loción corporal": "Cremas", "Kits y sets": "Sets",
+  "Bálsamo y cuidado de labios": "Labios", "Bolsas": "Bolsas", "Ropa y pijamas": "Ropa", "Geles antibacteriales": "Geles",
+  "Labiales y tintas": "Labiales",
+};
+
 function listingControlsHTML(key, total) {
   const st = listingState[key];
   const cfg = LISTINGS[key];
@@ -5127,7 +5221,27 @@ function listingControlsHTML(key, total) {
   }
   // En celular los filtros se abren con un botón, en dos columnas; en
   // computadora van todos en una fila.
-  return `${marcasHTML}<div class="flex flex-wrap items-center gap-2">
+  // Tipos de producto con foto (en Stock): un toque filtra, otro lo quita.
+  let tiposHTML = "";
+  if (cfg.tiposArriba) {
+    const porTipo = new Map();
+    st.raw.forEach((p) => {
+      if (!p.disponible || p.stockPiezas <= 0) return;
+      const t = productType(p);
+      const cur = porTipo.get(t) || { n: 0, foto: "", piezas: 0 };
+      cur.n++;
+      if (p.imagen && p.stockPiezas > cur.piezas) { cur.foto = p.imagen; cur.piezas = p.stockPiezas; }
+      porTipo.set(t, cur);
+    });
+    const top = [...porTipo].filter(([t, x]) => x.n >= 4 && x.foto && NOMBRE_TIPO_CORTO[t]).sort((a, b) => b[1].n - a[1].n);
+    if (top.length > 2) tiposHTML = `<div data-lf-tipos class="flex gap-3 overflow-x-auto mb-4 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${top.map(([t, x]) => {
+      const on = f.tipo === t;
+      return `<button type="button" data-lf-tipo="${escapeAttr(t)}" aria-pressed="${on}" class="shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center justify-start text-center">
+        <span class="block w-[4.25rem] h-[4.25rem] sm:w-20 sm:h-20 rounded-full overflow-hidden bg-pill border-2 transition ${on ? "border-rose-deep" : "border-transparent"}"><img src="${escapeAttr(x.foto)}" alt="" loading="lazy" class="w-full h-full object-cover" /></span>
+        <span class="mt-1.5 block text-xs leading-tight ${on ? "font-bold text-rose-ink" : "font-medium text-ink/80"}">${escapeHtml(NOMBRE_TIPO_CORTO[t])}</span></button>`;
+    }).join("")}</div>`;
+  }
+  return `${tiposHTML}${marcasHTML}<div class="flex flex-wrap items-center gap-2">
       <button type="button" data-lf-abrir aria-expanded="${Boolean(st.abiertos)}" class="tap sm:hidden h-10 px-4 inline-flex items-center gap-1.5 rounded-full border text-[13px] font-semibold ${puestos ? "border-rose-deep bg-rose-deep text-cream" : "border-ink/15 bg-white text-ink"}"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filtrar${puestos ? ` (${puestos})` : ""}</button>
       ${orden}
       <div data-lf-panel class="${st.abiertos ? "grid" : "hidden"} w-full grid-cols-2 gap-2 sm:contents">${parts.join("")}
@@ -5173,13 +5287,17 @@ function listingContainers(key) {
         return;
       }
       const marca = e.target.closest("[data-lf-marca]");
-      if (marca) {
-        const x = marca.parentElement.scrollLeft;
-        st.filters.marca = marca.dataset.lfMarca;
+      const tipo = e.target.closest("[data-lf-tipo]");
+      if (marca || tipo) {
+        const filas = ["[data-lf-marcas]", "[data-lf-tipos]"];
+        const antes = filas.map((q) => (controls.querySelector(q) || {}).scrollLeft || 0);
+        if (marca) st.filters.marca = marca.dataset.lfMarca;
+        else st.filters.tipo = st.filters.tipo === tipo.dataset.lfTipo ? "" : tipo.dataset.lfTipo;
+        // Si esa marca no tiene de ese tipo, manda lo que acaba de tocar.
+        if (!listingItems(key).length) st.filters[marca ? "tipo" : "marca"] = "";
         st.shown = LISTING_PAGE;
         renderListing(key);
-        const fila = controls.querySelector("[data-lf-marcas]");
-        if (fila) fila.scrollLeft = x;
+        filas.forEach((q, i) => { const el = controls.querySelector(q); if (el) el.scrollLeft = antes[i]; });
         return;
       }
       if (!e.target.closest("[data-lf-clear]")) return;
@@ -5807,7 +5925,7 @@ function sendAmericanoQuote(e) {
 /* Aviso de "agregado" (el carrito ya no se abre solo). Si se vació otro
    carrito, el aviso lo dice; "Ver carrito" abre el que corresponde. */
 let avisoCarritoTimer = null;
-function avisoAgregado(texto, { americano = false, producto = null, noticeId = americano ? "americano-cart-switch-notice" : "cart-switch-notice" } = {}) {
+function avisoAgregado(texto, { americano = false, producto = null, signo = "✓ ", noticeId = americano ? "americano-cart-switch-notice" : "cart-switch-notice" } = {}) {
   let el = document.getElementById("aviso-carrito");
   if (!el) {
     el = document.createElement("div");
@@ -5826,19 +5944,76 @@ function avisoAgregado(texto, { americano = false, producto = null, noticeId = a
   const extra = notice && !notice.classList.contains("hidden") ? notice.textContent : "";
   const nombre = producto ? [nombreSinMarca(splitBaseName(producto).base, producto.marca), tonoLimpio(splitBaseName(producto).shade)].filter(Boolean).join(" · ") : "";
   el.innerHTML = `${producto && producto.imagen ? `<span class="shrink-0 w-12 h-12 rounded-2xl overflow-hidden bg-pill"><img src="${escapeAttr(producto.imagen)}" alt="" class="w-full h-full object-contain" /></span>` : ""}
-    <span class="flex-1 min-w-0"><b class="block text-rose-ink">✓ ${escapeHtml(texto)}</b>${nombre ? `<span class="block text-xs text-ink/70 mt-0.5 truncate">${escapeHtml(nombre)}</span>` : ""}${extra ? `<span class="block text-xs text-ink/70 mt-0.5">${escapeHtml(extra)}</span>` : ""}</span>
+    <span class="flex-1 min-w-0"><b class="block text-rose-ink">${signo}${escapeHtml(texto)}</b>${nombre ? `<span class="block text-xs text-ink/70 mt-0.5 truncate">${escapeHtml(nombre)}</span>` : ""}${extra ? `<span class="block text-xs text-ink/70 mt-0.5">${escapeHtml(extra)}</span>` : ""}</span>
     <button type="button" data-aviso-ver="${americano ? "americano" : "normal"}" class="shrink-0 rounded-full bg-rose-deep text-cream px-4 py-2 text-xs font-bold">Ver carrito</button>`;
   el.classList.remove("opacity-0", "pointer-events-none");
   clearTimeout(avisoCarritoTimer);
   avisoCarritoTimer = setTimeout(() => el.classList.add("opacity-0", "pointer-events-none"), extra ? 6000 : 3500);
 }
 
-function addToCart(id) {
+/* Ya no hay más piezas: antes solo lo decía el lector de pantalla y parecía
+   que el botón no servía. */
+function avisoLimite(product) {
+  announce(stockLimitMessage(product));
+  const n = product.stockPiezas;
+  const llevas = cart[product.id] ? cart[product.id].qty : 0;
+  avisoAgregado(llevas >= n ? (n === 1 ? "Ya llevas la única pieza" : `Ya llevas las ${n} piezas que hay`) : `Solo hay ${n} ${n === 1 ? "pieza" : "piezas"}`, { producto: product, signo: "" });
+}
+
+/* En las tarjetas, lo que ya está en el carrito cambia "Agregar" por − 2 +. */
+function pintarEnCarrito() {
+  document.querySelectorAll("#main [data-add]").forEach((btn) => {
+    const id = btn.dataset.add;
+    const qty = id && cart[id] ? cart[id].qty : 0;
+    let paso = btn.nextElementSibling;
+    if (paso && !paso.matches("[data-paso]")) paso = null;
+    if (!qty) {
+      if (paso) { paso.remove(); btn.style.display = ""; }
+      return;
+    }
+    if (!paso) {
+      paso = document.createElement("div");
+      paso.className = "mt-2.5 h-10 w-full flex items-center justify-between rounded-full border-2 border-rose-deep bg-white text-rose-ink";
+      paso.setAttribute("role", "group");
+      paso.innerHTML = `<button type="button" data-paso-n="-1" aria-label="Quitar una pieza" class="tap h-full w-11 text-xl font-semibold leading-none">−</button>
+        <span class="text-sm font-bold tabular-nums"></span>
+        <button type="button" data-paso-n="1" aria-label="Agregar otra pieza" class="tap h-full w-11 text-xl font-semibold leading-none">+</button>`;
+      btn.after(paso);
+      btn.style.display = "none";
+    }
+    if (paso.dataset.paso === id && paso.dataset.qty === String(qty)) return;
+    paso.dataset.paso = id;
+    paso.dataset.qty = String(qty);
+    paso.setAttribute("aria-label", `En tu carrito: ${qty}`);
+    paso.querySelector("span").textContent = qty;
+  });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-paso-n]");
+  if (!b) return;
+  changeQty(b.closest("[data-paso]").dataset.paso, Number(b.dataset.pasoN));
+});
+document.addEventListener("change", (e) => { if (e.target.matches && e.target.matches("[data-variant-select]")) pintarEnCarrito(); });
+// Las tarjetas se pintan en muchos lugares (filas, listados, búsqueda, "ver
+// más"): se revisan solas cuando aparecen.
+function vigilarTarjetas() {
+  const main = document.getElementById("main");
+  if (!main || !("MutationObserver" in window)) return;
+  let pendiente = false;
+  new MutationObserver(() => {
+    if (pendiente || !Object.keys(cart).length) return;
+    pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; pintarEnCarrito(); });
+  }).observe(main, { childList: true, subtree: true });
+}
+
+function addToCart(id, piezas = 1) {
   const product = products.find((p) => p.id === id);
   if (!product || !product.disponible) return;
+  const n = Math.max(1, Math.floor(Number(piezas) || 1));
   const currentQty = cart[id] ? cart[id].qty : 0;
-  if (product.enStock && currentQty + 1 > product.stockPiezas) {
-    announce(stockLimitMessage(product));
+  if (product.enStock && currentQty + n > product.stockPiezas) {
+    avisoLimite(product);
     return;
   }
 
@@ -5853,12 +6028,12 @@ function addToCart(id) {
     switchNotice.classList.add("hidden");
   }
 
-  if (cart[id]) cart[id].qty += 1;
-  else cart[id] = { product, qty: 1 };
+  if (cart[id]) cart[id].qty += n;
+  else cart[id] = { product, qty: n };
   saveCart();
   renderCart();
   acknowledgeCartChange("cart-items", id);
-  avisoAgregado("Agregado a tu carrito", { producto: product });
+  avisoAgregado(n > 1 ? `${n} piezas agregadas` : "Agregado a tu carrito", { producto: product });
   const switched = switchNotice.classList.contains("hidden") ? "" : `${switchNotice.textContent} `;
   announce(`${switched}Agregaste ${product.nombre} a tu carrito. Llevas ${cart[id].qty} ${cart[id].qty === 1 ? "pieza" : "piezas"}.`);
 }
@@ -5868,7 +6043,7 @@ function changeQty(id, delta) {
   const product = cart[id].product;
   const nextQty = cart[id].qty + delta;
   if (product.enStock && delta > 0 && nextQty > product.stockPiezas) {
-    announce(stockLimitMessage(product));
+    avisoLimite(product);
     return;
   }
   cart[id].qty = nextQty;
@@ -6479,6 +6654,7 @@ function cartLineAgotada(it) {
 }
 
 function renderCart() {
+  pintarEnCarrito();
   cargarPendientesEnvio();
   clearCartError("cart-error");
   const wrap = document.getElementById("cart-items");
@@ -8906,6 +9082,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderBenefits();
   initWhatsAppFloat();
   initBarraAbajo();
+  vigilarTarjetas();
   initAccountPanel();
   initPhoneMasks();
   initCartSteps();
