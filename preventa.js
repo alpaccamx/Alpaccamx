@@ -216,7 +216,7 @@ function renderPreventaBanner() {
   el.classList.toggle("hidden", !visible);
   if (!visible) { el.innerHTML = ""; return; }
   const c = pv.config || {};
-  el.innerHTML = `<button type="button" data-pv-abrir class="w-full flex items-center gap-4 rounded-3xl bg-gradient-to-br from-blush/70 via-[#fff4f8] to-white p-4 sm:p-5 text-left hover:shadow-md transition">
+  el.innerHTML = `<button type="button" data-pv-abrir class="w-full flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[#f8f5f7] to-[#efebf6] p-4 sm:p-5 text-left hover:shadow-md transition">
     <span class="shrink-0 w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-3xl" aria-hidden="true">🛍️</span>
     <span class="min-w-0 flex-1"><b class="block font-display text-lg sm:text-xl text-ink">${escapeHtml(c.titulo || "Preventa")}</b>
       <span class="block text-sm text-ink/75">${pv.abierta ? `Aparta con el ${c.anticipoPct || 50}%${pv.total ? ` · ${pv.total} productos` : ""}${c.cierre ? ` · ${escapeHtml(pvCierreTexto(c.cierre))}` : ""}` : "Ver mis apartados"}</span></span>
@@ -276,7 +276,7 @@ function renderSearchPreventa(lista, query) {
   box.dataset.q = query;
   const pct = (pv.config && pv.config.anticipoPct) || 50;
   const vis = lista.slice(0, 10);
-  box.innerHTML = `<div class="rounded-3xl bg-gradient-to-br from-blush/50 via-[#fff4f8] to-white p-4 sm:p-6">
+  box.innerHTML = `<div class="rounded-3xl bg-gradient-to-br from-[#f8f5f7] to-[#efebf6] p-4 sm:p-6">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h3 class="font-display text-lg sm:text-xl text-ink">🛍️ En Sephora Sale (${lista.length})</h3>
       <span class="text-xs font-semibold text-rose-ink">Aparta con el ${pct}%</span>
@@ -307,7 +307,7 @@ function renderPreventa() {
     ["3", "Pagas el resto", "Más el envío, y te lo mando (o te lo entrego en Juárez)."],
   ].map(([n, t, d]) => `<li class="flex gap-3 rounded-2xl bg-white/70 p-3"><span class="shrink-0 w-7 h-7 rounded-full bg-rose-deep text-cream text-sm font-bold flex items-center justify-center">${n}</span><span><b class="block text-sm">${t}</b><span class="block text-xs text-ink/75">${d}</span></span></li>`).join("");
   box.innerHTML = `
-    <div class="rounded-3xl bg-gradient-to-br from-blush/60 via-[#fff4f8] to-white p-5 sm:p-7">
+    <div class="rounded-3xl bg-gradient-to-br from-[#f8f5f7] to-[#efebf6] p-5 sm:p-7">
       <p class="text-xs font-bold uppercase tracking-wide text-rose-ink">${pv.abierta ? "¡Ya empezó la venta!" : "Esta venta ya terminó"}</p>
       <h2 id="preventa-title" class="font-display text-2xl sm:text-3xl text-ink mt-1">🛍️ ${escapeHtml(c.titulo || "Sephora Sale")}</h2>
       ${c.descripcion && pv.abierta ? `<p class="text-sm text-ink/80 mt-2 max-w-2xl">${escapeHtml(c.descripcion)}</p>` : ""}

@@ -105,9 +105,9 @@ function kitCardHTML(kit) {
     })
     .join("");
   return `
-  <article class="rounded-3xl bg-gradient-to-b from-[#fde8f0] to-white border border-rose/20 p-5 sm:p-7 shadow-sm" aria-labelledby="kit-${kit.id}">
+  <article class="rounded-3xl bg-gradient-to-b from-pill to-white border border-ink/10 p-5 sm:p-7 shadow-sm" aria-labelledby="kit-${kit.id}">
     <p class="text-xs font-bold uppercase tracking-[0.3em] text-rose-deep/80">${tipoTxt}</p>
-    <h3 id="kit-${kit.id}" class="font-logo text-4xl sm:text-5xl text-rose-deep leading-none mt-1">${kit.emoji} Kit Emprende ${escapeHtml(kit.nombre)}</h3>
+    <h3 id="kit-${kit.id}" class="font-logo text-4xl sm:text-5xl text-ink leading-none mt-1">${kit.emoji} Kit Emprende ${escapeHtml(kit.nombre)}</h3>
     <p class="mt-2 text-sm font-semibold text-ink/75">${t.lines.length} productos · ${t.piezas} piezas</p>
     <div class="mt-4 rounded-2xl bg-white border border-ink/10 p-4 space-y-1.5 text-sm tabular-nums">
       <div class="flex justify-between"><span>Productos</span><span>${formatPrice(t.productos)}</span></div>

@@ -9,9 +9,9 @@ module.exports = {
         // y texto sobre botones rosas).
         cream: "#ffffff",
         ink: "#111111",
-        // Rosa muy claro para pastillas de navegación/filtros y fondo de
-        // las fotos de producto.
-        pill: "#fbf1f5",
+        // Gris casi blanco para fondos de fotos, cajitas y franjas. El rosa se
+        // guarda para el logo y lo que se toca (con rosa en todo, cansaba).
+        pill: "#f7f6f7",
         // Rojo para descuentos (como el "40%" de StyleKorean).
         sale: "#fc123e",
         // Rosa de dos tonos: el rosa brillante (DEFAULT) es solo para
