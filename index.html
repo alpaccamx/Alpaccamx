@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261228a">
+<link rel="stylesheet" href="./styles.css?v=20261228b">
 <!-- Precargas: el navegador empieza a bajar estos archivos de inmediato,
      sin esperar a que corra app.js (que es quien pinta el banner).
      OJO: si cambias el PRIMER slide de CONFIG.HERO_SLIDES en app.js,
@@ -97,7 +97,7 @@
       <button id="cart-toggle" type="button" aria-label="Abrir carrito"
         class="relative inline-flex items-center gap-1.5 h-11 min-w-[44px] justify-center rounded-full px-2.5 text-ink hover:bg-ink/5 transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.8 1.8 0 0 0 1.8 1.4h8.4a1.8 1.8 0 0 0 1.8-1.4L21 7H6"/></svg>
-        <span class="hidden lg:inline text-sm font-semibold tabular-nums" id="cart-total-header">$0.00</span>
+        <span class="hidden lg:inline text-sm font-semibold tabular-nums" id="cart-total-header">$0</span>
         <span id="cart-count" class="!hidden absolute top-0 left-[22px] bg-sale text-white text-[11px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">0</span>
       </button>
     </div>
@@ -152,11 +152,10 @@
   <!-- Aviso de la preventa (ej. Sephora Sale): lo pinta preventa.js cuando hay una abierta -->
   <div id="preventa-banner" class="hidden mb-8"></div>
   <div class="flex items-center justify-between mb-4">
-    <h2 class="font-display text-xl sm:text-2xl text-ink">✅ Stock en México 🇲🇽</h2>
+    <h2 class="font-display text-xl sm:text-2xl text-ink">Stock en México 🇲🇽</h2>
     <button id="stock-clear" type="button" aria-label="Cerrar en stock" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
-  <p class="text-xs text-ink/75 -mt-2 mb-4">Estos productos ya están en México, listos para enviarse — no pagan envío desde Corea.</p>
-  <button type="button" data-howto-video="stock" class="mb-5 inline-flex items-center gap-2 rounded-full bg-[#fdecf2] px-4 py-2.5 text-sm font-semibold text-rose-ink hover:bg-blush/40 transition">▶️ Mira cómo pedir lo que ya está en México (1 min)</button>
+  <p class="text-sm text-ink/75 -mt-2 mb-4">Sin pedido mínimo y sin envío desde Corea. <button type="button" data-howto-video="stock" class="tap font-semibold text-rose-ink underline underline-offset-2 whitespace-nowrap">▶️ Cómo pedir</button></p>
   <div id="stock-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
   <p id="stock-empty" class="hidden text-center text-ink/75 py-6">Por el momento no hay productos en stock para entrega inmediata.</p>
 </section>
@@ -420,9 +419,9 @@
   </div>
   <div class="rounded-3xl bg-gradient-to-br from-[#fde8f0] via-blush/40 to-white px-5 py-7 sm:px-10 sm:py-9 text-center">
     <p class="text-xs font-bold uppercase tracking-[0.3em] text-rose-deep/80">Listos para surtir tu negocio</p>
-    <h2 id="kits-title" class="font-display text-5xl sm:text-7xl font-extrabold text-rose-deep leading-none mt-2">KIT EMPRENDE</h2>
+    <h2 id="kits-title" class="font-display text-4xl sm:text-7xl font-extrabold text-rose-deep leading-none mt-2">KIT EMPRENDE</h2>
     <p class="mt-2 text-sm tracking-[0.4em] font-semibold text-rose-deep">— A L P A C C A —</p>
-    <p class="mt-4 text-base sm:text-lg text-ink/85 max-w-xl mx-auto">Kits armados con lo más vendido de Corea y México, listos para surtir tu negocio. Ve cuánto te sale cada pieza con envío y en cuánto venderla.</p>
+    <p class="mt-4 text-base sm:text-lg text-ink/85 max-w-xl mx-auto">Kits armados con lo más vendido. Ve cuánto te sale cada pieza y en cuánto venderla.</p>
   </div>
   <div class="mt-5 grid grid-cols-2 gap-2 rounded-full bg-white border border-ink/10 p-1" role="tablist" aria-label="Tipo de kit">
     <button type="button" role="tab" data-kits-tab="skincare" aria-selected="true" class="tap rounded-full py-2.5 font-semibold transition">🧴 Skincare</button>
@@ -916,23 +915,23 @@
     <div class="space-y-1.5 tabular-nums">
       <div id="cart-total-row" class="flex items-center justify-between font-semibold text-ink">
         <span id="cart-total-label">Total productos</span>
-        <span id="cart-total">$0.00</span>
+        <span id="cart-total">$0</span>
       </div>
       <div id="cart-shipping-korea-row" class="hidden flex items-center justify-between gap-x-2 flex-wrap font-semibold text-ink">
         <span id="cart-shipping-korea-label">✈️ Envío Corea→México</span>
-        <span id="cart-shipping-korea" class="text-right">$0.00</span>
+        <span id="cart-shipping-korea" class="text-right">$0</span>
       </div>
       <div id="cart-shipping-nacional-row" class="hidden flex items-center justify-between gap-x-2 flex-wrap font-semibold text-ink">
         <span id="cart-shipping-nacional-label">🚚 Envío nacional (estimado)</span>
-        <span id="cart-shipping-nacional" class="text-right">$0.00</span>
+        <span id="cart-shipping-nacional" class="text-right">$0</span>
       </div>
       <div id="cart-extra-embalaje-row" class="hidden flex items-center justify-between gap-x-2 flex-wrap font-semibold text-ink">
         <span>📦 Embalaje extra</span>
-        <span id="cart-extra-embalaje" class="text-right">$0.00</span>
+        <span id="cart-extra-embalaje" class="text-right">$0</span>
       </div>
       <div id="cart-extra-seguro-row" class="hidden flex items-center justify-between gap-x-2 flex-wrap font-semibold text-ink">
         <span>🛡️ Seguro adicional del envío</span>
-        <span id="cart-extra-seguro" class="text-right">$0.00</span>
+        <span id="cart-extra-seguro" class="text-right">$0</span>
       </div>
       <div id="cart-coupon-row" class="hidden flex items-center justify-between font-semibold text-rose-ink">
         <span id="cart-coupon-label">🎟️ Cupón</span>
@@ -940,7 +939,7 @@
       </div>
       <div class="flex items-center justify-between font-semibold text-ink pt-1.5 border-t border-ink/10">
         <span id="cart-grand-total-label">Total estimado</span>
-        <span id="cart-grand-total">$0.00</span>
+        <span id="cart-grand-total">$0</span>
       </div>
     </div>
     <!-- Cerrado: un renglón con la ganancia. Abierto: precio sugerido por producto (actualizarReventa). -->
@@ -1078,11 +1077,12 @@
         <input id="customer-referencias" type="text" placeholder="Entre calles, color de fachada, portón..."
           class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
       </div>
-      <div>
-        <label for="customer-notes" class="block text-xs font-semibold text-ink/75 mb-1">Notas (opcional)</label>
+      <details>
+        <summary class="tap cursor-pointer list-none text-xs font-semibold text-rose-ink underline underline-offset-2 [&::-webkit-details-marker]:hidden">+ Agregar una nota</summary>
+        <label for="customer-notes" class="sr-only">Notas (opcional)</label>
         <textarea id="customer-notes" rows="2" placeholder="Color, talla, comentarios..."
-          class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac"></textarea>
-      </div>
+          class="mt-2 w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac"></textarea>
+      </details>
       <fieldset class="pt-3 space-y-2" aria-label="Extras opcionales para tu envío">
         <legend class="text-xs font-semibold text-ink/75 mb-1">Extras para tu envío (opcional)</legend>
         <div class="flex items-start gap-2">
@@ -1474,7 +1474,7 @@
     <div class="space-y-1.5">
       <div class="flex items-center justify-between font-semibold text-ink">
         <span id="americano-cart-total-label">Total productos</span>
-        <span id="americano-cart-total">$0.00</span>
+        <span id="americano-cart-total">$0</span>
       </div>
     </div>
     <p id="americano-cart-min-order" class="hidden text-xs text-rose-ink text-center"></p>
@@ -1621,9 +1621,9 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261228a"></script>
-<script src="./swm.js?v=20261228a"></script>
-<script src="./preventa.js?v=20261228a"></script>
+<script src="./app.js?v=20261228b"></script>
+<script src="./swm.js?v=20261228b"></script>
+<script src="./preventa.js?v=20261228b"></script>
 <script src="./kits.js"></script>
 </body>
 </html>

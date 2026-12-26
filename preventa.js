@@ -609,7 +609,7 @@ function pvPagoHTML(a) {
   if (!etapa) return "";
   const p = a[etapa];
   const total = p.monto;
-  const fmt = (n) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n || 0);
+  const fmt = (n) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n || 0).replace(/\.00$/, "");
   const titulo = a.adelantado && etapa === "resto" ? `Liquida tu pedido: ${fmt(total)}${a.entrega === "envio" ? " (el envío lo pagas cuando lleguen tus productos)" : ""}` : etapa === "anticipo" ? `${a.pagoCompleto ? "Paga tu pedido" : "Paga tu anticipo"}: ${fmt(total)}` : a.pagoCompleto ? `Paga el envío: ${fmt(total)}` : `Paga el resto: ${fmt(total)}${a.envio ? ` (incluye envío ${fmt(a.envio)})` : ""}`;
   if (p.status === "revision") {
     return `<div class="mt-3 rounded-xl bg-[#fff6e5] p-3 text-sm"><b>🔎 Estamos revisando tu comprobante</b><p class="text-xs mt-1">Te avisamos por correo en cuanto se confirme.</p></div>`;
@@ -645,7 +645,7 @@ function pvPagoHTML(a) {
 function pvApartadoHTML(a) {
   const fecha = new Date(a.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
   const restoBase = Math.round((a.total - a.anticipo.monto) * 100) / 100;
-  const fmt = (n) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n || 0);
+  const fmt = (n) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n || 0).replace(/\.00$/, "");
   const filas = [
     ["Total de productos", fmt(a.total)],
     [a.pagoCompleto ? "Pago completo" : `Anticipo (${a.anticipoPct}%)`, `${fmt(a.anticipo.monto)} ${a.anticipo.status === "pagado" ? "✅" : ""}`],
@@ -959,7 +959,7 @@ async function renderPreventaAvisoCuenta() {
   if (!el || !getCustomerToken()) return;
   let apartados = [];
   try { apartados = (await pvGet("?resumen=1")).apartados || []; } catch (err) { /* sin preventa: nada que avisar */ }
-  const fmt = (n) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n || 0);
+  const fmt = (n) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n || 0).replace(/\.00$/, "");
   const tarjetas = apartados.map((a) => {
     const etapa = pvEtapa(a);
     if (etapa) {
