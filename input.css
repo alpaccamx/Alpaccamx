@@ -205,7 +205,7 @@ html {
 .hero-card.is-center {
   transform: translateY(1.25rem) scale(1);
   opacity: 1;
-  box-shadow: 0 22px 45px -18px rgb(17 17 17 / 0.45);
+  box-shadow: 0 18px 34px -18px rgb(30 70 100 / 0.5);
 }
 
 /* Desplegables (marcas, categorías, país): aparecen desde su botón con un
