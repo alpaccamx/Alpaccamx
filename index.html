@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261228c">
+<link rel="stylesheet" href="./styles.css?v=20261228d">
 <!-- Precargas: el navegador empieza a bajar estos archivos de inmediato,
      sin esperar a que corra app.js (que es quien pinta el banner).
      OJO: si cambias el PRIMER slide de CONFIG.HERO_SLIDES en app.js,
@@ -38,7 +38,7 @@
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-cream focus:text-ink focus:px-3 focus:py-2 focus:rounded-lg">Saltar al contenido</a>
 
 <!-- Top bar -->
-<div class="bg-pill text-ink/80 text-xs">
+<div class="bg-blush/50 text-rose-ink text-xs">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4 overflow-hidden">
     <div id="social-links" class="hidden sm:flex items-center gap-3">
       <!-- social icons injected by JS -->
@@ -125,7 +125,7 @@
 <!-- Catálogo completo -->
 <section id="catalog-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4 gap-2 flex-wrap">
-    <h2 class="font-display text-xl sm:text-2xl text-ink">Catálogo completo</h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Catálogo completo</h2>
     <div class="flex items-center gap-3">
       <button id="shipping-times-open" type="button" class="tap inline-flex items-center gap-1.5 rounded-full border border-lilac/50 bg-lilac/10 text-ink text-xs font-semibold px-3 py-1.5 hover:bg-lilac/20 transition">
         🚚 Conoce nuestros tiempos de entrega
@@ -140,7 +140,7 @@
 <!-- Mis favoritos -->
 <section id="wishlist-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="font-display text-xl sm:text-2xl text-ink">💗 Mis favoritos</h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Mis favoritos</h2>
     <button id="wishlist-clear" type="button" aria-label="Cerrar favoritos" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
   <div id="wishlist-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
@@ -152,7 +152,7 @@
   <!-- Aviso de la preventa (ej. Sephora Sale): lo pinta preventa.js cuando hay una abierta -->
   <div id="preventa-banner" class="hidden mb-8"></div>
   <div class="flex items-center justify-between mb-4">
-    <h2 class="font-display text-xl sm:text-2xl text-ink">Stock en México 🇲🇽</h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Stock en México 🇲🇽</h2>
     <button id="stock-clear" type="button" aria-label="Cerrar en stock" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
   <p class="text-sm text-ink/75 -mt-2 mb-4">Sin pedido mínimo y sin envío desde Corea. <button type="button" data-howto-video="stock" class="tap font-semibold text-rose-ink underline underline-offset-2 whitespace-nowrap">▶️ Cómo pedir</button></p>
@@ -168,7 +168,7 @@
 <!-- Productos de una marca -->
 <section id="brand-products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="font-display text-xl sm:text-2xl text-ink" id="brand-products-title"></h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none" id="brand-products-title"></h2>
     <button id="brand-products-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Ver todas las marcas</button>
   </div>
   <div id="brand-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
@@ -178,7 +178,7 @@
 <!-- Productos de una categoría -->
 <section id="category-products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="font-display text-xl sm:text-2xl text-ink" id="category-products-title"></h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none" id="category-products-title"></h2>
     <button id="category-products-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar categoría</button>
   </div>
   <div id="category-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
@@ -188,7 +188,7 @@
 <!-- Productos de una preocupación de piel -->
 <section id="concern-products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="font-display text-xl sm:text-2xl text-ink" id="concern-products-title"></h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none" id="concern-products-title"></h2>
     <button id="concern-products-clear" type="button" aria-label="Cerrar preocupación" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
   <div id="concern-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
@@ -198,7 +198,7 @@
 <!-- Productos de un país -->
 <section id="country-products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="font-display text-xl sm:text-2xl text-ink" id="country-products-title"></h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none" id="country-products-title"></h2>
     <button id="country-products-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar país</button>
   </div>
   <div id="country-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
@@ -419,7 +419,7 @@
   </div>
   <div class="rounded-3xl bg-gradient-to-br from-[#fde8f0] via-blush/40 to-white px-5 py-7 sm:px-10 sm:py-9 text-center">
     <p class="text-xs font-bold uppercase tracking-[0.3em] text-rose-deep/80">Listos para surtir tu negocio</p>
-    <h2 id="kits-title" class="font-display text-4xl sm:text-7xl font-extrabold text-rose-deep leading-none mt-2">KIT EMPRENDE</h2>
+    <h2 id="kits-title" class="font-logo text-5xl sm:text-7xl text-rose-deep leading-none mt-2">Kit Emprende</h2>
     <p class="mt-2 text-sm tracking-[0.4em] font-semibold text-rose-deep">— A L P A C C A —</p>
     <p class="mt-4 text-base sm:text-lg text-ink/85 max-w-xl mx-auto">Kits armados con lo más vendido. Ve cuánto te sale cada pieza y en cuánto venderla.</p>
   </div>
@@ -436,7 +436,7 @@
 <aside id="mobile-menu" role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" tabindex="-1" inert
   class="fixed top-0 left-0 h-full w-full sm:w-[380px] bg-cream z-50 shadow-2xl -translate-x-full drawer flex flex-col">
   <div class="flex items-center justify-between px-5 py-4 border-b border-ink/10">
-    <h2 id="mobile-menu-title" class="font-display text-2xl text-ink">Menú</h2>
+    <h2 id="mobile-menu-title" class="font-logo text-3xl text-rose-deep leading-none">Menú</h2>
     <button id="menu-close" type="button" aria-label="Cerrar menú" class="-mr-3 w-11 h-11 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 text-2xl leading-none transition-colors">&times;</button>
   </div>
   <nav id="mobile-menu-items" class="flex-1 overflow-y-auto">
@@ -466,7 +466,7 @@
     </div>
     <!-- Contador "1 | 6" con flechas y pausa (WCAG 2.2.2), centrado
          debajo de la tarjeta principal. -->
-    <div id="hero-controls" class="hidden w-fit mx-auto -mt-6 items-center h-8 rounded-full bg-ink/60 backdrop-blur text-cream text-xs font-medium tabular-nums pl-1 pr-1 [&:not(.hidden)]:flex">
+    <div id="hero-controls" class="hidden w-fit mx-auto -mt-6 items-center h-8 rounded-full bg-rose-deep text-cream text-xs font-medium tabular-nums pl-1 pr-1 [&:not(.hidden)]:flex">
       <button id="hero-prev" type="button" aria-label="Banner anterior" class="tap w-7 h-7 flex items-center justify-center rounded-full hover:bg-cream/15">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
@@ -487,10 +487,10 @@
 </section>
 
 <!-- Listo para enviar: Stock en México, sale antes que el catálogo (renderStockRail) -->
-<section id="stock-rail-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-9" aria-labelledby="stock-rail-title">
+<section id="stock-rail-section" class="banda-rosa max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 py-8" aria-labelledby="stock-rail-title">
   <div class="flex items-end justify-between gap-3">
     <div>
-      <h2 id="stock-rail-title" class="font-display text-xl sm:text-[22px] font-semibold text-ink">Listo para enviar 🇲🇽</h2>
+      <h2 id="stock-rail-title" class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Listo para enviar 🇲🇽</h2>
       <p class="text-[13px] text-ink/75 mt-0.5">Ya está en México: sin pedido mínimo y sin envío desde Corea.</p>
     </div>
     <button type="button" id="stock-rail-more" class="tap hidden sm:block shrink-0 text-[13px] font-semibold text-rose-ink underline underline-offset-4">Ver todo</button>
@@ -509,13 +509,13 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
     </button>
   </div>
-  <button type="button" id="stock-rail-more-abajo" class="sm:hidden mt-3 w-full h-11 rounded-full border border-rose/60 text-sm font-semibold text-rose-ink hover:bg-rose/10 transition">Ver todo el Stock en México</button>
+  <button type="button" id="stock-rail-more-abajo" class="sm:hidden mt-3 w-full h-11 rounded-full border border-rose-deep bg-white text-sm font-semibold text-rose-ink hover:bg-rose/10 transition">Ver todo el Stock en México</button>
 </section>
 
 <!-- Oferta por tiempo limitado -->
 <section id="time-deal-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 hidden">
   <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-4">
-    <h2 class="font-display text-xl sm:text-[22px] text-ink" id="time-deal-title"></h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none" id="time-deal-title"></h2>
     <span id="time-deal-countdown" class="text-rose-ink font-bold text-lg sm:text-xl tabular-nums" role="timer" aria-live="off"></span>
     <p class="w-full text-sm text-ink/60" id="time-deal-subtitle"></p>
   </div>
@@ -594,7 +594,7 @@
 
 <!-- Best Seller: pestañas por categoría + fila que se desliza -->
 <section id="featured-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 hidden">
-  <h2 class="font-display text-xl sm:text-[22px] text-ink flex items-center gap-1">Best Seller
+  <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none flex items-center gap-1">Best Seller
     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
   </h2>
   <div id="featured-tabs" class="flex gap-2 overflow-x-auto mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
@@ -613,10 +613,24 @@
   </div>
 </section>
 
+<!-- Los dos servicios de compras en EE.UU., entre las filas de productos -->
+<section aria-label="Compras en Estados Unidos" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+  <div class="grid gap-3 sm:gap-5 md:grid-cols-2">
+    <a href="?ver=direccion-americana" class="group relative flex items-center overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#efe6ff] to-[#ffdce9] p-5 sm:p-8 min-h-[10.5rem] sm:min-h-[14rem]">
+      <span class="relative z-10 w-[58%]"><span class="block font-logo text-3xl sm:text-5xl text-rose-deep leading-none">Dirección americana</span><span class="block text-sm sm:text-base text-ink/80 mt-2">Compra en EE.UU. y te lo traemos</span><span class="inline-block mt-3 rounded-full bg-rose-deep px-4 py-2 text-sm font-semibold text-cream group-hover:bg-rose-ink transition">Crear mi casillero</span></span>
+      <img src="./assets/swm/hero.webp" width="640" height="640" loading="lazy" decoding="async" alt="" aria-hidden="true" class="absolute right-0 sm:right-4 bottom-0 w-[45%] sm:w-[42%] max-w-[15rem] object-contain" />
+    </a>
+    <a href="?ver=personal-shopper" class="group relative flex items-center overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#fff0e2] to-[#ffd0e0] p-5 sm:p-8 min-h-[10.5rem] sm:min-h-[14rem]">
+      <span class="relative z-10 w-[58%]"><span class="block font-logo text-3xl sm:text-5xl text-rose-deep leading-none">Personal shopper</span><span class="block text-sm sm:text-base text-ink/80 mt-2">Yo compro por ti en EE.UU.</span><span class="inline-block mt-3 rounded-full bg-rose-deep px-4 py-2 text-sm font-semibold text-cream group-hover:bg-rose-ink transition">Cotizar</span></span>
+      <img src="./assets/mascot.webp" width="384" height="384" loading="lazy" decoding="async" alt="" aria-hidden="true" class="absolute right-2 sm:right-8 bottom-0 w-[38%] sm:w-[36%] max-w-[13rem] object-contain" />
+    </a>
+  </div>
+</section>
+
 <!-- Por preocupación de piel: pestañas + fila -->
 <section id="concerns-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 hidden">
   <div class="flex items-center justify-between gap-4">
-    <h2 class="font-display text-xl sm:text-[22px] text-ink">Por preocupación de piel</h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Por preocupación de piel</h2>
     <button id="concerns-more" type="button" class="tap text-[13px] text-ink/70 hover:text-ink whitespace-nowrap">Ver todo</button>
   </div>
   <div id="concerns-grid" class="flex gap-2 overflow-x-auto mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -638,7 +652,7 @@
 <!-- Marcas destacadas: pestañas por marca + fila -->
 <section id="brands-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 hidden">
   <div class="flex items-center justify-between gap-4">
-    <h2 class="font-display text-xl sm:text-[22px] text-ink">Marcas destacadas</h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Marcas destacadas</h2>
     <button id="brands-more" type="button" class="tap text-[13px] text-ink/70 hover:text-ink whitespace-nowrap">Ver todo</button>
   </div>
   <div id="brands-grid" class="flex gap-2 overflow-x-auto mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -659,13 +673,13 @@
 
 <!-- Lo que dicen las clientas (se llena con las reseñas recientes; oculto si no hay) -->
 <section id="home-reviews" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 hidden">
-  <h2 class="font-display text-2xl sm:text-3xl text-ink mb-5">Lo que dicen nuestras clientas</h2>
+  <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none mb-5">Lo que dicen nuestras clientas</h2>
   <div id="home-reviews-row" class="flex gap-3 overflow-x-auto snap-x -mx-4 px-4 sm:mx-0 sm:px-0 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
 </section>
 
 <!-- Por qué elegir Alpacca -->
 <section id="why-alpacca" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
-  <h2 class="font-display text-2xl sm:text-3xl text-ink mb-5">¿Por qué elegir Alpacca?</h2>
+  <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none mb-5">¿Por qué elegir Alpacca?</h2>
   <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] sm:gap-4">
     <div class="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-blush/50 to-lilac/20 p-5 sm:p-7">
       <img src="./assets/alpaca-surtir.webp" width="480" height="480" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-28 h-28 sm:w-40 sm:h-40 object-contain flex-shrink-0" />
@@ -702,7 +716,7 @@
 
 <!-- Cómo comprar -->
 <section id="how-to-buy" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
-  <h2 class="font-display text-2xl sm:text-3xl text-ink mb-5">Comprar es fácil</h2>
+  <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none mb-5">Comprar es fácil</h2>
   <ol class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3">
     <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">1</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Elige tus productos</span></li>
     <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">2</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Arma tu carrito</span></li>
@@ -721,7 +735,7 @@
       <img src="./assets/alpaca-piel.webp" width="192" height="192" alt="" aria-hidden="true" class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 object-contain drop-shadow-md" />
       <div>
         <p class="text-[11px] font-bold uppercase tracking-widest text-rose-ink">Test de tipo de piel</p>
-        <h2 class="font-display text-2xl sm:text-3xl text-ink leading-tight">Arma tu rutina coreana</h2>
+        <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Arma tu rutina coreana</h2>
         <p class="text-xs sm:text-sm text-ink/70 mt-0.5">5 preguntas y te decimos qué usar.</p>
       </div>
     </div>
@@ -755,7 +769,7 @@
     <div id="skin-routine" class="flex flex-col gap-8"></div>
     <p id="skintype-empty" class="hidden text-center text-ink/75 py-6">Pronto agregaremos productos para tu tipo de piel.</p>
     <div id="skin-routine-actions" class="hidden mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-      <button id="skin-routine-add" type="button" class="h-12 px-6 rounded-full bg-ink text-cream font-semibold hover:bg-ink/85 transition">🛒 Agregar mi rutina al carrito</button>
+      <button id="skin-routine-add" type="button" class="h-12 px-6 rounded-full bg-rose-deep text-cream font-semibold hover:bg-rose-ink transition">🛒 Agregar mi rutina al carrito</button>
       <button id="skin-routine-wa" type="button" class="h-12 px-6 rounded-full bg-[#dcf8e8] text-[#11632d] font-semibold hover:brightness-95 transition">💬 Mandármela por WhatsApp</button>
     </div>
     <p class="mt-2 text-center text-xs text-ink/60">Se agrega el primer producto de cada paso. Puedes cambiarlos por las otras opciones.</p>
@@ -765,35 +779,35 @@
 <!-- Preguntas frecuentes -->
 <section id="faq" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
   <div class="text-center mb-8">
-    <h2 class="font-display text-2xl sm:text-3xl text-ink">Preguntas frecuentes</h2>
+    <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Preguntas frecuentes</h2>
   </div>
   <div class="max-w-2xl mx-auto space-y-2.5" id="faq-list">
     <button type="button" data-howto-video class="flex w-full items-center gap-3 rounded-2xl bg-[#fdecf2] p-3 text-left hover:bg-blush/40 transition">
       <img src="./assets/icons/como-comprar.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-14 h-14 rounded-full shrink-0" />
       <span><b class="block text-ink">¿Primera vez? Mira cómo comprar</b><span class="block text-sm text-ink/70">Video de 1 minuto, paso a paso ▶️</span></span>
     </button>
-    <details class="group rounded-xl border border-ink/10 bg-white/40 overflow-hidden">
+    <details class="group rounded-2xl border border-rose/20 bg-white overflow-hidden">
       <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 p-4 hover:bg-ink/5 transition">
         <span class="font-semibold text-ink">¿Cómo pago?</span>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-ink/75 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
       <p class="max-w-prose text-sm leading-relaxed text-ink/75 px-4 pb-4">Con tarjeta a través de Mercado Pago, o por transferencia (con descuento) — te damos los datos y puedes subir tu comprobante directo en el sitio.</p>
     </details>
-    <details class="group rounded-xl border border-ink/10 bg-white/40 overflow-hidden">
+    <details class="group rounded-2xl border border-rose/20 bg-white overflow-hidden">
       <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 p-4 hover:bg-ink/5 transition">
         <span class="font-semibold text-ink">¿De dónde vienen los productos?</span>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-ink/75 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
       <p class="max-w-prose text-sm leading-relaxed text-ink/75 px-4 pb-4">Trabajamos con productos provenientes de Corea y otros países de Asia. Coordinamos la logística necesaria para hacer llegar tu pedido a México.</p>
     </details>
-    <details class="group rounded-xl border border-ink/10 bg-white/40 overflow-hidden">
+    <details class="group rounded-2xl border border-rose/20 bg-white overflow-hidden">
       <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 p-4 hover:bg-ink/5 transition">
         <span class="font-semibold text-ink">¿Cuál es el pedido mínimo?</span>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-ink/75 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
       <p class="max-w-prose text-sm leading-relaxed text-ink/75 px-4 pb-4" id="faq-min-order">Consulta el pedido mínimo vigente en la barra superior del sitio.</p>
     </details>
-    <details class="group rounded-xl border border-ink/10 bg-white/40 overflow-hidden">
+    <details class="group rounded-2xl border border-rose/20 bg-white overflow-hidden">
       <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 p-4 hover:bg-ink/5 transition">
         <span class="font-semibold text-ink">¿Cuánto tarda en llegar mi pedido?</span>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-ink/75 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -801,21 +815,21 @@
       <p class="max-w-prose text-sm leading-relaxed text-ink/75 px-4 pb-2">Depende del producto: lo que ya está en stock en México (✅ Stock en México 🇲🇽) se envía de inmediato; lo que viene directo desde Corea tarda más porque incluye el envío internacional. Te damos un estimado de envío antes de pagar.</p>
       <img src="./assets/shipping-korea-process.webp" alt="Proceso de envío de tu pedido desde nuestra bodega en Corea: 1) Orden (1-2 días hábiles), 2) Envío a USA (2-3 días hábiles), 3) Cruce a México (1-2 días hábiles), 4) Envío (1 día hábil), 5) Entrega (2-5 días hábiles por envío terrestre, 1-2 días hábiles por envío express). Los tiempos son estimados y pueden variar." loading="lazy" class="w-full h-auto rounded-xl px-4 pb-4" />
     </details>
-    <details class="group rounded-xl border border-ink/10 bg-white/40 overflow-hidden">
+    <details class="group rounded-2xl border border-rose/20 bg-white overflow-hidden">
       <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 p-4 hover:bg-ink/5 transition">
         <span class="font-semibold text-ink">¿Hacen envíos a todo México?</span>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-ink/75 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
       <p class="max-w-prose text-sm leading-relaxed text-ink/75 px-4 pb-4">Sí, hacemos envíos a todo el país. El costo de envío se calcula según tu código postal al momento de pagar.</p>
     </details>
-    <details class="group rounded-xl border border-ink/10 bg-white/40 overflow-hidden">
+    <details class="group rounded-2xl border border-rose/20 bg-white overflow-hidden">
       <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 p-4 hover:bg-ink/5 transition">
         <span class="font-semibold text-ink">¿Puedo rastrear mi pedido?</span>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-ink/75 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
       <p class="max-w-prose text-sm leading-relaxed text-ink/75 px-4 pb-4">Sí. En cuanto enviamos tu pedido, puedes ver el número de guía y rastrearlo desde "Mi cuenta" → tus pedidos, o preguntarnos directo por WhatsApp.</p>
     </details>
-    <details class="group rounded-xl border border-ink/10 bg-white/40 overflow-hidden">
+    <details class="group rounded-2xl border border-rose/20 bg-white overflow-hidden">
       <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 p-4 hover:bg-ink/5 transition">
         <span class="font-semibold text-ink">¿Necesito crear una cuenta para comprar?</span>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-ink/75 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -833,7 +847,7 @@
 </main>
 
 <!-- Footer -->
-<footer class="border-t border-ink/10 mt-14 pt-10 pb-8 [overflow-anchor:none]">
+<footer class="bg-[#fdeef4] mt-14 pt-10 pb-8 [overflow-anchor:none]">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 sm:grid-cols-5 gap-8 text-sm">
     <div class="flex flex-col items-center text-center sm:items-start sm:text-left">
       <img src="./assets/logo-full.webp" width="188" height="288" loading="lazy" decoding="async" alt="Alpacca" class="h-24 w-auto mb-3" />
@@ -889,7 +903,7 @@
 <aside id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title" tabindex="-1" inert
   class="fixed top-0 right-0 h-full w-full sm:w-[420px] bg-cream z-50 shadow-2xl translate-x-full drawer flex flex-col">
   <div class="flex items-center justify-between px-5 py-4 border-b border-ink/10">
-    <h2 id="cart-drawer-title" class="font-display text-xl text-ink">Tu carrito</h2>
+    <h2 id="cart-drawer-title" class="font-logo text-3xl text-rose-deep leading-none">Tu carrito</h2>
     <button id="cart-close" type="button" aria-label="Cerrar carrito" class="-mr-3 w-11 h-11 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 text-2xl leading-none transition-colors">&times;</button>
   </div>
   <nav id="cart-steps" aria-label="Pasos de tu compra" class="hidden px-5 py-2 border-b border-ink/10 overflow-x-auto">
@@ -1211,7 +1225,7 @@
 <aside id="account-drawer" role="dialog" aria-modal="true" aria-labelledby="account-drawer-title" tabindex="-1" inert
   class="fixed top-0 right-0 h-full w-full sm:w-[420px] bg-cream z-50 shadow-2xl translate-x-full drawer flex flex-col">
   <div class="flex items-center justify-between px-5 py-4 border-b border-ink/10">
-    <h2 id="account-drawer-title" class="font-display text-xl text-ink">Mi cuenta</h2>
+    <h2 id="account-drawer-title" class="font-logo text-3xl text-rose-deep leading-none">Mi cuenta</h2>
     <button id="account-close" type="button" aria-label="Cerrar" class="-mr-3 w-11 h-11 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 text-2xl leading-none transition-colors">&times;</button>
   </div>
 
@@ -1628,9 +1642,9 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261228c"></script>
-<script src="./swm.js?v=20261228c"></script>
-<script src="./preventa.js?v=20261228c"></script>
+<script src="./app.js?v=20261228d"></script>
+<script src="./swm.js?v=20261228d"></script>
+<script src="./preventa.js?v=20261228d"></script>
 <script src="./kits.js"></script>
 </body>
 </html>

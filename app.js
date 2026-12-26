@@ -2470,8 +2470,8 @@ function closeMobileMenu() {
 function stockBadgeHTML(p) {
   if (!p.enStock) return "";
   return p.stockPiezas > 0
-    ? `<span class="inline-block w-fit text-xs font-medium px-1.5 py-px rounded border border-green-700/40 text-green-700">${p.stockPiezas} ${p.stockPiezas === 1 ? "pieza disponible" : "piezas disponibles"}</span>`
-    : `<span class="inline-block w-fit text-xs font-medium px-1.5 py-px rounded border border-sale/40 text-sale">Agotado</span>`;
+    ? `<span class="inline-flex items-center gap-1.5 w-fit text-xs font-medium text-green-700"><span aria-hidden="true" class="w-1.5 h-1.5 rounded-full bg-green-600"></span>${p.stockPiezas} ${p.stockPiezas === 1 ? "pieza disponible" : "piezas disponibles"}</span>`
+    : `<span class="inline-block w-fit text-xs font-medium text-sale">Agotado</span>`;
 }
 
 /* Las cajas se distinguen a primera vista de la pieza individual:
@@ -2502,8 +2502,8 @@ function productCardHTML(p, { rank } = {}) {
   const presKeyAttr = p.presKey && (presClusters.get(p.presKey) || []).length > 1 ? ` data-pres-card="${escapeAttr(p.presKey)}"` : "";
   return `
     <div class="group flex flex-col h-full"${presKeyAttr}${rank ? ` data-rank="${rank}"` : ""}>
-      <div data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="cursor-pointer aspect-square ${isCajaPresentacion(p) ? "bg-lilac/15 border-2 border-lilac/70" : "bg-pill"} overflow-hidden relative rounded-2xl">
-        ${rank ? `<span class="absolute top-0 left-0 z-10 min-w-[1.5rem] h-6 px-1.5 bg-ink text-cream text-xs font-semibold flex items-center justify-center rounded-br-md tabular-nums">${rank}</span>` : ""}
+      <div data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="foto-tarjeta cursor-pointer aspect-square ${isCajaPresentacion(p) ? "bg-lilac/15 border-2 border-lilac/70" : "bg-pill"} overflow-hidden relative rounded-2xl">
+        ${rank ? `<span class="absolute top-0 left-0 z-10 min-w-[2rem] h-8 px-2 bg-rose-deep text-cream text-sm font-bold flex items-center justify-center rounded-br-2xl tabular-nums">${rank}</span>` : ""}
         <img data-card-img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" loading="lazy"
           class="w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
         ${cardGalleryHTML(p, hasVariants)}
@@ -2893,7 +2893,7 @@ function presChipsHTML(p) {
     .map((e, i) => {
       const on = e.id === p.id;
       return `<button type="button" data-pres-swap="${i}" aria-pressed="${on}"
-        class="tap h-7 px-2.5 rounded-full text-xs font-semibold border transition ${on ? "border-ink bg-ink text-cream" : "border-ink/20 text-ink/80 hover:border-ink"}">${escapeHtml(labels[i])}</button>`;
+        class="tap h-7 px-2.5 rounded-full text-xs font-semibold border transition ${on ? "border-rose-deep bg-blush/40 text-rose-ink" : "border-ink/15 text-ink/70 hover:border-rose-deep"}">${escapeHtml(labels[i])}</button>`;
     })
     .join("")}</div>`;
 }
@@ -3317,6 +3317,23 @@ const SEARCH_SYNONYMS = [
   [["cafe", "marron", "chocolate"], ["brown", "choco", "mocha", "coffee"]],
   [["negro", "negra"], ["black"]],
   [["kit", "kits", "set", "sets", "regalo", "estuche", "combo", "paquete"], ["set", "kit", "gift", "trial", "bundle", "collection"]],
+  [["vainilla"], ["vanilla", "vainilla"]],
+  [["fresa", "fresas", "frutilla"], ["strawberry", "fresa"]],
+  [["cereza", "cerezas"], ["cherry", "cereza"]],
+  [["sandia"], ["watermelon", "sandia"]],
+  [["mandarina"], ["tangerine", "mandarin"]],
+  [["coco"], ["coconut", "coco"]],
+  [["canela"], ["cinnamon", "canela"]],
+  [["frambuesa"], ["raspberry", "frambuesa"]],
+  [["manzana"], ["apple", "manzana"]],
+  [["champana", "champagne"], ["champagne"]],
+  [["limon"], ["lemon", "limon"]],
+  [["lavanda"], ["lavender", "lavanda"]],
+  [["body splash", "splash", "bruma corporal", "brumas", "bruma", "body mist"], ["body mist", "mini mist", "fragrance mist", "mist"]],
+  [["perfumes", "perfume", "fragancia", "fragancias", "colonia"], ["perfume", "parfum", "cologne", "fragrance", "body mist", "mini mist"]],
+  [["bolsas", "bolsa", "bolso", "tote"], ["tote", "bolsa"]],
+  [["pijamas", "pijama"], ["pijama"]],
+  [["velas", "vela"], ["vela", "velas", "candle"]],
   // Nombres populares que no vienen en el nombre del producto.
   [["fresh that lasts", "fresh that last", "fresh that"], ["pistachio deodorant"]],
 ];
@@ -3474,7 +3491,7 @@ function renderSuggestions() {
   }
   const rows = [];
   brands.forEach(([marca, n]) => rows.push({ type: "brand", marca, html: `<span class="w-10 h-10 shrink-0 rounded-full bg-blush/40 flex items-center justify-center text-xs font-bold text-rose-ink">${escapeHtml(marca.slice(0, 2).toUpperCase())}</span><span class="min-w-0"><span class="block text-sm font-semibold text-ink">${escapeHtml(marca)}</span><span class="block text-xs text-ink/70">Marca · ${n} productos</span></span>` }));
-  items.forEach((p) => rows.push({ type: "product", id: p.id, html: `<img src="${escapeAttr(p.imagen || "")}" alt="" class="w-10 h-10 shrink-0 rounded-md object-contain bg-pill" loading="lazy" /><span class="min-w-0 flex-1"><span class="block text-xs font-bold text-ink truncate">${escapeHtml(p.marca)}</span><span class="block text-sm text-ink/85 truncate">${escapeHtml(splitBaseName(p).base)}</span></span><span class="text-sm font-semibold tabular-nums text-ink shrink-0">${formatPrice(p.precio)}</span>` }));
+  items.forEach((p) => rows.push({ type: "product", id: p.id, html: `<img src="${escapeAttr(p.imagen || "")}" alt="" class="w-10 h-10 shrink-0 rounded-md object-contain bg-pill" loading="lazy" /><span class="min-w-0 flex-1"><span class="block text-xs font-bold text-ink truncate">${escapeHtml(p.marca)}</span><span class="block text-sm text-ink/85 truncate">${escapeHtml(nombreSinMarca(splitBaseName(p).base, p.marca))}</span></span><span class="text-sm font-semibold tabular-nums text-ink shrink-0">${formatPrice(p.precio)}</span>` }));
   enPreventa.slice(0, matches.length ? 3 : 5).forEach((p) => rows.push({ type: "preventa", id: p.id, html: `<img src="${escapeAttr(p.imagen || "")}" alt="" class="w-10 h-10 shrink-0 rounded-md object-contain bg-pill" loading="lazy" /><span class="min-w-0 flex-1"><span class="block text-xs font-bold text-ink truncate">${escapeHtml(p.marca || "")} <span class="ml-1 rounded-full bg-blush/50 px-1.5 py-0.5 text-[10px] font-bold text-rose-ink">Sephora Sale</span></span><span class="block text-sm text-ink/85 truncate">${escapeHtml(p.nombre)}</span></span><span class="text-sm font-semibold tabular-nums text-ink shrink-0">${formatPrice(p.precio)}</span>` }));
   if (enPreventa.length) rows.push({ type: "preventa-all", id: "", html: `<span class="w-10 h-10 shrink-0 rounded-full bg-blush/40 flex items-center justify-center text-lg">🛍️</span><span class="min-w-0"><span class="block text-sm font-semibold text-rose-ink">Ver ${enPreventa.length} en Sephora Sale</span><span class="block text-xs text-ink/70">Aparta con el 50%</span></span>` });
   if (!rows.length) {
@@ -3746,7 +3763,7 @@ function tabPillsHTML(tabs, activeKey, attr) {
       const active = t.key === activeKey;
       return `<button type="button" ${attr}="${escapeAttr(t.key)}" aria-pressed="${active}"
         class="tap inline-flex items-center h-9 px-4 rounded-full text-[13px] font-medium whitespace-nowrap transition ${
-          active ? "bg-ink text-cream" : "bg-pill text-ink/80 hover:bg-ink/[0.08]"
+          active ? "bg-rose-deep text-cream" : "bg-white border border-rose/25 text-ink/80 hover:border-rose-deep"
         }">${escapeHtml(t.label)}</button>`;
     })
     .join("");
@@ -4812,6 +4829,12 @@ const PRICE_RANGES = [
    "Eye Cream" es contorno de ojos y no crema, "Cushion Set" es base y no
    kit. El tono entre paréntesis no cuenta. */
 const PRODUCT_TYPES = [
+  ["Body mist", /body mist|mini mist|fragrance mist|splash/i],
+  ["Bolsas", /\btote\b|\bbolsa\b(?!\))/i],
+  ["Ropa y pijamas", /pijama|top deportivo|cobija/i],
+  ["Velas", /\bvelas?\b/i],
+  ["Geles antibacteriales", /antibacterial|pocketbac/i],
+  ["Crema y loción corporal", /^loción|crema corporal|loción corporal/i],
   ["Protector solar", /\bsun|\bspf\b|\buv\b|sunscreen|bloqueador|protector solar|solar\b/i],
   ["Parches", /\bpatch|parche/i],
   ["Shampoo", /shampoo|champú/i],
@@ -4852,12 +4875,13 @@ const PRODUCT_TYPES = [
 function productType(p) {
   if (p.tipo) return p.tipo;
   if (p.categoria === "Suplementos") return (p.tipo = "Suplementos");
-  const n = (p.nombre || "").replace(/\(.*?\)/g, " ");
+  // Sin la marca: "Body Mist Bath & Body Works" no es un jabón por decir "Bath".
+  const n = (p.marca ? (p.nombre || "").replace(p.marca, " ") : p.nombre || "").replace(/\(.*?\)/g, " ").trim();
   const hit = PRODUCT_TYPES.find(([, re]) => re.test(n));
   p.tipo = hit ? hit[0] : "Otros";
   return p.tipo;
 }
-const TYPE_ORDER = [...PRODUCT_TYPES.map(([t]) => t), "Suplementos", "Otros"];
+const TYPE_ORDER = [...new Set([...PRODUCT_TYPES.map(([t]) => t), "Suplementos", "Otros"])];
 
 const SORTS = [
   { key: "", label: "Recomendados" },
@@ -4990,7 +5014,7 @@ function rankByRelevance(items, query) {
 
 function listingSelectHTML(name, label, options, value, cls = "w-full sm:w-auto sm:max-w-[11rem]") {
   return `<select data-lf="${name}" aria-label="${escapeHtml(label)}"
-      class="h-10 sm:h-9 ${cls} truncate rounded-full !text-[13px] border ${value ? "border-ink bg-ink text-cream" : "border-ink/15 bg-white text-ink"} pl-3 pr-7 text-[13px] focus:outline-none focus:ring-2 focus:ring-rose/30">
+      class="h-10 sm:h-9 ${cls} truncate rounded-full !text-[13px] border ${value ? "border-rose-deep bg-rose-deep text-cream" : "border-ink/15 bg-white text-ink"} pl-3 pr-7 text-[13px] focus:outline-none focus:ring-2 focus:ring-rose/30">
       ${options.map((o) => `<option value="${escapeHtml(o.value)}"${o.value === value ? " selected" : ""}>${escapeHtml(o.label)}</option>`).join("")}
     </select>`;
 }
@@ -5023,7 +5047,7 @@ function listingControlsHTML(key, total) {
   }
   const orden = listingSelectHTML("sort", "Ordenar por", SORTS.map((o) => ({ value: o.key, label: o.key ? o.label : "Ordenar: recomendados" })), st.sort, "flex-1 min-w-0 sm:flex-none sm:max-w-[13rem] sm:order-1")
     // En negro solo cuando la clienta cambió el orden.
-    .replace(st.sort === (cfg.defaultSort || "") ? "border-ink bg-ink text-cream" : "\u0000", "border-ink/15 bg-white text-ink");
+    .replace(st.sort === (cfg.defaultSort || "") ? "border-rose-deep bg-rose-deep text-cream" : "\u0000", "border-ink/15 bg-white text-ink");
   if (cfg.filters.includes("disp")) {
     parts.push(`<label class="tap inline-flex items-center gap-1.5 h-10 sm:h-9 px-3 rounded-full border border-ink/15 bg-white text-[13px] text-ink cursor-pointer">
       <input type="checkbox" data-lf="disp" class="accent-rose-deep w-4 h-4"${f.disp ? " checked" : ""} /> Solo disponibles</label>`);
@@ -5041,7 +5065,7 @@ function listingControlsHTML(key, total) {
   // En celular los filtros se abren con un botón, en dos columnas; en
   // computadora van todos en una fila.
   return `${marcasHTML}<div class="flex flex-wrap items-center gap-2">
-      <button type="button" data-lf-abrir aria-expanded="${Boolean(st.abiertos)}" class="tap sm:hidden h-10 px-4 inline-flex items-center gap-1.5 rounded-full border text-[13px] font-semibold ${puestos ? "border-ink bg-ink text-cream" : "border-ink/15 bg-white text-ink"}"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filtrar${puestos ? ` (${puestos})` : ""}</button>
+      <button type="button" data-lf-abrir aria-expanded="${Boolean(st.abiertos)}" class="tap sm:hidden h-10 px-4 inline-flex items-center gap-1.5 rounded-full border text-[13px] font-semibold ${puestos ? "border-rose-deep bg-rose-deep text-cream" : "border-ink/15 bg-white text-ink"}"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filtrar${puestos ? ` (${puestos})` : ""}</button>
       ${orden}
       <div data-lf-panel class="${st.abiertos ? "grid" : "hidden"} w-full grid-cols-2 gap-2 sm:contents">${parts.join("")}
       ${active ? `<button type="button" data-lf-clear class="tap h-10 sm:h-9 px-3 text-[13px] text-ink/75 underline">Quitar filtros</button>` : ""}

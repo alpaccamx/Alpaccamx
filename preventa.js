@@ -297,10 +297,9 @@ function renderPreventa() {
     return;
   }
   const chips = [
-    `💗 Aparta con el ${pct}%`,
+    pv.abierta ? `💗 Aparta con el ${pct}%` : "",
     pv.abierta && c.cierre ? `⏰ ${pvCierreTexto(c.cierre)}` : "",
-    c.llegada ? `📦 Llega aprox. ${c.llegada}` : "",
-    !pv.abierta ? "🔒 La venta ya cerró" : "",
+    pv.abierta && c.llegada ? `📦 Llega aprox. ${c.llegada}` : "",
   ].filter(Boolean).map((t) => `<span class="inline-block rounded-full bg-white/80 px-3 py-1.5 text-xs font-semibold text-rose-ink">${escapeHtml(t)}</span>`).join("");
   const pasos = [
     ["1", "Elige tono y aparta", `Pagas el ${pct}% con tarjeta o transferencia.`],
@@ -309,9 +308,10 @@ function renderPreventa() {
   ].map(([n, t, d]) => `<li class="flex gap-3 rounded-2xl bg-white/70 p-3"><span class="shrink-0 w-7 h-7 rounded-full bg-rose-deep text-cream text-sm font-bold flex items-center justify-center">${n}</span><span><b class="block text-sm">${t}</b><span class="block text-xs text-ink/75">${d}</span></span></li>`).join("");
   box.innerHTML = `
     <div class="rounded-3xl bg-gradient-to-br from-blush/60 via-[#fff4f8] to-white p-5 sm:p-7">
-      <p class="text-xs font-bold uppercase tracking-wide text-rose-ink">¡Ya empezó la venta!</p>
+      <p class="text-xs font-bold uppercase tracking-wide text-rose-ink">${pv.abierta ? "¡Ya empezó la venta!" : "Esta venta ya terminó"}</p>
       <h2 id="preventa-title" class="font-display text-2xl sm:text-3xl text-ink mt-1">🛍️ ${escapeHtml(c.titulo || "Sephora Sale")}</h2>
-      ${c.descripcion ? `<p class="text-sm text-ink/80 mt-2 max-w-2xl">${escapeHtml(c.descripcion)}</p>` : ""}
+      ${c.descripcion && pv.abierta ? `<p class="text-sm text-ink/80 mt-2 max-w-2xl">${escapeHtml(c.descripcion)}</p>` : ""}
+      ${pv.abierta ? "" : `<p class="text-sm text-ink/80 mt-2 max-w-2xl">${pv.apartados.length ? "Abajo ves lo que apartaste." : "Mientras llega la siguiente, mira lo que ya está en México."}</p><a href="?ver=stock" class="mt-4 inline-block rounded-full bg-rose-deep px-6 py-3 text-sm font-semibold text-cream hover:bg-rose-ink transition">Ver Stock en México</a>`}
       <div class="flex flex-wrap gap-2 mt-3">${chips}</div>
       ${pv.abierta ? `<ol class="grid sm:grid-cols-3 gap-2 mt-4">${pasos}</ol>` : ""}
     </div>
@@ -327,7 +327,7 @@ function pvCatalogoHTML() {
   const conteo = {};
   pv.productos.forEach((p) => { if (p.grupo) conteo[p.grupo] = (conteo[p.grupo] || 0) + 1; });
   const grupos = Object.keys(conteo);
-  const chip = (g, t) => `<button type="button" data-pv-grupo="${escapeHtml(g)}" class="shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${pv.grupo === g ? "bg-ink text-cream" : "bg-pill text-ink/80 hover:bg-ink/10"}">${escapeHtml(t)}</button>`;
+  const chip = (g, t) => `<button type="button" data-pv-grupo="${escapeHtml(g)}" class="shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${pv.grupo === g ? "bg-rose-deep text-cream" : "bg-pill text-ink/80 hover:bg-ink/10"}">${escapeHtml(t)}</button>`;
   const lista = pvFiltrados();
   const vis = lista.slice(0, pv.mostrar);
   return `<div class="mt-6 space-y-3">

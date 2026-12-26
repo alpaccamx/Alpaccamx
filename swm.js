@@ -335,7 +335,7 @@ async function swmGuardarDirMx(form) {
 /* ---------------------------- Casillero ---------------------------- */
 function renderSwmCasillero() {
   const el = document.getElementById("swm-casillero");
-  const h = `<h3 class="font-display text-xl sm:text-2xl text-ink mb-3">🗄️ Mi casillero</h3>`;
+  const h = `<h3 class="font-logo text-[2rem] sm:text-[2.6rem] leading-none text-rose-deep mb-3">Mi casillero</h3>`;
   if (!getCustomerToken()) {
     el.innerHTML = swmFocusCompra ? h + swmLoginPrompt("💕 Tu cotización ya está lista. Inicia sesión (o crea tu cuenta con el correo que le diste a Mae) para verla y pagarla.") : "";
     return;
@@ -359,7 +359,7 @@ function renderSwmCasillero() {
     <p class="mt-2 px-1 text-xs text-ink/60">🚚 Tu envío a casa se arma solo cuando llega tu paquete. ¿Quieres juntar paquetes o mandarlo a otra dirección? <button type="button" data-swm-form="envio" class="font-semibold text-rose-ink underline">Pedir envío a mano</button></p>
     <div id="swm-form-box" class="mt-4">${swmFormHTML()}</div>
     ${swmBeneficiosHTML()}
-    ${P.length + swm.compras.length + swm.envios.length ? `<div class="mt-6 grid grid-cols-3 gap-1.5" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${swm.tab === k}" data-swm-tab="${k}" class="rounded-full px-2 py-2 text-[13px] font-semibold ${swm.tab === k ? "bg-ink text-cream" : "bg-pill text-ink/75"}">${l}</button>`).join("")}</div>` : ""}
+    ${P.length + swm.compras.length + swm.envios.length ? `<div class="mt-6 grid grid-cols-3 gap-1.5" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${swm.tab === k}" data-swm-tab="${k}" class="rounded-full px-2 py-2 text-[13px] font-semibold ${swm.tab === k ? "bg-rose-deep text-cream" : "bg-pill text-ink/75"}">${l}</button>`).join("")}</div>` : ""}
     ${P.length + swm.compras.length + swm.envios.length ? `<div class="mt-4 space-y-3">${swmTabHTML()}</div>` : ""}`;
   el.querySelectorAll("[data-swm-editar]").forEach(swmActualizarEstimado);
   const benef = el.querySelector("[data-swm-benef]");
