@@ -324,12 +324,40 @@ input[type="search"]::-webkit-search-cancel-button {
 
 /* Franja de color de lado a lado sin salirse del ancho de la página. */
 .banda-rosa {
+  position: relative;
   background: #fdeef4;
   box-shadow: 0 0 0 100vmax #fdeef4;
   clip-path: inset(0 -100vmax);
 }
+/* Orilla de ondas, como encaje, arriba y abajo de la franja y en el pie. */
+.ondas {
+  height: 14px;
+  background: radial-gradient(circle at 50% 100%, #fdeef4 12.5px, transparent 13px) 50% 100% / 26px 14px repeat-x;
+}
+.ondas.abajo {
+  transform: scaleY(-1);
+}
+
+/* Tarjeta de producto. */
+.tarjeta {
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #fff;
+  border: 1px solid #f9e1ea;
+  box-shadow: 0 6px 18px -12px rgba(196, 70, 110, 0.35);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+@media (hover: hover) {
+  .tarjeta:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px -14px rgba(196, 70, 110, 0.5);
+  }
+}
 .banda-rosa .foto-tarjeta {
   background: #fff;
+}
+.banda-rosa .foto-tarjeta + div {
+  border-top: 1px solid #fbeaf0;
 }
 
 /* Barra de abajo en celular: deja su espacio al final de la página y se quita
