@@ -2128,7 +2128,6 @@ function normalizeHeroPos() {
 }
 
 function renderHeroSlide() {
-  // La portada nueva es fija: esto solo corre si la página trae el carrusel anterior.
   if (!document.getElementById("hero-slides")) return;
   const slides = heroSlides();
   if (!slides.length) {
@@ -2155,7 +2154,7 @@ function renderHeroDots() {
   const counter = document.getElementById("hero-dots");
   const controls = document.getElementById("hero-controls");
   if (controls) controls.classList.toggle("hidden", slides.length < 2);
-  counter.innerHTML = `<span class="text-cream">${heroIndex + 1}</span><span class="mx-1.5 text-cream/50">|</span><span class="text-cream/70">${slides.length}</span>`;
+  counter.innerHTML = `<span class="font-bold">${heroIndex + 1}</span><span class="mx-1.5 opacity-40">|</span><span class="opacity-70">${slides.length}</span>`;
 }
 
 function stepHero(delta) {
