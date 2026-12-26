@@ -1707,6 +1707,34 @@
     return n(a) !== n(b);
   }
 
+  // Nombre para mostrar en el pedido: el más completo. Muchas cuentas traen solo
+  // un apodo ("Yess", "Angela") y el nombre de verdad viene en el pedido; si son
+  // personas distintas manda la dueña de la cuenta y la otra sale como "Para:".
+  function nombreReal(o) {
+    const limpio = (x) => String(x || "").replace(/\s+/g, " ").trim();
+    const n = (x) => x.split(" ").length;
+    const cta = limpio(o.cuentaNombre);
+    let ped = limpio((o.customer || {}).name);
+    // Si aquí solo puso su nombre, se busca el completo en sus otros pedidos.
+    const correo = limpio(o.customerEmail).toLowerCase();
+    if (correo && n(ped) === 1 && n(cta) === 1) {
+      const otro = allOrders.map((x) => (limpio(x.customerEmail).toLowerCase() === correo ? limpio((x.customer || {}).name) : ""))
+        .filter((x) => n(x) > 1 && !pmNombreDistinto(x, ped)).sort((x, y) => y.length - x.length)[0];
+      if (otro) ped = otro;
+    }
+    if (!cta || !ped) return { nombre: ped || cta, otro: "" };
+    const [c1, p1] = [cta, ped].map((x) => normalizeForSearch(x).split(" ")[0]);
+    const misma = !pmNombreDistinto(cta, ped) || (Math.min(c1.length, p1.length) >= 3 && (c1.startsWith(p1) || p1.startsWith(c1)));
+    if (misma) return { nombre: n(ped) > n(cta) || (n(ped) === n(cta) && ped.length >= cta.length) ? ped : cta, otro: "" };
+    return n(cta) === 1 && n(ped) > 1 ? { nombre: ped, otro: `Cuenta: ${cta}` } : { nombre: cta, otro: `Para: ${ped}` };
+  }
+  // 5571087746 -> 55 7108 7746 (o 656 123 4567 fuera de CDMX, Guadalajara y Monterrey).
+  function telBonito(phone, pais) {
+    const d = String(phone || "").replace(/\D/g, "").slice(-10);
+    if (d.length !== 10) return String(phone || "");
+    return (pais === "US" ? "+1 " : "") + (pais !== "US" && /^(55|56|33|81)/.test(d) ? d.replace(/(..)(....)(....)/, "$1 $2 $3") : d.replace(/(...)(...)(....)/, "$1 $2 $3"));
+  }
+
   function customerHTML(o) {
     const c = o.customer || {};
     const hasAddress = c.street || c.colonia || c.municipio || c.estado;
@@ -2288,6 +2316,7 @@ ${itemLines}
   function cardSummaryHTML(o, chipsHTML, expanded) {
     const c = o.customer || {};
     const { pieces } = orderPiecesAndWeight(o);
+    const quien = nombreReal(o);
     const extra = [bucketChipHTML(o)];
     if (isEntregaPersonal(o)) extra.push(`<span class="badge" style="background:#fde7ee;color:#9b2c4f;">📍 Entrega personal</span>`);
     if (o.pedidoCompartido) extra.push(`<span class="badge" style="background:#ede7fb;color:#5b3fa0;">👯 Compartido ${escapeHtml(o.cupon || "")}</span>`);
@@ -2298,8 +2327,11 @@ ${itemLines}
     else if (otrosAbiertos(o).length) extra.push(`<span class="badge" style="background:#fff1d8;color:#8a5a00;">⚠️ Tiene otro pedido abierto</span>`);
     return `
       <button type="button" class="card-summary" data-card-toggle="${o.id}" aria-expanded="${expanded ? "true" : "false"}" aria-controls="card-body-${o.id}">
-        <span class="cs-quien">${avatarHTML(o.cuentaNombre || c.name)}<span class="cs-txt">
-          <span class="cs-name perfil-link" ${perfilAttrs({ email: o.customerEmail || c.email, tel: c.phone, nombre: o.cuentaNombre || c.name })}>${highlightMatch(o.cuentaNombre || c.name || "(sin nombre)", currentSearchTerm)}</span>
+        <span class="cs-quien">${avatarHTML(quien.nombre)}<span class="cs-txt">
+          <span class="cs-name perfil-link" ${perfilAttrs({ email: o.customerEmail || c.email, tel: c.phone, nombre: o.cuentaNombre || c.name })}>${highlightMatch(quien.nombre || "(sin nombre)", currentSearchTerm)}</span>
+          ${quien.nombre && !/\s/.test(quien.nombre) && !o.trackingNumber && o.status !== "cancelled" ? '<span class="cs-otro">Falta su apellido</span>' : ""}
+          ${quien.otro ? `<span class="cs-otro">${highlightMatch(quien.otro, currentSearchTerm)}</span>` : ""}
+          ${c.phone ? `<span class="cs-tel" role="link" tabindex="0" data-wa-tel="${escapeHtml(waLinkFromPhone(c.phone, c.phoneCountry))}" title="Abrir WhatsApp">📱 ${escapeHtml(telBonito(c.phone, c.phoneCountry))}</span>` : ""}
           <span class="cs-meta">#${orderNumber(o)} · ${formatFecha(o.createdAt).replace(/,.*$/, "")} · ${pieces} pieza${pieces === 1 ? "" : "s"} · ${o.source === "mercadopago" ? "Tarjeta" : "Transferencia"}</span>
         </span></span>
         <span class="cs-right">
@@ -5424,7 +5456,7 @@ ${itemLines}
       swmData.compras.filter((c) => c.status === "pagado" && !c.yaComprado).forEach((c) => out.push({ tipo: "compra", quien: c.name || c.email, que: "Comprar lo que ya pagó", det: c.folio, d: dias((c.pago && c.pago.paidAt) || c.updatedAt), attrs: `data-global-go="ps" data-global-q="${escapeHtml(c.folio || "")}"` }));
       swmData.compras.filter((c) => c.status === "solicitud").forEach((c) => out.push({ tipo: "compra", quien: c.name || c.email, que: "Cotizarle su compra", det: c.folio, d: dias(c.createdAt), attrs: `data-global-go="ps" data-global-q="${escapeHtml(c.folio || "")}"` }));
     }
-    allOrders.filter((o) => orderBucket(o) === "por_abw").forEach((o) => out.push({ tipo: "compra", quien: o.cuentaNombre || (o.customer || {}).name, que: "Pedir a ABW", det: precioLimpio(o.grandTotal), d: dias(o.createdAt), attrs: `data-global-go="${pedidoTipo(o) === "corea" ? "corea" : "pedidos"}" data-global-q="#${orderNumber(o)}"` }));
+    allOrders.filter((o) => orderBucket(o) === "por_abw").forEach((o) => out.push({ tipo: "compra", quien: nombreReal(o).nombre, que: "Pedir a ABW", det: precioLimpio(o.grandTotal), d: dias(o.createdAt), attrs: `data-global-go="${pedidoTipo(o) === "corea" ? "corea" : "pedidos"}" data-global-q="#${orderNumber(o)}"` }));
     return out;
   }
   function renderSigue() {
@@ -6099,6 +6131,13 @@ ${itemLines}
     if (ov) ov.style.display = "none";
     document.body.style.overflow = "";
   }
+  // Tocar el teléfono de un pedido abre su WhatsApp (sin abrir ni cerrar la tarjeta).
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest && e.target.closest("[data-wa-tel]");
+    if (!el || !el.dataset.waTel) return;
+    e.preventDefault(); e.stopPropagation();
+    window.open(el.dataset.waTel, "_blank", "noopener");
+  }, true);
   // Tocar el nombre de una clienta en cualquier sección abre su perfil.
   document.addEventListener("click", (e) => {
     const el = e.target.closest && e.target.closest("[data-perfil]");
@@ -6109,7 +6148,7 @@ ${itemLines}
   }, true);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && perfilActual) cerrarPerfil();
-    if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("[data-perfil]")) { e.preventDefault(); e.target.click(); }
+    if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("[data-perfil], [data-wa-tel]")) { e.preventDefault(); e.target.click(); }
   });
 
   /* ---------- Catálogo (editor) ---------- */
@@ -7748,7 +7787,8 @@ ${itemLines}
     const varias = pmVariasDirs(g);
     return `<div class="swm-card" data-pm-card="${escapeHtml(g.id)}" style="margin:12px 0;border:2px solid #f6dfe7;">
       <div class="quien">${avatarHTML(g.nombre || g.email)}<div class="quien-t"><h4>${perfilLink(g.nombre || g.email || g.tel || "Clienta", { email: g.email, tel: g.tel, nombre: g.nombre })}</h4>
-        <div class="meta">${[chips, g.casillero ? escapeHtml(g.casillero) : "", wa ? "" : escapeHtml(g.email || "")].filter(Boolean).join(" · ")}</div></div>
+        <div class="meta">${[chips, g.casillero ? escapeHtml(g.casillero) : "", wa ? "" : escapeHtml(g.email || "")].filter(Boolean).join(" · ")}</div>
+        ${g.tel ? `<span class="cs-tel" role="link" tabindex="0" data-wa-tel="${escapeHtml(wa)}" title="Abrir WhatsApp">📱 ${escapeHtml(telBonito(g.tel))}</span>` : ""}</div>
         ${wa ? `<a class="wa-boton" href="${escapeHtml(wa)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${escapeHtml(g.nombre || g.tel)}" title="${escapeHtml(g.tel)}">💬</a>` : ""}</div>
       ${g.dirKey ? `<div style="background:#eef6ff;border:2px solid #9cc3ee;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;"><b>📍 Dirección ${g.dirN} de ${g.dirTotal}:</b> ${escapeHtml(g.dirTxt)}<div class="meta">Esta clienta tiene pedidos a ${g.dirTotal} direcciones diferentes; cada una va en su propio apartado y su propia caja.</div></div>` : ""}
       ${pasosUtiles.length && !abierta ? `<div style="background:#fff7e8;border:1px solid #f3dca8;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;"><div style="font-weight:800;margin-bottom:4px;">Qué hacer</div>${pasosUtiles.map((x) => `<div style="padding:3px 0;">${x.txt}</div>`).join("")}</div>` : ""}

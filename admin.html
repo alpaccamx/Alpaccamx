@@ -1077,6 +1077,9 @@
   .cs-quien, .quien { display: flex; gap: 12px; align-items: center; min-width: 0; }
   .cs-txt, .quien-t { min-width: 0; flex: 1; }
   .cs-meta { font-size: 13px; line-height: 1.35; }
+  .card-summary .cs-name { white-space: normal; overflow-wrap: anywhere; }
+  .cs-otro { display: block; font-size: 13px; color: #5f5866; }
+  .cs-tel { display: inline-block; margin: 2px 0; padding: 3px 0; font-size: 15px; font-weight: 700; color: #2b1f25; font-variant-numeric: tabular-nums; cursor: pointer; }
   .cs-name.perfil-link, .quien h4 .perfil-link, .client-row .nm .perfil-link { color: #2b1f25 !important; text-decoration: none !important; border-bottom: 0 !important; }
   .cs-right { padding-top: 2px; } .cs-total { font-size: 18px; }
   .card-summary .tira { grid-column: 1 / -1; }
@@ -1229,7 +1232,7 @@
   .cs-pie { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
   .cs-pie .cs-chips { flex: 0 1 auto; padding-left: 0 !important; } .card-summary .cs-pie .tira { flex: none; }
   .mini { width: 44px; height: 44px; }
-  @media (min-width: 900px) { .card-summary .cs-pie { grid-column: auto; order: 2; justify-content: flex-end; flex-wrap: nowrap; } }
+  @media (min-width: 900px) { .card-summary { grid-template-columns: minmax(15rem, 1fr) fit-content(60%) auto; } .card-summary .cs-pie { grid-column: auto; order: 2; justify-content: flex-end; min-width: 0; } .card-summary .cs-pie .cs-chips { justify-content: flex-end; min-width: 0; } }
   .pm-junto { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff1f6; border-radius: 16px; padding: 10px 12px; margin-top: 12px; font-size: 14px; line-height: 1.3; } .pm-junto button { flex: none; padding: 0 12px !important; min-height: 40px; font-size: 13px; }
   .acc-ps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .acc-ps > .btn-primary { flex: 1 1 100%; min-height: 50px; font-size: 15.5px; font-weight: 700; }
   .acc-ps > button { flex: 1 1 auto; padding: 0 12px !important; font-size: 13.5px; background: #fdf1f5 !important; border: 0 !important; color: #6e4a59 !important; min-height: 42px; border-radius: 999px; }
@@ -1717,7 +1720,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261226a"></script>
+<script src="./admin.js?v=20261229a"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>
