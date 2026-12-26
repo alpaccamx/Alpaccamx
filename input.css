@@ -314,7 +314,7 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/* Las fotos con fondo blanco se funden con el rosa de la tarjeta (antes unas
+/* Las fotos con fondo blanco se funden con el fondo de la tarjeta (antes unas
    salían blancas, otras grises y otras con franjas a los lados). */
 .bg-pill > img,
 .bg-pill > [data-card-img],
@@ -325,39 +325,30 @@ input[type="search"]::-webkit-search-cancel-button {
 /* Franja de color de lado a lado sin salirse del ancho de la página. */
 .banda-rosa {
   position: relative;
-  background: #fdeef4;
-  box-shadow: 0 0 0 100vmax #fdeef4;
+  background: #f7f6f7;
+  box-shadow: 0 0 0 100vmax #f7f6f7;
   clip-path: inset(0 -100vmax);
 }
-/* Orilla de ondas, como encaje, arriba y abajo de la franja y en el pie. */
-.ondas {
-  height: 14px;
-  background: radial-gradient(circle at 50% 100%, #fdeef4 12.5px, transparent 13px) 50% 100% / 26px 14px repeat-x;
-}
-.ondas.abajo {
-  transform: scaleY(-1);
-}
-
 /* Tarjeta de producto. */
 .tarjeta {
   overflow: hidden;
   border-radius: 1.25rem;
   background: #fff;
-  border: 1px solid #f9e1ea;
-  box-shadow: 0 6px 18px -12px rgba(196, 70, 110, 0.35);
+  border: 1px solid #eeebed;
+  box-shadow: 0 6px 18px -14px rgba(17, 17, 17, 0.28);
   transition: box-shadow 0.25s ease, transform 0.25s ease;
 }
 @media (hover: hover) {
   .tarjeta:hover {
     transform: translateY(-3px);
-    box-shadow: 0 14px 28px -14px rgba(196, 70, 110, 0.5);
+    box-shadow: 0 14px 28px -16px rgba(17, 17, 17, 0.35);
   }
 }
 .banda-rosa .foto-tarjeta {
   background: #fff;
 }
 .banda-rosa .foto-tarjeta + div {
-  border-top: 1px solid #fbeaf0;
+  border-top: 1px solid #f1eff0;
 }
 
 /* Barra de abajo en celular: deja su espacio al final de la página y se quita

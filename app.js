@@ -94,17 +94,17 @@ const CONFIG = {
       ctaHref: "https://chat.whatsapp.com/Jx4rYqxZvES93A4y4zvfXu",
     },
     {
-      imageCard: "assets/hero/hero-stock-mexico-card.webp",
+      imageCard: "assets/hero/hero-stock-mexico-v2-card.webp",
       imageAlt: "Stock en México, sin mínimo de compra. Ver productos.",
       ctaHref: "?ver=stock",
     },
     {
-      imageCard: "assets/hero/hero-direccion-americana-card.webp",
+      imageCard: "assets/hero/hero-direccion-americana-v2-card.webp",
       imageAlt: "Dirección americana: compra en EE.UU. y te lo traemos.",
       ctaHref: "?ver=direccion-americana",
     },
     {
-      imageCard: "assets/hero/hero-personal-shopper-card.webp",
+      imageCard: "assets/hero/hero-personal-shopper-v2-card.webp",
       imageAlt: "Personal shopper: yo compro por ti en EE.UU.",
       ctaHref: "?ver=personal-shopper",
     },
@@ -2523,7 +2523,7 @@ function productCardHTML(p, { rank } = {}) {
   return `
     <div class="tarjeta group flex flex-col h-full"${presKeyAttr}${rank ? ` data-rank="${rank}"` : ""}>
       <div data-open-product="${abre}" class="foto-tarjeta cursor-pointer aspect-square ${isCajaPresentacion(p) ? "bg-lilac/15" : "bg-pill"} overflow-hidden relative">
-        ${rank ? `<span class="absolute top-0 left-0 z-10 min-w-[2rem] h-8 px-2 bg-rose-deep text-cream text-sm font-bold flex items-center justify-center rounded-br-2xl tabular-nums">${rank}</span>` : ""}
+        ${rank ? `<span class="absolute top-0 left-0 z-10 min-w-[2rem] h-8 px-2 bg-white text-ink text-sm font-bold flex items-center justify-center rounded-br-2xl tabular-nums">${rank}</span>` : ""}
         <img data-card-img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" loading="lazy"
           class="w-full h-full object-contain group-hover:scale-[1.04] transition duration-300" />
         ${cardGalleryHTML(p, hasVariants)}
@@ -2547,9 +2547,9 @@ function productCardHTML(p, { rank } = {}) {
               ? `<button type="button" data-restock="${escapeAttr(p.id)}" aria-label="Avísame cuando vuelva ${escapeHtml(p.nombre)}" title="Avísame cuando vuelva" data-restock-name="${escapeAttr((p.marca ? p.marca + " -- " : "") + p.nombre)}" data-restock-sku="${escapeAttr(p.sku || p.id)}" data-restock-marca="${escapeAttr(p.marca || "")}"
                   class="tap ml-auto h-9 px-3 inline-flex items-center rounded-full border border-rose/60 text-rose-ink text-xs font-semibold hover:bg-rose/10 transition">Avísame</button>`
               : hasVariants
-              ? `<button type="button" data-open-product="${abre}" aria-label="Elegir la versión de ${escapeHtml(p.nombre)}" class="tap ml-auto h-9 px-4 inline-flex items-center rounded-full bg-rose-deep text-cream text-[13px] font-semibold hover:bg-rose-ink transition">Elegir</button>`
+              ? `<button type="button" data-open-product="${abre}" aria-label="Elegir la versión de ${escapeHtml(p.nombre)}" class="tap ml-auto h-9 px-4 inline-flex items-center rounded-full border-2 border-rose-deep bg-white text-rose-ink text-[13px] font-semibold hover:bg-rose-deep hover:text-cream transition">Elegir</button>`
               : `<button type="button" data-add="${escapeAttr(p.id)}" aria-label="${p.preorden ? "Preordenar" : "Agregar"} ${escapeHtml(p.nombre)} al carrito" title="${p.preorden ? "Preordenar" : "Agregar al carrito"}"
-                  class="tap ml-auto w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-full bg-rose-deep text-cream shadow-[0_4px_12px_-3px_rgba(204,63,119,.6)] hover:bg-rose-ink active:scale-90 transition">
+                  class="tap ml-auto w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-full border-2 border-rose-deep bg-white text-rose-deep hover:bg-rose-deep hover:text-cream active:scale-90 transition">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 </button>`
           }
@@ -2896,7 +2896,7 @@ function presChipsHTML(p) {
     .map((e, i) => {
       const on = e.id === p.id;
       return `<button type="button" data-pres-swap="${i}" aria-pressed="${on}"
-        class="tap h-7 px-2.5 rounded-full text-xs font-semibold border transition ${on ? "border-rose-deep bg-blush/40 text-rose-ink" : "border-ink/15 text-ink/70 hover:border-rose-deep"}">${escapeHtml(labels[i])}</button>`;
+        class="tap h-7 px-2.5 rounded-full text-xs font-semibold border transition ${on ? "border-ink/60 bg-white text-ink" : "border-ink/15 text-ink/60 hover:border-rose-deep"}">${escapeHtml(labels[i])}</button>`;
     })
     .join("")}</div>`;
 }
@@ -3024,7 +3024,7 @@ function sheetParecidosHTML(p, fam) {
     .slice(0, 8);
   if (lista.length < 3) return "";
   return `<div class="mt-6 border-t border-ink/10 pt-5">
-      <p class="font-logo text-[1.75rem] leading-none text-rose-deep mb-3">También te puede gustar</p>
+      <p class="font-logo text-[1.75rem] leading-none text-ink mb-3">También te puede gustar</p>
       <div class="flex gap-3 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${lista.map((x) => `
         <button type="button" data-sheet-goto="${escapeAttr(x.id)}" class="shrink-0 w-32 flex flex-col items-start justify-start text-left">
           <span class="block w-32 h-32 rounded-2xl overflow-hidden bg-pill"><img src="${escapeAttr(x.imagen)}" alt="" loading="lazy" class="w-full h-full object-contain" /></span>
@@ -3572,7 +3572,7 @@ function guardarBusqueda(q) {
 }
 function renderIdeasBusqueda() {
   const box = document.getElementById("search-suggest");
-  const chip = (t) => `<button type="button" data-idea="${escapeAttr(t)}" class="tap h-9 px-4 rounded-full border border-rose/25 bg-white text-[13px] font-medium text-ink/85 hover:border-rose-deep">${escapeHtml(t)}</button>`;
+  const chip = (t) => `<button type="button" data-idea="${escapeAttr(t)}" class="tap h-9 px-4 rounded-full border border-ink/15 bg-white text-[13px] font-medium text-ink/85 hover:border-rose-deep">${escapeHtml(t)}</button>`;
   const rec = busquedasRecientes();
   box.innerHTML = `<div class="px-4 py-3 space-y-3">
       ${rec.length ? `<div><p class="mb-2 flex items-center justify-between text-xs font-semibold text-ink/60">Lo último que buscaste <button type="button" data-idea-borrar class="tap font-medium underline">Borrar</button></p><div class="flex flex-wrap gap-2">${rec.map(chip).join("")}</div></div>` : ""}
@@ -3852,7 +3852,7 @@ function tabPillsHTML(tabs, activeKey, attr) {
       const active = t.key === activeKey;
       return `<button type="button" ${attr}="${escapeAttr(t.key)}" aria-pressed="${active}"
         class="tap inline-flex items-center h-9 px-4 rounded-full text-[13px] font-medium whitespace-nowrap transition ${
-          active ? "bg-rose-deep text-cream" : "bg-white border border-rose/25 text-ink/80 hover:border-rose-deep"
+          active ? "bg-white border-2 border-rose-deep text-rose-ink font-semibold" : "bg-white border border-ink/15 text-ink/80 hover:border-ink/40"
         }">${escapeHtml(t.label)}</button>`;
     })
     .join("");
@@ -5180,7 +5180,7 @@ function rankByRelevance(items, query) {
 
 function listingSelectHTML(name, label, options, value, cls = "w-full sm:w-auto sm:max-w-[11rem]") {
   return `<select data-lf="${name}" aria-label="${escapeHtml(label)}"
-      class="h-10 sm:h-9 ${cls} truncate rounded-full !text-[13px] border ${value ? "border-rose-deep bg-rose-deep text-cream" : "border-ink/15 bg-white text-ink"} pl-3 pr-7 text-[13px] focus:outline-none focus:ring-2 focus:ring-rose/30">
+      class="h-10 sm:h-9 ${cls} truncate rounded-full !text-[13px] border ${value ? "border-rose-deep bg-white text-rose-ink" : "border-ink/15 bg-white text-ink"} pl-3 pr-7 text-[13px] focus:outline-none focus:ring-2 focus:ring-rose/30">
       ${options.map((o) => `<option value="${escapeHtml(o.value)}"${o.value === value ? " selected" : ""}>${escapeHtml(o.label)}</option>`).join("")}
     </select>`;
 }
@@ -5219,7 +5219,7 @@ function listingControlsHTML(key, total) {
   }
   const orden = listingSelectHTML("sort", "Ordenar por", SORTS.map((o) => ({ value: o.key, label: o.key === (cfg.defaultSort || "") ? `Ordenar: ${o.key === "marca" ? "por marca" : o.label.toLowerCase()}` : o.label })), st.sort, "flex-1 min-w-0 sm:flex-none sm:max-w-[13rem] sm:order-1")
     // En negro solo cuando la clienta cambió el orden.
-    .replace(st.sort === (cfg.defaultSort || "") ? "border-rose-deep bg-rose-deep text-cream" : "\u0000", "border-ink/15 bg-white text-ink");
+    .replace(st.sort === (cfg.defaultSort || "") ? "border-rose-deep bg-white text-rose-ink" : "\u0000", "border-ink/15 bg-white text-ink");
   if (cfg.filters.includes("disp")) {
     parts.push(`<label class="tap inline-flex items-center gap-1.5 h-10 sm:h-9 px-3 rounded-full border border-ink/15 bg-white text-[13px] text-ink cursor-pointer">
       <input type="checkbox" data-lf="disp" class="accent-rose-deep w-4 h-4"${f.disp ? " checked" : ""} /> Solo disponibles</label>`);
@@ -5257,7 +5257,7 @@ function listingControlsHTML(key, total) {
     }).join("")}</div>`;
   }
   return `${tiposHTML}${marcasHTML}<div class="flex flex-wrap items-center gap-2">
-      <button type="button" data-lf-abrir aria-expanded="${Boolean(st.abiertos)}" class="tap sm:hidden h-10 px-4 inline-flex items-center gap-1.5 rounded-full border text-[13px] font-semibold ${puestos ? "border-rose-deep bg-rose-deep text-cream" : "border-ink/15 bg-white text-ink"}"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filtrar${puestos ? ` (${puestos})` : ""}</button>
+      <button type="button" data-lf-abrir aria-expanded="${Boolean(st.abiertos)}" class="tap sm:hidden h-10 px-4 inline-flex items-center gap-1.5 rounded-full border text-[13px] font-semibold ${puestos ? "border-rose-deep bg-white text-rose-ink" : "border-ink/15 bg-white text-ink"}"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filtrar${puestos ? ` (${puestos})` : ""}</button>
       ${orden}
       <div data-lf-panel class="${st.abiertos ? "grid" : "hidden"} w-full grid-cols-2 gap-2 sm:contents">${parts.join("")}
       ${active ? `<button type="button" data-lf-clear class="tap h-10 sm:h-9 px-3 text-[13px] text-ink/75 underline">Quitar filtros</button>` : ""}
@@ -5946,7 +5946,7 @@ function avisoAgregado(texto, { americano = false, producto = null, signo = "✓
     el = document.createElement("div");
     el.id = "aviso-carrito";
     el.setAttribute("role", "status");
-    el.className = "fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] w-[calc(100%-2rem)] max-w-md rounded-3xl bg-white text-ink border border-rose/30 shadow-[0_12px_40px_-8px_rgba(196,70,110,.45)] px-3 py-3 flex items-center gap-3 text-sm transition-opacity duration-300 opacity-0 pointer-events-none";
+    el.className = "fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] w-[calc(100%-2rem)] max-w-md rounded-3xl bg-white text-ink border border-ink/10 shadow-[0_12px_40px_-10px_rgba(17,17,17,.35)] px-3 py-3 flex items-center gap-3 text-sm transition-opacity duration-300 opacity-0 pointer-events-none";
     document.body.appendChild(el);
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-aviso-ver]");
@@ -5988,7 +5988,7 @@ function pintarEnCarrito() {
     }
     if (!paso) {
       paso = document.createElement("div");
-      paso.className = "ml-auto h-10 w-[5.75rem] shrink-0 flex items-center justify-between rounded-full bg-rose-deep text-cream";
+      paso.className = "ml-auto h-10 w-[5.75rem] shrink-0 flex items-center justify-between rounded-full border-2 border-rose-deep bg-white text-rose-ink";
       paso.setAttribute("role", "group");
       paso.innerHTML = `<button type="button" data-paso-n="-1" aria-label="Quitar una pieza" class="h-full w-8 text-xl font-semibold leading-none">−</button>
         <span class="text-sm font-bold tabular-nums"></span>
