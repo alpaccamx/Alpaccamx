@@ -3060,7 +3060,6 @@ function renderProductSheet(p) {
   const out = !p.disponible || (p.enStock && p.stockPiezas <= 0);
   const summary = reviewSummaries.get(sku);
   const url = productShareUrl(p);
-  const shareText = `${p.marca ? `${p.marca} ` : ""}${fam.base} en Alpacca: ${url}`;
   const img = p.imagen || placeholderImg(p.categoria || "Alpacca", "#e9c3be");
   const presLabelsList = fam.presentations.length ? presLabels(fam.presentations) : [];
   // "- 10 Colores" sobra: los tonos salen abajo con su número.
@@ -3120,11 +3119,7 @@ function renderProductSheet(p) {
                 <button type="button" data-sheet-add="${escapeAttr(p.id)}" class="h-12 flex-1 min-w-0 rounded-full bg-rose-deep px-3 text-cream font-semibold hover:bg-rose-ink transition">${p.preorden && !p.enStock ? "Preordenar" : "Agregar"}<span data-sheet-total></span></button>
               </div>
               ${cart[p.id] ? `<p class="text-xs font-semibold text-green-700">✓ Ya llevas ${cart[p.id].qty} en tu carrito</p>` : ""}`}
-          <div class="flex gap-2">
-            <a href="https://wa.me/?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener"
-              class="flex-1 h-11 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#dcf8e8] text-[#11632d] text-sm font-semibold hover:brightness-95">Compartir por WhatsApp</a>
-            <button type="button" data-sheet-copy="${escapeAttr(url)}" class="h-11 px-4 rounded-full border border-ink/20 text-sm font-semibold text-ink hover:bg-ink/5">Copiar link</button>
-          </div>
+          <button type="button" data-sheet-copy="${escapeAttr(url)}" class="h-11 inline-flex items-center justify-center gap-2 rounded-full border border-rose/40 text-sm font-semibold text-rose-ink hover:bg-blush/30 transition"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Compartir</span></button>
         </div>
         <div class="border-t border-ink/10 pt-4 flex flex-col gap-3 text-sm">
           ${desc
@@ -3284,7 +3279,7 @@ function initProductSheet() {
     }
     const copy = e.target.closest("[data-sheet-copy]");
     if (copy) {
-      const done = () => { copy.textContent = "¡Copiado!"; setTimeout(() => { copy.textContent = "Copiar link"; }, 1600); };
+      const done = () => { const t = copy.querySelector("span"); t.textContent = "¡Link copiado!"; setTimeout(() => { t.textContent = "Compartir"; }, 1600); };
       if (navigator.share && matchMedia("(pointer: coarse)").matches) {
         navigator.share({ url: copy.dataset.sheetCopy, title: document.title }).catch(() => {});
       } else if (navigator.clipboard) {
