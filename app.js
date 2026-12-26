@@ -6314,6 +6314,20 @@ function cartPayTotals() {
 
 /* Montos en las dos opciones de pago y en el paso que se ve. Corre cada
    vez que cambia el carrito o el CP (ver updateNacionalShippingUI). */
+document.addEventListener("click", (e) => {
+  if (!(e.target.closest && e.target.closest("[data-ir-cp]"))) return;
+  const cp = document.getElementById("customer-cp");
+  cp.focus({ preventScroll: true });
+  cp.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+});
+
+/* Va por paquetería y todavía no pone su código postal: el total que se ve no
+   trae el envío, así que no se le puede pedir que transfiera esa cantidad. */
+function faltaCPDelEnvio() {
+  return Object.keys(cart).length > 0 && !entregaPersonalActiva() && !juntarPendienteActivo()
+    && document.getElementById("customer-cp").value.trim().length !== 5;
+}
+
 function updateTransferNote() {
   const oldNote = document.getElementById("cart-mp-surcharge-note");
   if (oldNote) oldNote.classList.add("hidden");
@@ -6321,11 +6335,20 @@ function updateTransferNote() {
   const t = cartPayTotals();
   renderExtrasUI();
   const save = t.card - t.transfer;
-  document.getElementById("pay-opt-transfer-total").textContent = has ? formatPrice(t.transfer) : "";
-  document.getElementById("pay-opt-card-total").textContent = has ? formatPrice(t.card) : "";
+  const falta = faltaCPDelEnvio();
+  const masEnvio = falta ? " + envío" : "";
+  document.getElementById("pay-opt-transfer-total").textContent = has ? formatPrice(t.transfer) + masEnvio : "";
+  document.getElementById("pay-opt-card-total").textContent = has ? formatPrice(t.card) + masEnvio : "";
   document.getElementById("pay-opt-transfer-note").textContent = has && save > 0.5 ? `Ahorras ${formatPrice(save)}` : "Sin comisión";
-  document.getElementById("pay-card-amount").textContent = formatPrice(t.card);
+  document.getElementById("pay-card-amount").textContent = formatPrice(t.card) + masEnvio;
   const amount = document.getElementById("pay-transfer-amount");
+  const texto = document.getElementById("pay-transfer-texto");
+  if (texto) texto.textContent = falta ? "" : "Transfiere exactamente";
+  alternarSiExiste("cart-bank-details", "!hidden", falta);
+  if (falta) {
+    amount.innerHTML = `<button type="button" data-ir-cp class="tap font-semibold text-rose-ink underline underline-offset-2">Pon tu código postal</button> para ver tu total con envío y los datos para transferir`;
+    return;
+  }
   amount.innerHTML = `<strong>${formatPrice(t.transfer)}</strong> <button type="button" data-copy="${t.transfer.toFixed(2)}" class="tap ml-1 align-middle text-xs font-semibold text-rose-ink underline">Copiar</button>`;
 }
 
@@ -6342,7 +6365,7 @@ function updatePayMethodUI() {
 function renderGrandTotal() {
   const t = cartPayTotals();
   const m = selectedPayMethod();
-  document.getElementById("cart-grand-total-label").textContent = m === "card" ? "Total con tarjeta" : m === "transfer" ? "Total por transferencia" : cartReventa().conNacional ? "Total estimado" : "Total, falta tu envío";
+  document.getElementById("cart-grand-total-label").textContent = faltaCPDelEnvio() ? "Total, falta tu envío" : m === "card" ? "Total con tarjeta" : m === "transfer" ? "Total por transferencia" : cartReventa().conNacional ? "Total estimado" : "Total, falta tu envío";
   document.getElementById("cart-grand-total").textContent = formatPrice(m === "card" ? t.card : t.transfer);
   // "Total productos" sobra si abajo sale el mismo número.
   const filaProductos = document.getElementById("cart-total-row");
@@ -6493,8 +6516,10 @@ function updateCartSteps() {
   const show = Object.keys(cart).length > 0 && !form.classList.contains("hidden");
   nav.classList.toggle("hidden", !show);
   if (!show) return;
-  const done = CART_STEPS.map((_, i) => cartStepDone(i));
-  const current = done.indexOf(false);
+  const listos = CART_STEPS.map((_, i) => cartStepDone(i));
+  const current = listos.indexOf(false);
+  // Sin palomita en un paso si todavía falta uno anterior.
+  const done = listos.map((ok, i) => ok && (current < 0 || i < current));
   nav.querySelector("ol").innerHTML = CART_STEPS.map((st, i) => {
     const cls = done[i] ? "bg-green-600 text-white" : i === current ? "bg-rose-deep text-cream" : "bg-ink/10 text-ink/60";
     return `${i ? `<li aria-hidden="true" class="h-px flex-1 min-w-2 ${done[i - 1] ? "bg-green-600" : "bg-ink/15"}"></li>` : ""}
@@ -7451,7 +7476,26 @@ function prepararCarritoDirecciones() {
     const p = direccionPrincipal();
     if (p && !document.getElementById("customer-street").value.trim()) usarDireccionEnCarrito(p);
     else renderCartDirecciones();
+    if (!p) ponerDatosDeCuenta();
   });
+}
+
+/* Sin dirección guardada, al menos no tiene que volver a escribir su nombre
+   ni su teléfono: salen de su cuenta (una sola vez por visita). */
+let datosDeCuentaPedidos = false;
+async function ponerDatosDeCuenta() {
+  if (!myAccountCache.name && !datosDeCuentaPedidos) {
+    datosDeCuentaPedidos = true;
+    try {
+      const res = await fetch("/.netlify/functions/customer-orders", { headers: { Authorization: `Bearer ${getCustomerToken()}` } });
+      if (!res.ok) return;
+      const d = await res.json();
+      myAccountCache = { name: d.name || "", phone: d.phone || "", phoneCountry: d.phoneCountry || "", email: d.email || "" };
+      const pais = document.getElementById("customer-phone-country");
+      if (d.phoneCountry === "US" && pais && !document.getElementById("customer-phone").value) pais.value = "US";
+    } catch (err) { return; }
+  }
+  if (getCustomerToken()) updateCartLoginGate();
 }
 
 /* Mi cuenta → Mis direcciones: ver, agregar, editar, borrar y elegir la principal. */
@@ -7960,6 +8004,8 @@ function renderAccountDashboard(orders) {
   const pieces = paid.reduce((s, o) => s + (o.items || []).reduce((t, it) => t + (it.qty || 0), 0), 0);
   const spent = paid.reduce((s, o) => s + (o.grandTotal || 0), 0);
   const kpi = (n, label) => `<div class="rounded-2xl bg-white/85 px-2 py-2.5 text-center shadow-sm"><b class="block text-base font-bold text-ink tabular-nums">${n}</b><span class="text-[11px] text-ink/70">${label}</span></div>`;
+  // Todavía sin compras: tres ceros no dicen nada.
+  document.getElementById("account-kpis").classList.toggle("hidden", !paid.length);
   document.getElementById("account-kpis").innerHTML =
     kpi(paid.length, paid.length === 1 ? "pedido" : "pedidos") + kpi(pieces.toLocaleString("es-MX"), "piezas") + kpi(formatPrice(spent).replace(/\.00$/, ""), "en compras");
 
@@ -8016,7 +8062,7 @@ function renderAccountQuick(orders) {
   tiles.push(tile('data-acct-action="favs"', "💗", "Mis favoritos", wishlist.size ? `${wishlist.size} guardado${wishlist.size === 1 ? "" : "s"}` : "Toca el ♡ en un producto", "bg-lilac/15"));
   tiles.push(tile('data-acct-action="skin"', "🧴", skin ? `Mi piel: ${escapeHtml(skin)}` : "¿Cuál es mi tipo de piel?", skin ? "Ver productos para mí" : "Haz el quiz en 1 minuto", "bg-[#eef8f2]"));
   tiles.push(tile('data-acct-action="whatsapp"', "💬", "Hablar con Mae", "Dudas de tus pedidos por WhatsApp", "bg-[#fff6e5]"));
-  tiles.push(tile('data-acct-action="swm"', "🇺🇸", "Mi dirección americana", "Compra en EE.UU. y te lo traemos a México", "bg-[#eef3ff] col-span-2"));
+  tiles.push(tile('data-acct-action="swm"', "🇺🇸", "Mi dirección americana", "Compra en EE.UU. y te lo traemos a México", lastPaid ? "bg-[#eef3ff] col-span-2" : "bg-[#eef3ff]"));
   el.innerHTML = tiles.slice(0, 5).join("");
 }
 
@@ -8044,7 +8090,7 @@ function renderAccountTop(paid) {
       return `<div class="snap-start shrink-0 w-[8.5rem] flex flex-col gap-1.5">
         <button type="button" data-open-product="${escapeAttr(p.id)}" class="aspect-square rounded-2xl bg-pill overflow-hidden"><img src="${escapeAttr(p.imagen || "")}" alt="" loading="lazy" class="w-full h-full object-contain" /></button>
         <p class="text-[11px] font-bold text-ink truncate">${escapeHtml(p.marca || "")}</p>
-        <p class="text-xs text-ink/80 leading-snug line-clamp-2 min-h-[2.4em]">${escapeHtml(p.nombre)}</p>
+        <p class="text-xs text-ink/80 leading-snug line-clamp-2 min-h-[2.4em]">${escapeHtml(nombreSinMarca(p.nombre, p.marca))}</p>
         <p class="text-[11px] text-ink/60">Has pedido ${qty} pz${qty === 1 ? "" : "s"}</p>
         <div class="flex items-center gap-1.5">
           <span class="text-sm font-bold text-ink tabular-nums flex-1">${formatPrice(p.precio)}</span>
@@ -8483,8 +8529,11 @@ async function loadMyOrders() {
     if (typeof renderPreventaAvisoCuenta === "function") renderPreventaAvisoCuenta();
     if (typeof renderMisCosas === "function") renderMisCosas(orders);
 
-    renderAccountOrdersStats(orders);
-    renderAccountOrdersRangeChips();
+    // Con pocos pedidos los filtros estorban: se ven todos de una vez.
+    if (orders.length > 5) {
+      renderAccountOrdersStats(orders);
+      renderAccountOrdersRangeChips();
+    }
     applyAccountOrdersFilter();
   } catch (err) {
     loadingEl.classList.add("hidden");

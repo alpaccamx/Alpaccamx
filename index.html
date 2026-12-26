@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261228b">
+<link rel="stylesheet" href="./styles.css?v=20261228c">
 <!-- Precargas: el navegador empieza a bajar estos archivos de inmediato,
      sin esperar a que corra app.js (que es quien pinta el banner).
      OJO: si cambias el PRIMER slide de CONFIG.HERO_SLIDES en app.js,
@@ -1102,14 +1102,20 @@
       <div class="flex items-start gap-2 pt-3">
         <input id="customer-consent" required type="checkbox"
           class="mt-1 h-4 w-4 shrink-0" />
-        <label for="customer-consent" class="text-xs text-ink/75">
+        <div class="text-xs text-ink/75">
+        <label for="customer-consent">
           He leído y acepto el <a href="./privacidad.html" target="_blank" rel="noopener" class="text-rose-ink underline">Aviso de Privacidad<span class="sr-only"> (se abre en una pestaña nueva)</span></a>,
           los <a href="./terminos.html" target="_blank" rel="noopener" class="text-rose-ink underline">Términos y Condiciones<span class="sr-only"> (se abre en una pestaña nueva)</span></a> y la
-          <a href="./reembolsos.html" target="_blank" rel="noopener" class="text-rose-ink underline">Política de Reembolsos<span class="sr-only"> (se abre en una pestaña nueva)</span></a>, y entiendo que en
+          <a href="./reembolsos.html" target="_blank" rel="noopener" class="text-rose-ink underline">Política de Reembolsos<span class="sr-only"> (se abre en una pestaña nueva)</span></a>. Puede haber retrasos en temporada alta, que no son motivo de cancelación ni reembolso, y mi envío va sin seguro si no lo agrego. *
+        </label>
+        <details class="mt-1">
+          <summary class="tap cursor-pointer list-none font-semibold text-rose-ink underline underline-offset-2 [&::-webkit-details-marker]:hidden">Ver detalles</summary>
+          <p class="mt-1">Entiendo que en
           <a href="./terminos.html#temporada-alta" target="_blank" rel="noopener" class="text-rose-ink underline">temporada alta<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
           (Buen Fin, Navidad, Reyes, ventas especiales, etc.) los tiempos de preparación y de la paquetería pueden alargarse, y que un retraso o que la respuesta a mis mensajes no sea inmediata no es motivo de cancelación ni de reembolso (los avisos generales se dan en el grupo de WhatsApp y es mi responsabilidad estar al pendiente de ellos). También entiendo que las guías de envío
-          <a href="./terminos.html#seguro" target="_blank" rel="noopener" class="text-rose-ink underline">no incluyen seguro<span class="sr-only"> (se abre en una pestaña nueva)</span></a> a menos que yo marque la casilla de seguro adicional de este formulario: sin esa casilla, mi paquete viaja sin seguro; si la marco, el seguro es de la paquetería (no de Alpacca) y se cobra junto con mi pedido. *
-        </label>
+          <a href="./terminos.html#seguro" target="_blank" rel="noopener" class="text-rose-ink underline">no incluyen seguro<span class="sr-only"> (se abre en una pestaña nueva)</span></a> a menos que yo marque la casilla de seguro adicional de este formulario: sin esa casilla, mi paquete viaja sin seguro; si la marco, el seguro es de la paquetería (no de Alpacca) y se cobra junto con mi pedido.</p>
+        </details>
+        </div>
       </div>
 
       <p id="cart-error" role="alert" class="hidden rounded-lg border border-rose-deep/30 bg-rose/10 px-3 py-2 text-sm text-rose-ink"></p>
@@ -1148,7 +1154,7 @@
 
       <div id="pay-transfer-panel" class="hidden space-y-3 rounded-xl border border-rose/30 bg-blush/20 p-3">
         <div>
-          <p class="text-sm font-semibold text-ink"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-deep text-cream text-xs mr-1">1</span> Transfiere exactamente <span id="pay-transfer-amount" class="tabular-nums"></span></p>
+          <p class="text-sm font-semibold text-ink"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-deep text-cream text-xs mr-1">1</span> <span id="pay-transfer-texto">Transfiere exactamente</span> <span id="pay-transfer-amount" class="tabular-nums"></span></p>
           <div id="cart-bank-details" class="hidden mt-2 rounded-lg bg-white border border-ink/10 p-3">
             <div id="cart-bank-details-body" class="text-sm text-ink/80 leading-relaxed"></div>
           </div>
@@ -1379,8 +1385,9 @@
         <div id="account-orders-list" class="space-y-3"></div>
         <div id="account-orders-empty" class="hidden text-center py-8">
           <img src="./assets/mascot.webp" width="192" height="192" alt="" aria-hidden="true" class="w-28 h-28 object-contain mx-auto mb-3" />
-          <p class="text-sm text-ink/75">Aún no tienes pedidos. ¡Tu primera rutina te espera!</p>
-          <a href="?ver=catalogo" data-acct-close class="inline-block mt-3 rounded-full bg-ink text-cream text-sm font-semibold px-5 py-2.5">Ver el catálogo</a>
+          <p class="text-sm text-ink/75">Aún no tienes pedidos. ¡Tu primera compra te espera!</p>
+          <a href="?ver=stock" data-acct-close class="inline-block mt-3 rounded-full bg-rose-deep text-cream text-sm font-semibold px-5 py-2.5">Ver Stock en México</a>
+          <a href="?ver=catalogo" data-acct-close class="block mt-3 text-sm font-semibold text-rose-ink underline">o el catálogo de Corea</a>
         </div>
         <p id="account-orders-filtered-empty" class="hidden text-center text-ink/75 text-sm py-6">No hay pedidos con ese filtro.</p>
         <p id="account-orders-loading" class="text-center text-ink/75 text-sm py-6">Cargando tus pedidos…</p>
@@ -1621,9 +1628,9 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261228b"></script>
-<script src="./swm.js?v=20261228b"></script>
-<script src="./preventa.js?v=20261228b"></script>
+<script src="./app.js?v=20261228c"></script>
+<script src="./swm.js?v=20261228c"></script>
+<script src="./preventa.js?v=20261228c"></script>
 <script src="./kits.js"></script>
 </body>
 </html>
