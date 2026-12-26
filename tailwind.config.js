@@ -9,9 +9,12 @@ module.exports = {
         // y texto sobre botones rosas).
         cream: "#ffffff",
         ink: "#111111",
-        // Gris casi blanco para fondos de fotos, cajitas y franjas. El rosa se
-        // guarda para el logo y lo que se toca (con rosa en todo, cansaba).
-        pill: "#f7f6f7",
+        // Azul muy claro para fondos de fotos y cajitas; "cielo" es el color de
+        // la portada, la franja de EE.UU. y el pie. El rosa se guarda para el
+        // logo y los botones para comprar (con rosa en todo, cansaba).
+        pill: "#f1f7fa",
+        nube: "#eaf4fa",
+        cielo: "#d3e8f4",
         // Rojo para descuentos (como el "40%" de StyleKorean).
         sale: "#fc123e",
         // Rosa de dos tonos: el rosa brillante (DEFAULT) es solo para
@@ -24,21 +27,22 @@ module.exports = {
           deep: "#cc3f77",
           ink: "#b0305f",
         },
-        // Lilac: DEFAULT para tintes, bordes y el anillo de foco; "band"
-        // para las franjas con texto crema encima (4.6:1); "ink" para
-        // texto lilac sobre fondos claros (etiquetas de caja).
+        // Azul de apoyo (se quedó con el nombre "lilac", que se usa en todo el
+        // sitio): DEFAULT para tintes, bordes y el anillo de foco; "band" para
+        // franjas con texto blanco (5.2:1); "ink" para texto sobre claro.
         lilac: {
-          DEFAULT: "#8b84ac",
-          band: "#766f96",
-          ink: "#696288",
+          DEFAULT: "#6a8ea8",
+          band: "#4c708b",
+          ink: "#3f637d",
         },
-        blush: "#f6cadb",
+        // Tinte de lo elegido y de los avisos (antes rosita, ahora azul).
+        blush: "#c3dfee",
       },
       fontFamily: {
-        // Inter: misma base latina que Pretendard (la fuente de
-        // StyleKorean), y sí está en Google Fonts.
-        display: ["Inter", "sans-serif"],
-        body: ["Inter", "sans-serif"],
+        display: ["Figtree", "sans-serif"],
+        body: ["Figtree", "sans-serif"],
+        // La letra del logo: solo la frase de la portada y los títulos de
+        // página de los servicios.
         logo: ["Ready to Party", "sans-serif"],
       },
     },

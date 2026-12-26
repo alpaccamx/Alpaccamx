@@ -216,7 +216,7 @@ function renderPreventaBanner() {
   el.classList.toggle("hidden", !visible);
   if (!visible) { el.innerHTML = ""; return; }
   const c = pv.config || {};
-  el.innerHTML = `<button type="button" data-pv-abrir class="w-full flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[#f8f5f7] to-[#efebf6] p-4 sm:p-5 text-left hover:shadow-md transition">
+  el.innerHTML = `<button type="button" data-pv-abrir class="w-full flex items-center gap-4 rounded-3xl bg-nube p-4 sm:p-5 text-left hover:shadow-md transition">
     <span class="shrink-0 w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-3xl" aria-hidden="true">🛍️</span>
     <span class="min-w-0 flex-1"><b class="block font-display text-lg sm:text-xl text-ink">${escapeHtml(c.titulo || "Preventa")}</b>
       <span class="block text-sm text-ink/75">${pv.abierta ? `Aparta con el ${c.anticipoPct || 50}%${pv.total ? ` · ${pv.total} productos` : ""}${c.cierre ? ` · ${escapeHtml(pvCierreTexto(c.cierre))}` : ""}` : "Ver mis apartados"}</span></span>
@@ -276,7 +276,7 @@ function renderSearchPreventa(lista, query) {
   box.dataset.q = query;
   const pct = (pv.config && pv.config.anticipoPct) || 50;
   const vis = lista.slice(0, 10);
-  box.innerHTML = `<div class="rounded-3xl bg-gradient-to-br from-[#f8f5f7] to-[#efebf6] p-4 sm:p-6">
+  box.innerHTML = `<div class="rounded-3xl bg-nube p-4 sm:p-6">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h3 class="font-display text-lg sm:text-xl text-ink">🛍️ En Sephora Sale (${lista.length})</h3>
       <span class="text-xs font-semibold text-rose-ink">Aparta con el ${pct}%</span>
@@ -307,7 +307,7 @@ function renderPreventa() {
     ["3", "Pagas el resto", "Más el envío, y te lo mando (o te lo entrego en Juárez)."],
   ].map(([n, t, d]) => `<li class="flex gap-3 rounded-2xl bg-white/70 p-3"><span class="shrink-0 w-7 h-7 rounded-full bg-rose-deep text-cream text-sm font-bold flex items-center justify-center">${n}</span><span><b class="block text-sm">${t}</b><span class="block text-xs text-ink/75">${d}</span></span></li>`).join("");
   box.innerHTML = `
-    <div class="rounded-3xl bg-gradient-to-br from-[#f8f5f7] to-[#efebf6] p-5 sm:p-7">
+    <div class="rounded-3xl bg-nube p-5 sm:p-7">
       <p class="text-xs font-bold uppercase tracking-wide text-rose-ink">${pv.abierta ? "¡Ya empezó la venta!" : "Esta venta ya terminó"}</p>
       <h2 id="preventa-title" class="font-display text-2xl sm:text-3xl text-ink mt-1">🛍️ ${escapeHtml(c.titulo || "Sephora Sale")}</h2>
       ${c.descripcion && pv.abierta ? `<p class="text-sm text-ink/80 mt-2 max-w-2xl">${escapeHtml(c.descripcion)}</p>` : ""}
@@ -657,7 +657,7 @@ function pvApartadoHTML(a) {
     <div class="mt-2 text-xs text-ink/75 space-y-0.5">${filas.map(([t, v]) => `<div class="flex justify-between gap-3"><span>${t}</span><span class="font-semibold text-ink">${v}</span></div>`).join("")}</div>
     ${a.entrega === "personal" ? '<p class="mt-2 text-xs text-ink/70">📍 Entrega personal en Ciudad Juárez</p>' : ""}
     ${a.status === "enviado" && a.guia ? `<p class="mt-2 text-sm">🚚 ${escapeHtml(a.paqueteria || "")} · Guía <b>${escapeHtml(a.guia)}</b></p>` : ""}
-    ${pvPuedeLiquidar(a) ? `<div class="mt-3 rounded-xl border-2 border-rose-deep/40 bg-[#fff6f9] p-3"><p class="text-sm"><b>¿Quieres liquidar ya?</b> Paga lo que falta de tus productos (<b>${fmt(pvRestoProductos(a))}</b>) y ${a.entrega === "envio" ? "cuando lleguen solo pagas el envío" : "cuando lleguen no pagas nada más"}.</p><button type="button" data-pv-liquidar="${escapeHtml(a.id)}" class="tap mt-2 w-full rounded-full bg-rose-deep px-5 py-3 text-sm font-bold text-cream hover:bg-rose-ink transition">💳 Liquidar mi pedido ahora</button></div>` : ""}
+    ${pvPuedeLiquidar(a) ? `<div class="mt-3 rounded-xl border-2 border-rose-deep/40 bg-pill p-3"><p class="text-sm"><b>¿Quieres liquidar ya?</b> Paga lo que falta de tus productos (<b>${fmt(pvRestoProductos(a))}</b>) y ${a.entrega === "envio" ? "cuando lleguen solo pagas el envío" : "cuando lleguen no pagas nada más"}.</p><button type="button" data-pv-liquidar="${escapeHtml(a.id)}" class="tap mt-2 w-full rounded-full bg-rose-deep px-5 py-3 text-sm font-bold text-cream hover:bg-rose-ink transition">💳 Liquidar mi pedido ahora</button></div>` : ""}
     ${pvPagoHTML(a)}
     ${a.status === "nuevo" && !a.vencido && !["pagado", "revision"].includes(a.anticipo.status) ? `<button type="button" data-pv-cancelar="${escapeHtml(a.id)}" class="mt-2 text-xs underline text-ink/60">Cancelar este apartado</button>` : ""}
   </article>`;
@@ -964,14 +964,14 @@ async function renderPreventaAvisoCuenta() {
     const etapa = pvEtapa(a);
     if (etapa) {
       const texto = a.adelantado && etapa === "resto" ? "Para liquidar tu pedido te falta pagar" : etapa === "resto" ? "¡Ya llegaron tus productos! Falta pagar el resto" : "Falta pagar tu anticipo para apartar";
-      return `<section class="rounded-3xl border-2 border-rose-deep/40 bg-[#fff6f9] p-4">
+      return `<section class="rounded-3xl border-2 border-rose-deep/40 bg-pill p-4">
       <p class="text-base font-bold">🛍️ Sephora Sale · ${escapeHtml(a.folio)}</p>
       <p class="mt-1 text-sm text-ink/80">${texto}: <b>${fmt(a[etapa].monto)}</b></p>
       <button type="button" data-pv-ir-pagar="${escapeHtml(a.id)}" class="tap mt-3 w-full rounded-full bg-rose-deep px-5 py-3 text-sm font-bold text-cream hover:bg-rose-ink transition">💳 Pagar o subir mi comprobante</button>
     </section>`;
     }
     if (pvPuedeLiquidar(a)) {
-      return `<section class="rounded-3xl border-2 border-rose-deep/40 bg-[#fff6f9] p-4">
+      return `<section class="rounded-3xl border-2 border-rose-deep/40 bg-pill p-4">
       <p class="text-base font-bold">🛍️ Sephora Sale · ${escapeHtml(a.folio)}</p>
       <p class="mt-1 text-sm text-ink/80">Tu pedido ya está apartado. ¿Quieres <b>liquidarlo ya</b>? Te faltan <b>${fmt(pvRestoProductos(a))}</b>${a.entrega === "envio" ? " y al llegar solo pagas el envío" : ""}.</p>
       <button type="button" data-pv-liquidar-ya="${escapeHtml(a.id)}" class="tap mt-3 w-full rounded-full bg-rose-deep px-5 py-3 text-sm font-bold text-cream hover:bg-rose-ink transition">💳 Liquidar mi pedido</button>

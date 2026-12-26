@@ -91,7 +91,7 @@ function kitCardHTML(kit) {
         <span class="absolute top-2 right-2 z-10 rounded-full bg-[#5b2a2a] text-cream text-lg sm:text-xl font-extrabold px-3.5 py-1 shadow-md ring-2 ring-white">x${l.qty}</span>
         <button type="button" data-open-product="${escapeAttr(p.id)}" aria-label="Ver ${escapeAttr(p.nombre)}" class="tap text-left cursor-pointer">
           <img src="${escapeAttr(img)}" alt="" loading="lazy" decoding="async" class="w-full aspect-square object-contain rounded-xl bg-white" />
-          <p class="mt-2 text-xs font-bold uppercase tracking-wide text-rose-deep">${escapeHtml(p.marca || "")}</p>
+          <p class="mt-2 text-xs font-medium text-ink/60">${escapeHtml(p.marca || "")}</p>
           <p class="text-sm text-ink leading-snug line-clamp-2">${escapeHtml(tonos.length > 1 ? p.nombre.replace(/\s\((#?[^)]*)\)$/, "") : p.nombre)}</p>
         </button>
         ${selector}
@@ -106,8 +106,8 @@ function kitCardHTML(kit) {
     .join("");
   return `
   <article class="rounded-3xl bg-gradient-to-b from-pill to-white border border-ink/10 p-5 sm:p-7 shadow-sm" aria-labelledby="kit-${kit.id}">
-    <p class="text-xs font-bold uppercase tracking-[0.3em] text-rose-deep/80">${tipoTxt}</p>
-    <h3 id="kit-${kit.id}" class="font-logo text-4xl sm:text-5xl text-ink leading-none mt-1">${kit.emoji} Kit Emprende ${escapeHtml(kit.nombre)}</h3>
+    <p class="text-sm font-semibold text-ink/60">${tipoTxt}</p>
+    <h3 id="kit-${kit.id}" class="titulo text-ink mt-1">${kit.emoji} Kit Emprende ${escapeHtml(kit.nombre)}</h3>
     <p class="mt-2 text-sm font-semibold text-ink/75">${t.lines.length} productos · ${t.piezas} piezas</p>
     <div class="mt-4 rounded-2xl bg-white border border-ink/10 p-4 space-y-1.5 text-sm tabular-nums">
       <div class="flex justify-between"><span>Productos</span><span>${formatPrice(t.productos)}</span></div>
