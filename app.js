@@ -2303,60 +2303,66 @@ function wireHeroControls() {
    ====================================================================== */
 const CATEGORY_MENU_OPTIONS = ["Skincare", "Suplementos"];
 
+/* Cada renglón: ícono, título y una línea corta de qué es. `group` es el
+   encabezado bajo el que sale; el orden de aquí es el orden en el menú. */
 function getMenuItems() {
-  const items = [{ type: "link", label: "Skincare en nuestra bodega en Corea 🇰🇷", href: "#catalog-section" }];
-
-  if (americanoProducts.length) {
-    items.push({ type: "link", label: CONFIG.AMERICANO.TITLE || "Cosmético Americano", href: "#americano-section" });
-  }
+  const items = [];
+  const add = (group, item) => items.push({ group, type: "link", ...item });
 
   // Siempre visible (aunque la hoja de Stock todavía no termine de cargar):
   // la sección muestra sus productos en cuanto llegan.
-  items.push({ type: "link", label: "✅ Stock en México 🇲🇽", href: "#stock-section" });
-  const preventa = typeof preventaMenuItem === "function" && preventaMenuItem();
-  if (preventa) items.push(preventa);
-
-  items.push({ type: "link", label: "🇺🇸 Dirección americana · Compras en EE.UU.", href: "#swm-section" });
-  items.push({ type: "link", label: "🛍️ Personal shopper", href: "#ps-section" });
-  items.push({ type: "link", label: "🧮 Calculadora de comisiones", href: "#ps-calc" });
-  items.push({ type: "link", label: "🎁 Kits para emprender", href: "#kits-section" });
-
-  if (!document.getElementById("skintype-section").classList.contains("hidden")) {
-    items.push({ type: "link", label: "🧴 Test de tipo de piel · Arma tu rutina", href: "#skintype-section" });
+  add("Comprar", { icon: "📦", label: "Stock en México", sub: "Sin mínimo de compra", href: "#stock-section" });
+  add("Comprar", { icon: "🇰🇷", label: "Skincare de Corea", sub: "Desde nuestra bodega en Corea", href: "#catalog-section" });
+  if (americanoProducts.length) {
+    add("Comprar", { icon: "💄", label: CONFIG.AMERICANO.TITLE || "Cosmético Americano", href: "#americano-section" });
   }
+  const preventa = typeof preventaMenuItem === "function" && preventaMenuItem();
+  if (preventa) add("Comprar", preventa);
+  add("Comprar", { icon: "🎁", label: "Kits para emprender", href: "#kits-section" });
+
+  add("Compras en Estados Unidos", { icon: "🇺🇸", label: "Dirección americana", sub: "Compra tú y te lo traemos", href: "#swm-section" });
+  add("Compras en Estados Unidos", { icon: "🛍️", label: "Personal shopper", sub: "Mae compra por ti", href: "#ps-section" });
+  add("Compras en Estados Unidos", { icon: "🧮", label: "Calculadora", sub: "Cuánto te sale en pesos", href: "#ps-calc" });
 
   const brandsSection = document.getElementById("brands-section");
   if (brandsSection && !brandsSection.classList.contains("hidden")) {
     const brands = [...new Set(products.map((p) => p.marca).filter(Boolean))].sort();
-    items.push({ type: "brands", label: "Marcas", options: brands });
+    add("Explorar", { type: "brands", icon: "🏷️", label: "Marcas", options: brands });
   }
-
   const availableCategories = CATEGORY_MENU_OPTIONS.filter((cat) =>
     products.some((p) => p.categoria === cat)
   );
   if (availableCategories.length) {
-    items.push({ type: "categories", label: "Categorías", options: availableCategories });
+    add("Explorar", { type: "categories", icon: "🧴", label: "Categorías", options: availableCategories });
   }
-
   const countries = getCountryOptions();
   if (countries.length >= 2) {
-    items.push({ type: "country", label: "País", options: countries });
+    add("Explorar", { type: "country", icon: "🌎", label: "País", options: countries });
+  }
+  if (!document.getElementById("skintype-section").classList.contains("hidden")) {
+    add("Explorar", { icon: "✨", label: "Test de piel", sub: "Arma tu rutina", href: "#skintype-section" });
   }
 
   // Los videos tutoriales (ver HOWTO_VIDEOS): valor = clave del video.
-  items.push({ type: "tutorials", label: "▶️ Tutoriales", options: [
+  add("Ayuda", { type: "tutorials", icon: "▶️", label: "Tutoriales", options: [
     ["corea", "Cómo comprar en nuestra bodega en Corea"],
     ["direccion", "Cómo usar tu dirección americana"],
     ["compra", "Que Mae compre por mí"],
     ["envivo", "Compras en vivo en tiendas de EE.UU."],
     ["stock", "Cómo pedir lo que ya está en México (stock)"],
   ] });
+  add("Ayuda", { type: "account", icon: "👤", label: getCustomerToken() ? "Mis pedidos" : "Mi cuenta" });
+  const wa = whatsappHref(`Hola ${CONFIG.BUSINESS_NAME}! Tengo una pregunta.`);
+  if (wa) add("Ayuda", { type: "external", icon: "💬", label: "Escríbele a Mae", sub: "Por WhatsApp", href: wa });
 
   return items;
 }
 
 function menuItemHTML(item) {
-  const base = "block px-5 py-4 border-b border-ink/10 font-semibold uppercase text-sm tracking-wide";
+  const base = "flex w-full items-center gap-3 px-5 py-2.5 text-left hover:bg-blush/30 transition";
+  const cuerpo = `<span aria-hidden="true" class="w-10 h-10 shrink-0 rounded-full bg-blush/50 flex items-center justify-center text-lg">${item.icon || "🛍️"}</span>
+      <span class="flex-1 min-w-0"><span class="block font-semibold text-[15px] text-ink leading-tight">${escapeHtml(item.label)}</span>${item.sub ? `<span class="block text-xs text-ink/60 mt-0.5">${escapeHtml(item.sub)}</span>` : ""}</span>`;
+  const flecha = (d) => `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 text-ink/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
   if (item.type === "brands" || item.type === "categories" || item.type === "country" || item.type === "tutorials") {
     const key = item.type;
@@ -2367,20 +2373,17 @@ function menuItemHTML(item) {
       .map(
         ([v, label]) =>
           `<button type="button" ${optionAttr}="${escapeAttr(v)}"
-            class="block w-full text-left px-4 py-2 coarse:py-3 text-sm text-ink/75 hover:bg-blush/40 hover:text-ink transition">${item.type === "tutorials" ? "▶️ " : ""}${escapeHtml(label)}</button>`
+            class="block w-full text-left pl-[4.5rem] pr-5 py-2 coarse:py-3 text-sm text-ink/75 hover:bg-blush/40 hover:text-ink transition">${escapeHtml(label)}</button>`
       )
       .join("");
     return `<div data-${key}-dropdown>
-      <button type="button" data-${key}-toggle aria-expanded="false"
-        class="${base} w-full text-left text-ink/80 hover:text-ink transition inline-flex items-center justify-between">
-        ${escapeHtml(item.label)}
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-      </button>
+      <button type="button" data-${key}-toggle aria-expanded="false" class="${base}">${cuerpo}${flecha("M6 9l6 6 6-6")}</button>
       <div data-${key}-panel class="menu-panel hidden bg-blush/10">${dropdownOptions}</div>
     </div>`;
   }
-  return `<a href="${escapeAttr(item.href)}" data-menu-link
-    class="${base} text-ink/80 hover:text-ink transition">${escapeHtml(item.label)}</a>`;
+  if (item.type === "account") return `<button type="button" data-menu-account class="${base}">${cuerpo}${flecha("M9 6l6 6-6 6")}</button>`;
+  if (item.type === "external") return `<a href="${escapeAttr(item.href)}" target="_blank" rel="noopener" data-menu-link class="${base}">${cuerpo}${flecha("M9 6l6 6-6 6")}</a>`;
+  return `<a href="${escapeAttr(item.href)}" data-menu-link class="${base}">${cuerpo}${flecha("M9 6l6 6-6 6")}</a>`;
 }
 
 function wireMenuItems(container, onNavigate) {
@@ -2388,6 +2391,12 @@ function wireMenuItems(container, onNavigate) {
     link.addEventListener("click", () => {
       if (onNavigate) onNavigate();
     });
+  });
+
+  const cuenta = container.querySelector("[data-menu-account]");
+  if (cuenta) cuenta.addEventListener("click", () => {
+    if (onNavigate) onNavigate();
+    openAccountPanelDefault();
   });
 
   container.querySelectorAll("[data-brands-dropdown], [data-categories-dropdown], [data-country-dropdown], [data-tutorials-dropdown]").forEach((wrap) => {
@@ -2470,7 +2479,11 @@ document.addEventListener("keydown", (e) => {
 function renderMobileMenu() {
   const nav = document.getElementById("mobile-menu-items");
   const items = getMenuItems();
-  nav.innerHTML = items.map((item) => menuItemHTML(item)).join("");
+  const grupos = [...new Set(items.map((item) => item.group))];
+  nav.innerHTML = grupos.map((g) => `<div class="py-2 border-b border-ink/10 last:border-b-0">
+      <p class="px-5 pt-2 pb-1 text-xs font-semibold text-ink/55">${escapeHtml(g)}</p>
+      ${items.filter((item) => item.group === g).map((item) => menuItemHTML(item)).join("")}
+    </div>`).join("");
   wireMenuItems(nav, closeMobileMenu);
 }
 
@@ -2537,7 +2550,7 @@ function productCardHTML(p, { rank } = {}) {
       </div>
       <div class="pt-2.5 flex flex-col flex-1">
         <span class="text-xs font-medium text-ink/60 leading-tight truncate">${escapeHtml(p.marca || p.categoria)}</span>
-        <h3 class="text-sm font-semibold text-ink leading-snug mt-0.5 line-clamp-2 min-h-[2.75em]" title="${escapeAttr(p.nombre)}"><button type="button" data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="text-left hover:underline underline-offset-2">${escapeHtml(p.nombre)}</button></h3>
+        <h3 class="text-sm font-semibold text-ink leading-snug mt-0.5 line-clamp-2 min-h-[2.75em]" title="${escapeAttr(p.nombre)}"><button type="button" data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="text-left hover:underline underline-offset-2">${escapeHtml(nombreSinMarca(p.nombre, p.marca))}</button></h3>
         ${p.capacidad ? `<span class="text-xs text-ink/60">${escapeHtml(p.capacidad)}</span>` : ""}
         ${
           hasVariants
@@ -2669,6 +2682,28 @@ const TYPE_VARIANT_RE = /^(.*-\s*\d+\s+[A-Za-zÀ-ÿ]+)\s\(([^)]+)\)$/;
    atención. El nombre se acorta a "Body Mist · Champagne Toast" (la marca ya
    sale arriba de la tarjeta). */
 const sinAgrupar = (p) => p.enStock && /(bath\s*&\s*body|victoria['\u2019]?s\s*secret)/i.test(p.marca || "");
+/* El nombre sin la marca (que ya sale aparte, arriba): "Body Mist Bath &
+   Body Works" -> "Body Mist". Si al quitarla no queda casi nada, se deja. */
+function nombreSinMarca(nombre, marca) {
+  const n = String(nombre || "");
+  const m = String(marca || "").trim();
+  if (m.length < 3) return n;
+  const i = n.toLowerCase().indexOf(m.toLowerCase());
+  if (i < 0) return n;
+  const letra = /[\p{L}\p{N}]/u;
+  if (letra.test(n[i - 1] || "") || letra.test(n[i + m.length] || "")) return n;
+  // Solo si va al principio o al final: en medio ("and by mixsoon Bean…",
+  // "Ladies Kaminomoto EX") es parte del nombre de la línea.
+  const antes = n.slice(0, i).trim();
+  const despues = n.slice(i + m.length).trim();
+  const alInicio = !antes && !/^(x|by|&)\s/i.test(despues);
+  const alFinal = antes && !/\b(x|by|de|&)$/i.test(antes) && (!despues || /^[(·:,-]/.test(despues));
+  if (!alInicio && !alFinal) return n;
+  const limpio = `${n.slice(0, i)} ${n.slice(i + m.length)}`.replace(/\s+/g, " ").replace(/^[\s·:,-]+|[\s·:,-]+$/g, "").replace(/\(\s*\)/g, "").trim();
+  return limpio.length >= 4 ? limpio.charAt(0).toUpperCase() + limpio.slice(1) : n;
+}
+const tonoLimpio = (t) => String(t || "").replace(/^#\s*/, "");
+
 function nombreSuelto(p) {
   const m = SHADE_VARIANT_RE.exec(p.nombre || "");
   if (!m) return p;
@@ -2969,6 +3004,53 @@ function productShareUrl(p) {
   return `https://alpacca.mx/?p=${encodeURIComponent(p.stockSku || p.id)}`;
 }
 
+/* Los tonos se eligen por su foto. Los agotados también se pueden abrir: ahí
+   sale "Avísame cuando vuelva". */
+function sheetVariantsHTML(fam, p) {
+  if (!fam.variants.length) return "";
+  const hay = (v) => v.disponible && !(v.enStock && v.stockPiezas <= 0);
+  const lista = [...fam.variants].sort((a, b) => Number(hay(b)) - Number(hay(a)));
+  return `<div class="min-w-0">
+      <p class="text-xs font-semibold text-ink/75 mb-1.5">Elige tu versión (${lista.length})</p>
+      <div data-sheet-tonos role="group" aria-label="Versiones" class="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:max-h-64 sm:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${lista.map((v) => {
+        const on = v.id === p.id;
+        const nombre = tonoLimpio(splitBaseName(v).shade || v.nombre);
+        return `<button type="button" data-sheet-goto="${escapeAttr(v.id)}" aria-pressed="${on}" title="${escapeAttr(nombre)}" class="shrink-0 w-[4.75rem] flex flex-col items-center justify-start text-center">
+          <span class="block w-[4.75rem] h-[4.75rem] rounded-2xl overflow-hidden bg-pill border-2 transition ${on ? "border-rose-deep" : "border-transparent"} ${hay(v) ? "" : "opacity-40"}"><img src="${escapeAttr(v.imagen || placeholderImg(v.categoria || "Alpacca", "#e9c3be"))}" alt="" loading="lazy" class="w-full h-full object-contain" /></span>
+          <span class="block mt-1 text-[11px] leading-tight line-clamp-2 ${on ? "font-semibold text-rose-ink" : "text-ink/75"}">${escapeHtml(nombre)}</span>
+          ${hay(v) ? (v.preorden && !v.enStock ? `<span class="block text-[11px] text-ink/55">Preorden</span>` : "") : `<span class="block text-[11px] text-ink/55">Agotado</span>`}
+        </button>`;
+      }).join("")}</div></div>`;
+}
+
+/* "También te puede gustar": lo que se puede pedir ya, primero de la misma
+   categoría y marca. Desde Stock solo se sugiere Stock (no pide mínimo). */
+function sheetParecidosHTML(p, fam) {
+  const vistos = new Set([`${p.marca}||${fam.base}`]);
+  const puntos = (x) => (x.categoria === p.categoria ? 2 : 0) + (x.marca === p.marca ? 1 : 0);
+  const lista = products
+    .filter((x) => Boolean(x.enStock) === Boolean(p.enStock) && x.disponible && !(x.enStock && x.stockPiezas <= 0) && !x.preorden && !isCajaPresentacion(x) && x.imagen && puntos(x) > 0)
+    .sort((a, b) => puntos(b) - puntos(a) || (b.stockPiezas || 0) - (a.stockPiezas || 0))
+    .filter((x) => {
+      const k = `${x.marca}||${splitBaseName(x).base}`;
+      if (vistos.has(k)) return false;
+      vistos.add(k);
+      return true;
+    })
+    .slice(0, 8);
+  if (lista.length < 3) return "";
+  return `<div class="mt-6 border-t border-ink/10 pt-5">
+      <p class="font-display text-lg text-ink mb-3">También te puede gustar</p>
+      <div class="flex gap-3 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${lista.map((x) => `
+        <button type="button" data-sheet-goto="${escapeAttr(x.id)}" class="shrink-0 w-32 flex flex-col items-start justify-start text-left">
+          <span class="block w-32 h-32 rounded-2xl overflow-hidden bg-pill"><img src="${escapeAttr(x.imagen)}" alt="" loading="lazy" class="w-full h-full object-contain" /></span>
+          <span class="block w-full mt-1.5 text-xs text-ink/60 truncate">${escapeHtml(x.marca || "")}</span>
+          <span class="block text-sm font-semibold text-ink leading-snug line-clamp-2">${escapeHtml(nombreSinMarca(splitBaseName(x).base, x.marca))}</span>
+          <span class="block text-sm font-bold tabular-nums mt-0.5">${precioConAntesHTML(x)}</span>
+        </button>`).join("")}</div>
+    </div>`;
+}
+
 function renderProductSheet(p) {
   const fam = productFamily(p);
   const sku = p.stockSku || p.id;
@@ -2983,6 +3065,10 @@ function renderProductSheet(p) {
   const shareText = `${p.marca ? `${p.marca} ` : ""}${fam.base} en Alpacca: ${url}`;
   const img = p.imagen || placeholderImg(p.categoria || "Alpacca", "#e9c3be");
   const presLabelsList = fam.presentations.length ? presLabels(fam.presentations) : [];
+  // "- 10 Colores" sobra: los tonos salen abajo con su número.
+  const base = nombreSinMarca(fam.base, p.marca);
+  const titulo = fam.variants.length ? base.replace(/\s*-\s*\d+\s+(colores|tonos|tipos|tallas|versiones|opciones)$/i, "") : base;
+  const tono = tonoLimpio(fam.shade);
   document.getElementById("product-crumb").textContent = [p.categoria, p.marca].filter(Boolean).join(" · ");
   document.getElementById("product-body").innerHTML = `
     <div class="grid gap-5 sm:grid-cols-2 sm:gap-8">
@@ -2997,7 +3083,7 @@ function renderProductSheet(p) {
       <div class="flex flex-col gap-4 min-w-0">
         <div>
           ${p.marca ? `<button type="button" data-sheet-brand="${escapeAttr(p.marca)}" class="text-sm font-bold text-ink hover:underline underline-offset-2">${escapeHtml(p.marca)}</button>` : ""}
-          <h2 id="product-title" class="font-display text-xl sm:text-2xl text-ink leading-snug mt-0.5 [text-wrap:balance]">${escapeHtml(p.nombre)}</h2>
+          <h2 id="product-title" class="font-display text-xl sm:text-2xl text-ink leading-snug mt-0.5 [text-wrap:balance]">${escapeHtml(titulo)}${tono ? ` <span class="block text-base font-semibold text-rose-ink">${escapeHtml(tono)}</span>` : ""}</h2>
           ${p.capacidad ? `<p class="text-sm text-ink/70 mt-1">${escapeHtml(p.capacidad)}</p>` : ""}
           ${summary && summary.count ? `<button type="button" data-view-reviews="${escapeAttr(sku)}" data-view-reviews-name="${escapeAttr(p.nombre)}" class="mt-1.5 inline-flex items-center gap-1 text-sm text-ink/80 hover:text-ink">${starIconHTML(true, "w-4 h-4")}<b>${summary.avg}</b> · ${summary.count} reseña${summary.count === 1 ? "" : "s"}</button>` : ""}
         </div>
@@ -3009,23 +3095,19 @@ function renderProductSheet(p) {
             return `<button type="button" data-sheet-goto="${escapeAttr(x.id)}" aria-pressed="${on}"
               class="text-left rounded-xl border-2 px-3 py-2 transition ${on ? "border-rose-deep bg-blush/30" : "border-ink/15 hover:border-ink/40"}">
               <span class="block text-sm font-semibold text-ink">${escapeHtml(presLabelsList[i])}</span>
-              <span class="block text-sm tabular-nums text-ink">${formatPrice(x.precio)}</span>
+              <span class="block text-sm tabular-nums text-ink">${sinCentavos(x.precio)}</span>
               ${unit ? `<span class="block text-xs text-ink/70 tabular-nums">${formatPrice(x.precio / Number(unit[1]))} c/u</span>` : ""}
             </button>`;
           }).join("")}</div></div>` : p.presentacion ? `<div>${presentacionTagHTML(p)}</div>` : ""}
-        ${fam.variants.length ? `<div>
-          <label for="sheet-variant" class="block text-xs font-semibold text-ink/75 mb-1.5">Tono o versión</label>
-          <select id="sheet-variant" data-sheet-variant class="w-full rounded-lg border border-ink/20 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-rose/30">
-            ${fam.variants.map((v) => `<option value="${escapeAttr(v.id)}"${v.id === p.id ? " selected" : ""}${v.disponible ? "" : " disabled"}>${escapeHtml(splitBaseName(v).shade || v.nombre)}${v.disponible ? (v.preorden ? " (preorden)" : "") : " (agotado)"}</option>`).join("")}
-          </select></div>` : ""}
+        ${sheetVariantsHTML(fam, p)}
         <div class="tabular-nums leading-tight">
           <p class="text-2xl font-bold text-ink">${precioConAntesHTML(p, "text-base")} <span class="text-sm font-medium text-ink/70">por transferencia</span></p>
-          ${p.precioTarjeta && p.precioTarjeta > p.precio + 0.5 ? `<p class="text-sm text-ink/70 mt-1">Con tarjeta: ${formatPrice(p.precioTarjeta)}</p>` : ""}
+          ${p.precioTarjeta && p.precioTarjeta > p.precio + 0.5 ? `<p class="text-sm text-ink/70 mt-1">Con tarjeta: ${sinCentavos(p.precioTarjeta)}</p>` : ""}
           ${boxUnitPriceHTML(p).replace("text-xs", "text-sm")}
         </div>
         <p class="text-sm text-ink/80">${p.enStock
-          ? `✅ <b>Stock en México</b>: entrega inmediata y sin pedido mínimo. ${stockBadgeHTML(p)}`
-          : `🇰🇷 Se pide a Corea. Cuenta para el pedido mínimo de ${formatPrice(CONFIG.MIN_ORDER_MXN || 0)}.`}</p>
+          ? `✅ <b>Stock en México</b>, sin pedido mínimo. ${stockBadgeHTML(p)}`
+          : `🇰🇷 Se pide a Corea. Pedido mínimo: ${sinCentavos(CONFIG.MIN_ORDER_MXN || 0)}.`}</p>
         ${p.preorden && !p.enStock ? `<p class="rounded-xl bg-[#fff6e5] border border-[#e8c67a] px-3 py-2 text-sm text-[#6b4700]">⏳ <b>${preordenAviso(p).replace(/^Preorden:/, "Preorden:</b>")}</p>` : ""}
         <div data-sheet-actions class="flex flex-col gap-2">
           ${out
@@ -3050,16 +3132,22 @@ function renderProductSheet(p) {
         </div>
       </div>
     </div>
+    ${sheetParecidosHTML(p, fam)}
     <div data-sheet-stickybar aria-hidden="true" class="sm:hidden sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-cream/95 backdrop-blur border-t border-ink/10 flex items-center gap-3 transition duration-200 translate-y-full opacity-0 pointer-events-none">
       <div class="min-w-0 flex-1 leading-tight tabular-nums">
         <p class="text-lg font-bold text-ink">${precioConAntesHTML(p, "text-sm")}</p>
-        <p class="text-xs text-ink/70 truncate">${escapeHtml(p.nombre)}</p>
+        <p class="text-xs text-ink/70 truncate">${escapeHtml(tono ? `${titulo} · ${tono}` : titulo)}</p>
       </div>
       ${out
         ? `<button type="button" tabindex="-1" data-restock="${escapeAttr(p.id)}" data-restock-name="${escapeAttr((p.marca ? p.marca + " -- " : "") + p.nombre)}" data-restock-sku="${escapeAttr(p.sku || p.id)}" data-restock-marca="${escapeAttr(p.marca || "")}"
             class="h-12 shrink-0 rounded-full border border-rose/60 px-5 text-rose-ink font-semibold">🔔 Avísame</button>`
         : `<button type="button" tabindex="-1" data-sheet-add="${escapeAttr(p.id)}" class="h-12 shrink-0 rounded-full bg-rose-deep px-6 text-cream font-semibold hover:bg-rose-ink transition">${p.preorden && !p.enStock ? "Preordenar" : "Agregar al carrito"}</button>`}
     </div>`;
+  // El tono elegido a la vista, aunque la fila de tonos sea larga.
+  const fila = document.querySelector("#product-body [data-sheet-tonos]");
+  const elegido = fila && fila.querySelector('[aria-pressed="true"]');
+  if (elegido) fila.scrollTop = elegido.offsetTop - fila.offsetTop - 60;
+  if (elegido) fila.scrollLeft = elegido.offsetLeft - fila.offsetLeft - fila.clientWidth / 2 + elegido.clientWidth / 2;
   watchSheetStickyBar();
   loadProductInfo(p);
 }
@@ -3192,9 +3280,6 @@ function initProductSheet() {
         navigator.clipboard.writeText(copy.dataset.sheetCopy).then(done).catch(() => {});
       }
     }
-  });
-  overlay.addEventListener("change", (e) => {
-    if (e.target.matches("[data-sheet-variant]")) openProductSheet(e.target.value);
   });
 }
 
@@ -3757,6 +3842,13 @@ function renderStockRail() {
   const mas = document.getElementById("stock-rail-more");
   mas.textContent = `Ver los ${todos.length}`;
   mas.onclick = () => openStockSection();
+  // En celular el enlace de arriba queda bajo el botón de WhatsApp: ahí va
+  // como botón al final de la fila.
+  const masAbajo = document.getElementById("stock-rail-more-abajo");
+  if (masAbajo) {
+    masAbajo.textContent = `Ver los ${todos.length} productos en México`;
+    masAbajo.onclick = () => openStockSection();
+  }
 }
 
 /* ======================================================================
@@ -3993,9 +4085,23 @@ function renderSkinTypeSection() {
   try { saved = JSON.parse(localStorage.getItem(SKIN_PROFILE_KEY) || "null"); } catch (err) { saved = null; }
   if (saved && saved.tipo) {
     showQuizResult(saved);
-  } else {
+  } else if (!quizIndex) { // si ya va contestando, no se le regresa al principio
     resetSkinQuiz();
   }
+  plegarQuiz();
+}
+
+/* En la portada el test es solo una tarjeta con su botón; las preguntas
+   salen al tocarlo, y siempre en su propia vista (?ver=…). */
+let quizAbierto = false;
+function plegarQuiz() {
+  const btn = document.getElementById("quiz-empezar");
+  const quiz = document.getElementById("skin-quiz");
+  if (!btn || !quiz) return;
+  const conResultado = !document.getElementById("skin-quiz-result-head").classList.contains("hidden");
+  const plegado = !quizAbierto && !conResultado && quizIndex === 0 && currentHomeView !== "piel";
+  btn.classList.toggle("hidden", !plegado);
+  if (!conResultado) quiz.classList.toggle("hidden", plegado);
 }
 
 function resetSkinQuiz() {
@@ -4583,6 +4689,7 @@ function showHomeView(view, route) {
   document.getElementById("swm-section").classList.toggle("hidden", view !== "swm");
   document.getElementById("ps-section").classList.toggle("hidden", view !== "ps");
   document.getElementById("kits-section").classList.toggle("hidden", view !== "kits");
+  plegarQuiz();
 }
 
 function renderSearchResults(query, { restore = false } = {}) {
@@ -6208,6 +6315,9 @@ function renderGrandTotal() {
   const m = selectedPayMethod();
   document.getElementById("cart-grand-total-label").textContent = m === "card" ? "Total con tarjeta" : m === "transfer" ? "Total por transferencia" : cartReventa().conNacional ? "Total estimado" : "Total, falta tu envío";
   document.getElementById("cart-grand-total").textContent = formatPrice(m === "card" ? t.card : t.transfer);
+  // "Total productos" sobra si abajo sale el mismo número.
+  const filaProductos = document.getElementById("cart-total-row");
+  if (filaProductos) filaProductos.classList.toggle("hidden", cartCount() > 0 && document.getElementById("cart-total").textContent === document.getElementById("cart-grand-total").textContent);
   renderExtrasUI();
   renderCouponUI();
   actualizarReventa();
@@ -8505,8 +8615,15 @@ document.addEventListener("DOMContentLoaded", () => {
   cargarPendientesEnvio();
   document.getElementById("quote-success-close").addEventListener("click", closeQuoteSuccess);
 
+  const empezar = document.getElementById("quiz-empezar");
+  if (empezar) empezar.addEventListener("click", () => {
+    quizAbierto = true;
+    plegarQuiz();
+  });
   document.getElementById("quiz-retake").addEventListener("click", () => {
+    quizAbierto = true;
     resetSkinQuiz();
+    plegarQuiz();
     document.getElementById("skintype-section").scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   });
   document.getElementById("skin-routine-add").addEventListener("click", addSkinRoutineToCart);
