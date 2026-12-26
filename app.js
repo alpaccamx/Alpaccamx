@@ -4787,6 +4787,36 @@ function marcarBarraAbajo(view) {
   });
 }
 
+/* Si quedó abierta (o Safari regresó) una copia vieja de la página, se recarga
+   sola para que no se mezcle el diseño de antes con el de ahora. No se recarga
+   si está escribiendo o tiene algo abierto; el carrito está guardado. */
+function vigilarVersion() {
+  const version = (html) => (/app\.js\?v=([\w-]+)/.exec(html) || [])[1] || "";
+  const tag = document.querySelector('script[src*="app.js?v="]');
+  const mia = version(tag ? tag.getAttribute("src") : "");
+  if (!mia) return;
+  const ocupada = () => /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")
+    || [...document.querySelectorAll('[role="dialog"]')].some((d) => !d.inert && d.getClientRects().length && getComputedStyle(d).pointerEvents !== "none" && !/translate-x-full/.test(d.className));
+  const revisar = async () => {
+    try {
+      const res = await fetch("/index.html", { cache: "no-store" });
+      const nueva = res.ok ? version(await res.text()) : "";
+      if (!nueva || nueva === mia || ocupada()) return;
+      if (sessionStorage.getItem("alpacca_recargada") === nueva) return; // una sola vez por versión
+      sessionStorage.setItem("alpacca_recargada", nueva);
+      location.reload();
+    } catch (err) { /* sin conexión: se queda como está */ }
+  };
+  const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+  if (!nav || !nav.transferSize || nav.type === "back_forward") setTimeout(revisar, 1500); // salió de la memoria del navegador
+  window.addEventListener("pageshow", (e) => { if (e.persisted) revisar(); });
+  let seFue = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) seFue = Date.now();
+    else if (seFue && Date.now() - seFue > 10 * 60 * 1000) revisar();
+  });
+}
+
 function initBarraAbajo() {
   const barra = document.getElementById("barra-abajo");
   if (!barra) return;
@@ -5183,7 +5213,7 @@ function listingControlsHTML(key, total) {
   if (cfg.filters.includes("precio")) {
     parts.push(listingSelectHTML("precio", "Precio", [{ value: "", label: "Precio" }, ...PRICE_RANGES.map((r) => ({ value: r.key, label: r.label }))], f.precio));
   }
-  const orden = listingSelectHTML("sort", "Ordenar por", SORTS.map((o) => ({ value: o.key, label: o.key ? o.label : "Ordenar: recomendados" })), st.sort, "flex-1 min-w-0 sm:flex-none sm:max-w-[13rem] sm:order-1")
+  const orden = listingSelectHTML("sort", "Ordenar por", SORTS.map((o) => ({ value: o.key, label: o.key === (cfg.defaultSort || "") ? `Ordenar: ${o.key === "marca" ? "por marca" : o.label.toLowerCase()}` : o.label })), st.sort, "flex-1 min-w-0 sm:flex-none sm:max-w-[13rem] sm:order-1")
     // En negro solo cuando la clienta cambió el orden.
     .replace(st.sort === (cfg.defaultSort || "") ? "border-rose-deep bg-rose-deep text-cream" : "\u0000", "border-ink/15 bg-white text-ink");
   if (cfg.filters.includes("disp")) {
@@ -9064,6 +9094,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initWhatsAppFloat();
   initBarraAbajo();
   vigilarTarjetas();
+  vigilarVersion();
   initAccountPanel();
   initPhoneMasks();
   initCartSteps();
