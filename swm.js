@@ -335,7 +335,7 @@ async function swmGuardarDirMx(form) {
 /* ---------------------------- Casillero ---------------------------- */
 function renderSwmCasillero() {
   const el = document.getElementById("swm-casillero");
-  const h = `<h3 class="font-logo text-[2rem] sm:text-[2.6rem] leading-none text-ink mb-3">Mi casillero</h3>`;
+  const h = `<h3 class="titulo text-ink mb-3">Mi casillero</h3>`;
   if (!getCustomerToken()) {
     el.innerHTML = swmFocusCompra ? h + swmLoginPrompt("💕 Tu cotización ya está lista. Inicia sesión (o crea tu cuenta con el correo que le diste a Mae) para verla y pagarla.") : "";
     return;
@@ -346,11 +346,11 @@ function renderSwmCasillero() {
   const P = swm.paquetes.filter((p) => p.status !== "cancelado");
   const tabs = [["paquetes", `Paquetes (${P.length})`], ["compras", `Compras (${swm.compras.filter((c) => c.status !== "cancelado").length})`], ["envios", `Envíos (${swm.envios.filter((e) => e.status !== "cancelado").length})`]];
   el.innerHTML = `${h}
-    <div class="rounded-3xl bg-gradient-to-br from-[#f8f5f7] to-[#efebf6] p-4">
+    <div class="rounded-3xl bg-nube p-4">
       ${swmPendientesHTML()}
       ${P.length ? `<p class="mt-3 px-1 text-xs text-ink/70">📦 ${P.filter((p) => p.status === "registrado").length} por llegar · ${P.filter((p) => p.status === "recibido" && !p.enMexicoAt).length} en EE.UU. · ${P.filter((p) => ["recibido", "en_envio"].includes(p.status) && p.enMexicoAt).length} en México · ${P.filter((p) => ["enviado", "entregado"].includes(p.status)).length} enviados</p>` : ""}
       <div class="mt-3 grid gap-2 sm:grid-cols-2">
-        ${[["paquete", "📦", "Registrar un paquete", "Ya compraste y lo mandaste a la dirección", "bg-[#fff4e0]"], ["compra", "🛍️", "Que Mae compre por mí", "Personal shopper: compras en línea", "bg-[#fde8f0]"]]
+        ${[["paquete", "📦", "Registrar un paquete", "Ya compraste y lo mandaste a la dirección", "bg-[#fff4e0]"], ["compra", "🛍️", "Que Mae compre por mí", "Personal shopper: compras en línea", "bg-nube"]]
           // Sin pendientes, el botón grande de arriba ya es "Registrar paquete".
           .filter(([f]) => f !== "paquete" || swmPendientes().length)
           .map(([f, ico, t, d, bg]) => `<button type="button" ${f === "compra" ? 'data-ps-open="linea"' : `data-swm-form="${f}"`} class="flex items-center gap-3 rounded-2xl bg-white px-3 py-3 text-left text-sm font-semibold hover:bg-white/80"><span class="shrink-0 w-11 h-11 rounded-xl ${bg} flex items-center justify-center text-2xl" aria-hidden="true">${ico}</span><span>${t}<span class="block text-xs font-normal text-ink/65">${d}</span></span></button>`).join("")}

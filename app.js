@@ -2128,6 +2128,8 @@ function normalizeHeroPos() {
 }
 
 function renderHeroSlide() {
+  // La portada nueva es fija: esto solo corre si la página trae el carrusel anterior.
+  if (!document.getElementById("hero-slides")) return;
   const slides = heroSlides();
   if (!slides.length) {
     document.getElementById("top").classList.add("hidden");
@@ -2168,6 +2170,7 @@ function heroShouldRun() {
 }
 
 function restartHeroTimer() {
+  if (!document.getElementById("hero-slides")) return;
   clearInterval(heroTimer);
   heroTimer = null;
   updateHeroPauseButton();
@@ -2195,6 +2198,7 @@ function updateHeroPauseButton() {
 }
 
 function wireHeroControls() {
+  if (!document.getElementById("hero-slides")) return;
   const hero = document.getElementById("top");
   const stage = document.getElementById("hero-slides");
   document.getElementById("hero-prev").addEventListener("click", () => {
@@ -2523,14 +2527,14 @@ function productCardHTML(p, { rank } = {}) {
   return `
     <div class="tarjeta group flex flex-col h-full"${presKeyAttr}${rank ? ` data-rank="${rank}"` : ""}>
       <div data-open-product="${abre}" class="foto-tarjeta cursor-pointer aspect-square ${isCajaPresentacion(p) ? "bg-lilac/15" : "bg-pill"} overflow-hidden relative">
-        ${rank ? `<span class="absolute top-0 left-0 z-10 min-w-[2rem] h-8 px-2 bg-white text-ink text-sm font-bold flex items-center justify-center rounded-br-2xl tabular-nums">${rank}</span>` : ""}
+        ${rank ? `<span class="absolute top-0 left-0 z-10 pl-3 pt-2 text-ink text-xl font-extrabold leading-none tabular-nums">${rank}</span>` : ""}
         <img data-card-img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" loading="lazy"
           class="w-full h-full object-contain group-hover:scale-[1.04] transition duration-300" />
         ${cardGalleryHTML(p, hasVariants)}
         <div data-card-badge class="absolute left-2 ${rank ? "bottom-2" : "top-2"}">${cardBadgeHTML(p)}</div>
         ${wishlistButtonHTML(p.id)}
       </div>
-      <div class="px-3 pt-2.5 pb-3 flex flex-col flex-1">
+      <div class="px-0.5 pt-3 pb-1 flex flex-col flex-1">
         <span class="text-[11px] font-medium text-ink/60 leading-tight truncate">${escapeHtml(p.marca || p.categoria)}</span>
         <h3 class="mt-0.5 min-h-[2.5rem]" title="${escapeAttr(p.nombre)}"><button type="button" data-open-product="${abre}" class="line-clamp-2 text-left text-sm font-semibold text-ink leading-5 hover:underline underline-offset-2">${escapeHtml(nombreSinMarca(p.nombre, p.marca))}</button></h3>
         <div class="mt-1 min-h-[1rem] flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-4 text-ink/60">${dato ? `<span>${escapeHtml(dato)}</span>` : ""}<span data-card-stock-badge class="empty:hidden">${hasVariants ? "" : stockBadgeHTML(p).replace(/piezas? disponibles?/, (t) => (/^pieza /.test(t) ? "disponible" : "disponibles"))}</span>${etiqueta}</div>
@@ -2547,9 +2551,9 @@ function productCardHTML(p, { rank } = {}) {
               ? `<button type="button" data-restock="${escapeAttr(p.id)}" aria-label="Avísame cuando vuelva ${escapeHtml(p.nombre)}" title="Avísame cuando vuelva" data-restock-name="${escapeAttr((p.marca ? p.marca + " -- " : "") + p.nombre)}" data-restock-sku="${escapeAttr(p.sku || p.id)}" data-restock-marca="${escapeAttr(p.marca || "")}"
                   class="tap ml-auto h-9 px-3 inline-flex items-center rounded-full border border-rose/60 text-rose-ink text-xs font-semibold hover:bg-rose/10 transition">Avísame</button>`
               : hasVariants
-              ? `<button type="button" data-open-product="${abre}" aria-label="Elegir la versión de ${escapeHtml(p.nombre)}" class="tap ml-auto h-9 px-4 inline-flex items-center rounded-full border-2 border-rose-deep bg-white text-rose-ink text-[13px] font-semibold hover:bg-rose-deep hover:text-cream transition">Elegir</button>`
+              ? `<button type="button" data-open-product="${abre}" aria-label="Elegir la versión de ${escapeHtml(p.nombre)}" class="tap ml-auto h-9 px-4 inline-flex items-center rounded-full bg-cielo text-ink text-[13px] font-bold hover:bg-rose-deep hover:text-cream transition">Elegir</button>`
               : `<button type="button" data-add="${escapeAttr(p.id)}" aria-label="${p.preorden ? "Preordenar" : "Agregar"} ${escapeHtml(p.nombre)} al carrito" title="${p.preorden ? "Preordenar" : "Agregar al carrito"}"
-                  class="tap ml-auto w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-full border-2 border-rose-deep bg-white text-rose-deep hover:bg-rose-deep hover:text-cream active:scale-90 transition">
+                  class="tap ml-auto w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-full bg-cielo text-ink hover:bg-rose-deep hover:text-cream active:scale-90 transition">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 </button>`
           }
@@ -3024,7 +3028,7 @@ function sheetParecidosHTML(p, fam) {
     .slice(0, 8);
   if (lista.length < 3) return "";
   return `<div class="mt-6 border-t border-ink/10 pt-5">
-      <p class="font-logo text-[1.75rem] leading-none text-ink mb-3">También te puede gustar</p>
+      <p class="titulo titulo-chico text-ink mb-3">También te puede gustar</p>
       <div class="flex gap-3 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${lista.map((x) => `
         <button type="button" data-sheet-goto="${escapeAttr(x.id)}" class="shrink-0 w-32 flex flex-col items-start justify-start text-left">
           <span class="block w-32 h-32 rounded-2xl overflow-hidden bg-pill"><img src="${escapeAttr(x.imagen)}" alt="" loading="lazy" class="w-full h-full object-contain" /></span>
@@ -3080,7 +3084,7 @@ function renderProductSheet(p) {
           </div>
           <p class="text-sm text-ink/70">Por transferencia${p.precioTarjeta && p.precioTarjeta > p.precio + 0.5 ? `<br>Con tarjeta ${sinCentavos(p.precioTarjeta)}` : ""}</p>
         </div>
-        <p class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm text-ink/85 ${p.enStock ? "bg-[#eaf6f0]" : "bg-[#f3edfb]"}"><span class="text-2xl leading-none" aria-hidden="true">${p.enStock ? "🇲🇽" : "🇰🇷"}</span><span>${p.enStock
+        <p class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm text-ink/85 ${p.enStock ? "bg-[#eaf6f0]" : "bg-nube"}"><span class="text-2xl leading-none" aria-hidden="true">${p.enStock ? "🇲🇽" : "🇰🇷"}</span><span>${p.enStock
           ? `<b class="block text-ink">Ya está en México</b>Sin pedido mínimo · ${p.stockPiezas > 0 ? `${p.stockPiezas} ${p.stockPiezas === 1 ? "disponible" : "disponibles"}` : "agotado"}`
           : `<b class="block text-ink">Se pide a Corea</b>Pedido mínimo de ${sinCentavos(CONFIG.MIN_ORDER_MXN || 0)}`}</span></p>
         ${fam.presentations.length ? `<div>
@@ -3852,7 +3856,7 @@ function tabPillsHTML(tabs, activeKey, attr) {
       const active = t.key === activeKey;
       return `<button type="button" ${attr}="${escapeAttr(t.key)}" aria-pressed="${active}"
         class="tap inline-flex items-center h-9 px-4 rounded-full text-[13px] font-medium whitespace-nowrap transition ${
-          active ? "bg-white border-2 border-rose-deep text-rose-ink font-semibold" : "bg-white border border-ink/15 text-ink/80 hover:border-ink/40"
+          active ? "bg-ink text-white font-semibold" : "bg-pill text-ink/80 hover:bg-cielo"
         }">${escapeHtml(t.label)}</button>`;
     })
     .join("");
@@ -3975,10 +3979,10 @@ function renderBestSellers() {
    Íconos redondos de accesos rápidos (debajo del banner), como los de
    StyleKorean. Cada uno lleva la foto de un producto de esa sección.
    ====================================================================== */
-/* Íconos ilustrados (assets/icons/, 240×240 sobre fondo rosita). Las
+/* Íconos ilustrados (assets/icons/cielo/, 240×240 sobre fondo azul clarito). Las
    categorías se buscan sin acentos ni mayúsculas; si una no tiene ícono,
    se usa la foto de uno de sus productos. */
-const QUICK_ICON_DIR = "./assets/icons/";
+const QUICK_ICON_DIR = "./assets/icons/cielo/";
 const CATEGORY_ICONS = {
   skincare: "skincare",
   maquillaje: "maquillaje",
@@ -4013,13 +4017,12 @@ function renderQuickIcons() {
   };
   const avail = products.filter((p) => !p.enStock);
   const icons = [];
-  if (products.some((p) => p.enStock)) icons.push({ key: "stock", label: "Stock en México", img: icon("stock") });
+  // Stock, Corea y EE.UU. ya tienen su entrada grande en la portada.
   icons.push({ key: "howto", label: "Cómo comprar", img: icon("como-comprar") });
 
   if (avail.some((p) => (p.destacado || []).includes("Best Seller"))) {
-    icons.push({ key: "best", label: "Best Seller", img: icon("best") });
+    icons.push({ key: "best", label: "Lo más vendido", img: icon("best") });
   }
-  icons.push({ key: "catalog", label: "Catálogo completo", img: icon("catalogo") });
   // Calculadora de Personal shopper (precio en dólares → pesos en México).
   if (typeof openPsCalc === "function") icons.push({ key: "calc", label: "Calculadora USA", emoji: "🧮" });
 
@@ -4046,7 +4049,7 @@ function renderQuickIcons() {
     .map(
       (ic) => `<button type="button" data-quick="${escapeAttr(ic.key)}"
         class="group shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2 text-center">
-        <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdecf2] overflow-hidden flex items-center justify-center ring-1 ring-rose/10 group-hover:ring-rose/50 group-hover:-translate-y-0.5 transition">
+        <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-nube overflow-hidden flex items-center justify-center group-hover:ring-2 ring-cielo transition">
           ${
             ic.img
               ? `<img src="${escapeAttr(ic.img)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />`
@@ -5988,7 +5991,7 @@ function pintarEnCarrito() {
     }
     if (!paso) {
       paso = document.createElement("div");
-      paso.className = "ml-auto h-10 w-[5.75rem] shrink-0 flex items-center justify-between rounded-full border-2 border-rose-deep bg-white text-rose-ink";
+      paso.className = "ml-auto h-10 w-[5.75rem] shrink-0 flex items-center justify-between rounded-full bg-rose-deep text-cream";
       paso.setAttribute("role", "group");
       paso.innerHTML = `<button type="button" data-paso-n="-1" aria-label="Quitar una pieza" class="h-full w-8 text-xl font-semibold leading-none">−</button>
         <span class="text-sm font-bold tabular-nums"></span>
