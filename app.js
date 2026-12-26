@@ -57,11 +57,11 @@ const CONFIG = {
   BUSINESS_NAME: "Mae",
 
   // Mensaje de la barra superior.
-  SHIPPING_MESSAGE: "📦 Stock sin mínimo de compra con 50% de descuento ✨",
+  SHIPPING_MESSAGE: "📦 Stock en México sin mínimo de compra ✨",
   // Mensajes que van rotando en la barra superior (cada pocos segundos).
   // Con "href", el mensaje se puede tocar (se abre en otra pestaña).
   TOP_BAR_MESSAGES: [
-    { text: "📦 Stock sin mínimo de compra con 50% de descuento ✨" },
+    { text: "📦 Stock en México sin mínimo de compra ✨" },
     { text: "💬 Únete a nuestro grupo de WhatsApp 👉", href: "https://chat.whatsapp.com/Jx4rYqxZvES93A4y4zvfXu" },
   ],
 
