@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261228i">
+<link rel="stylesheet" href="./styles.css?v=20261228j">
 <!-- Precargas: el navegador empieza a bajar estos archivos de inmediato,
      sin esperar a que corra app.js (que es quien pinta el banner).
      OJO: si cambias el PRIMER slide de CONFIG.HERO_SLIDES en app.js,
@@ -940,7 +940,7 @@
 
   <div id="cart-footer" class="border-t border-ink/10 px-5 py-4 space-y-4">
     <p class="text-xs text-ink/75 text-center leading-snug">El envío se calcula según peso y destino. Si hay algún ajuste, te avisamos antes de procesar tu pedido.</p>
-    <div class="space-y-1.5 tabular-nums">
+    <div class="space-y-1.5 tabular-nums rounded-2xl bg-pill p-4">
       <div id="cart-total-row" class="flex items-center justify-between font-semibold text-ink">
         <span id="cart-total-label">Total productos</span>
         <span id="cart-total">$0</span>
@@ -1002,69 +1002,69 @@
     </div>
 
     <form id="quote-form" class="space-y-3">
-      <p class="text-xs text-ink/75">Los campos marcados con * son obligatorios.</p>
+      <div class="flex items-baseline justify-between gap-3 !mt-6"><p class="font-logo text-[1.75rem] leading-none text-rose-deep">Tus datos</p><p class="text-xs text-ink/60">* obligatorio</p></div>
       <div>
         <label for="customer-name" class="block text-xs font-semibold text-ink/75 mb-1">Tu nombre *</label>
         <input id="customer-name" autocomplete="name" required type="text" placeholder="Nombre completo"
-          class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
+          class="w-full rounded-xl border border-ink/20 bg-white px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
       </div>
       <div>
         <label for="customer-phone" class="block text-xs font-semibold text-ink/75 mb-1">Tu teléfono *</label>
         <div class="flex gap-2">
           <select id="customer-phone-country" aria-label="País de tu teléfono"
-            class="shrink-0 rounded-lg border border-ink/20 bg-white/70 px-2 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac">
+            class="shrink-0 rounded-xl border border-ink/20 bg-white px-2 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac">
             <option value="MX" selected>🇲🇽 +52</option>
             <option value="US">🇺🇸 +1</option>
           </select>
           <input id="customer-phone" autocomplete="tel-national" required type="tel" placeholder="10 dígitos, ej. 663 104 9876"
-            class="flex-1 min-w-0 w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
+            class="flex-1 min-w-0 w-full rounded-xl border border-ink/20 bg-white px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
         </div>
         <p class="mt-1 text-xs text-ink/60">Si tu WhatsApp es de Estados Unidos, elige 🇺🇸 +1 para que te lleguen los avisos.</p>
       </div>
-      <fieldset id="cart-entrega-modo" class="pt-5 space-y-2">
-        <legend class="text-xs font-semibold text-ink/75 mb-1">¿Cómo lo quieres recibir? *</legend>
-        <label class="flex items-start gap-2 rounded-xl border-2 border-ink/15 bg-white/70 px-3 py-2.5 text-sm text-ink cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/20">
+      <fieldset id="cart-entrega-modo" class="!mt-7 space-y-2">
+        <legend class="font-logo text-[1.75rem] leading-none text-rose-deep mb-3">¿Cómo lo quieres?</legend>
+        <label class="flex items-start gap-2 rounded-2xl border-2 border-ink/15 bg-white/70 px-3 py-2.5 text-sm text-ink cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/20">
           <input type="radio" name="entrega-modo" value="envio" checked class="mt-0.5 w-5 h-5 shrink-0 accent-rose-deep" />
           <span><b>🚚 Envío a domicilio</b><span class="block text-xs text-ink/75">Por paquetería a todo México.</span></span>
         </label>
-        <label class="flex items-start gap-2 rounded-xl border-2 border-ink/15 bg-white/70 px-3 py-2.5 text-sm text-ink cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/20">
+        <label class="flex items-start gap-2 rounded-2xl border-2 border-ink/15 bg-white/70 px-3 py-2.5 text-sm text-ink cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/20">
           <input type="radio" name="entrega-modo" value="personal" class="mt-0.5 w-5 h-5 shrink-0 accent-rose-deep" />
           <span><b>📍 Entrega personal en Ciudad Juárez</b><span class="block text-xs text-ink/75">Sin costo de envío y sin llenar dirección. Te escribo para ponernos de acuerdo.</span></span>
         </label>
-        <label id="entrega-juntar-opcion" class="hidden flex items-start gap-2 rounded-xl border-2 border-ink/15 bg-white/70 px-3 py-2.5 text-sm text-ink cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/20">
+        <label id="entrega-juntar-opcion" class="hidden flex items-start gap-2 rounded-2xl border-2 border-ink/15 bg-white/70 px-3 py-2.5 text-sm text-ink cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/20">
           <input type="radio" name="entrega-modo" value="juntar" class="mt-0.5 w-5 h-5 shrink-0 accent-rose-deep" />
           <span><b>📦 Juntarlo con lo que ya tengo pendiente</b><span class="block text-xs text-ink/75">Va en la misma caja que <span id="entrega-juntar-lista"></span>, así que no pagas envío otra vez. Si la caja pesa más, al armarla se cobra la diferencia de envío. Si juntas con un pedido de Corea, Personal shopper o tu casillero, también la consolidación ($100); entre pedidos de stock no hay consolidación.</span></span>
         </label>
         <p id="entrega-juntar-login" class="hidden text-xs text-ink/75 px-1">📦 ¿Ya tienes un pedido sin enviar? <button type="button" data-juntar-login class="font-semibold text-rose-ink underline">Inicia sesión</button> para juntarlo y no pagar envío otra vez.</p>
       </fieldset>
-      <p data-dir-envio class="text-xs font-semibold text-ink/75 pt-3">📦 Datos de envío (para tu guía de paquetería)</p>
+      <p data-dir-envio class="font-logo text-[1.75rem] leading-none text-rose-deep !mt-7">Tu dirección</p>
       <div id="cart-saved-addr" class="hidden" data-dir-envio></div>
       <div data-dir-envio>
         <label for="customer-street" class="block text-xs font-semibold text-ink/75 mb-1">Calle y número *</label>
         <input id="customer-street" autocomplete="address-line1" required type="text" placeholder="Ej. Av. Reforma 123"
-          class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
+          class="w-full rounded-xl border border-ink/20 bg-white px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
       </div>
       <div data-dir-envio>
         <label for="customer-colonia" class="block text-xs font-semibold text-ink/75 mb-1">Colonia *</label>
         <input id="customer-colonia" autocomplete="address-line2" required type="text" placeholder="Ej. Roma Norte"
-          class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
+          class="w-full rounded-xl border border-ink/20 bg-white px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
       </div>
       <div class="grid grid-cols-2 gap-3" data-dir-envio>
         <div>
           <label for="customer-municipio" class="block text-xs font-semibold text-ink/75 mb-1">Municipio/Alcaldía *</label>
           <input id="customer-municipio" autocomplete="address-level2" required type="text" placeholder="Ej. Cuauhtémoc"
-            class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
+            class="w-full rounded-xl border border-ink/20 bg-white px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
         </div>
         <div>
           <label for="customer-cp" class="block text-xs font-semibold text-ink/75 mb-1">Código postal *</label>
           <input id="customer-cp" autocomplete="postal-code" required type="text" inputmode="numeric" maxlength="5" placeholder="Ej. 06700"
-            class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
+            class="w-full rounded-xl border border-ink/20 bg-white px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
         </div>
       </div>
       <div data-dir-envio>
         <label for="customer-estado" class="block text-xs font-semibold text-ink/75 mb-1">Estado *</label>
         <select id="customer-estado" autocomplete="address-level1" required
-          class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac">
+          class="w-full rounded-xl border border-ink/20 bg-white px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac">
           <option value="" selected disabled>Selecciona tu estado</option>
           <option>Aguascalientes</option>
           <option>Baja California</option>
@@ -1103,16 +1103,16 @@
       <div data-dir-envio>
         <label for="customer-referencias" class="block text-xs font-semibold text-ink/75 mb-1">Referencias (opcional)</label>
         <input id="customer-referencias" type="text" placeholder="Entre calles, color de fachada, portón..."
-          class="w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
+          class="w-full rounded-xl border border-ink/20 bg-white px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac" />
       </div>
       <details>
         <summary class="tap cursor-pointer list-none text-xs font-semibold text-rose-ink underline underline-offset-2 [&::-webkit-details-marker]:hidden">+ Agregar una nota</summary>
         <label for="customer-notes" class="sr-only">Notas (opcional)</label>
         <textarea id="customer-notes" rows="2" placeholder="Color, talla, comentarios..."
-          class="mt-2 w-full rounded-lg border border-ink/20 bg-white/70 px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac"></textarea>
+          class="mt-2 w-full rounded-xl border border-ink/20 bg-white px-3 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac"></textarea>
       </details>
-      <fieldset class="pt-3 space-y-2" aria-label="Extras opcionales para tu envío">
-        <legend class="text-xs font-semibold text-ink/75 mb-1">Extras para tu envío (opcional)</legend>
+      <fieldset class="!mt-6 space-y-2 rounded-2xl bg-pill p-4 [&>div]:clear-both" aria-label="Extras opcionales para tu envío">
+        <legend class="float-left w-full text-sm font-semibold text-ink mb-2">Extras <span class="font-normal text-ink/60">(opcional)</span></legend>
         <div class="flex items-start gap-2">
           <input id="extra-embalaje" type="checkbox" class="mt-1 h-4 w-4 shrink-0" />
           <label for="extra-embalaje" class="text-xs text-ink/85 flex-1">📦 Quiero <b>embalaje extra</b> para mi pedido <b>(+$50)</b></label>
@@ -1150,9 +1150,9 @@
 
       <!-- Forma de pago: primero se elige UNA y solo se ven sus pasos (antes
            salían las dos juntas y parecía que había que pagar dos veces). -->
-      <fieldset id="pay-method" class="space-y-2 pt-5">
-        <legend class="text-sm font-semibold text-ink mb-2">¿Cómo quieres pagar?</legend>
-        <label class="pay-opt flex items-center gap-3 rounded-xl border-2 border-ink/15 bg-white px-3 py-3 cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/30">
+      <fieldset id="pay-method" class="!mt-7 space-y-2">
+        <legend class="font-logo text-[1.75rem] leading-none text-rose-deep mb-3">¿Cómo pagas?</legend>
+        <label class="pay-opt flex items-center gap-3 rounded-2xl border-2 border-ink/15 bg-white px-3 py-3 cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/30">
           <input type="radio" name="pay-method" value="transfer" class="accent-rose-deep w-5 h-5 shrink-0" />
           <span class="flex-1 min-w-0">
             <span class="block text-sm font-semibold text-ink">🏦 Transferencia o depósito</span>
@@ -1160,7 +1160,7 @@
           </span>
           <span id="pay-opt-transfer-total" class="text-sm font-bold text-ink tabular-nums whitespace-nowrap"></span>
         </label>
-        <label class="pay-opt flex items-center gap-3 rounded-xl border-2 border-ink/15 bg-white px-3 py-3 cursor-pointer has-[:checked]:border-[#0074C2] has-[:checked]:bg-[#0074C2]/5">
+        <label class="pay-opt flex items-center gap-3 rounded-2xl border-2 border-ink/15 bg-white px-3 py-3 cursor-pointer has-[:checked]:border-[#0074C2] has-[:checked]:bg-[#0074C2]/5">
           <input type="radio" name="pay-method" value="card" class="accent-[#0074C2] w-5 h-5 shrink-0" />
           <span class="flex-1 min-w-0">
             <span class="block text-sm font-semibold text-ink">💳 Tarjeta (Mercado Pago)</span>
@@ -1557,10 +1557,10 @@
 <!-- Ficha de producto (se abre al tocar la foto o el nombre; dirección ?p=SKU) -->
 <div id="product-overlay" role="dialog" aria-modal="true" aria-labelledby="product-title" tabindex="-1" inert
   class="fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 opacity-0 pointer-events-none scrim flex items-end sm:items-center justify-center sm:p-4">
-  <div class="modal-card bg-cream w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl shadow-2xl">
-    <div class="sticky top-0 z-10 bg-cream/95 backdrop-blur flex items-center justify-between gap-2 pl-4 pr-2 py-1.5 border-b border-ink/10">
-      <span id="product-crumb" class="text-xs text-ink/70 truncate"></span>
-      <button id="product-close" type="button" aria-label="Cerrar ficha del producto" class="w-11 h-11 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 text-2xl leading-none transition-colors">&times;</button>
+  <div class="modal-card bg-cream w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl sm:rounded-3xl shadow-2xl">
+    <div class="sticky top-0 z-20 h-0 flex justify-end">
+      <span id="product-crumb" class="sr-only"></span>
+      <button id="product-close" type="button" aria-label="Cerrar ficha del producto" class="mt-3 mr-3 w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-white/90 text-ink/75 shadow backdrop-blur hover:text-ink hover:bg-white text-2xl leading-none transition-colors">&times;</button>
     </div>
     <div id="product-body" class="p-4 sm:p-6"></div>
   </div>
@@ -1656,7 +1656,7 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261228i"></script>
+<script src="./app.js?v=20261228j"></script>
 <script src="./swm.js?v=20261228e"></script>
 <script src="./preventa.js?v=20261228e"></script>
 <script src="./kits.js"></script>
