@@ -1642,7 +1642,7 @@ function csvToStockData(text) {
         precioAntesMXN: parseFloat(normalizeMoneyCell(get(iPrecioAntes))) || 0,
         nombre: get(iNombre),
         marca: get(iMarca),
-        imagen: get(iImagen),
+        imagen: fotoLocal(get(iImagen)),
         imagenGeneral: get(iImagenGeneral),
         imagenesExtra: get(iImagenesExtra).split("|").map((u) => u.trim()).filter(Boolean),
         descripcion: get(iDescripcion),
@@ -1783,6 +1783,23 @@ function precioConAntesHTML(p, antesCls = "text-xs") {
   if (!(antes > (Number(p.precio) || 0))) return escapeHtml(sinCentavos(p.precio));
   return `<span class="text-red-700">${escapeHtml(sinCentavos(p.precio))}</span> <span class="${antesCls} font-medium text-ink/60 line-through">${escapeHtml(sinCentavos(antes))}</span>`;
 }
+
+/* Fotos del Stock que en la hoja son un link de fuera: aquí se usa una copia
+   nuestra, cuadrada y sin franjas (y que no se cae si el otro sitio la quita). */
+const FOTOS_LOCALES = {
+  "https://d1flfk77wl2xk4.cloudfront.net/Assets/biodance-collagen-peptide-jelly-serum-mist-50ml/42/722/XXL_p0224172242.jpg": "./assets/products/stock/local-xxl-p0224172242.webp",
+  "https://d1flfk77wl2xk4.cloudfront.net/Assets/celimax-noni-ampoule-calming-radiance-30ml/92/848/XXL_p0122984892.jpg": "./assets/products/stock/local-xxl-p0122984892.webp",
+  "https://i.ebayimg.com/images/g/zAEAAOSwqqpnSx7j/s-l1200.jpg": "./assets/products/stock/local-gisou-honey-infused-lip-oil.webp",
+  "https://raw.githubusercontent.com/alpaccamx/Alpaccamx/fotos/assets/uploads/bbw-mist-a-thousand-wishes-granted-v2.webp": "./assets/products/stock/local-bbw-mist-a-thousand-wishes-granted-v2.webp",
+  "https://raw.githubusercontent.com/alpaccamx/Alpaccamx/fotos/assets/uploads/bbw-mist-champagne-toast.webp": "./assets/products/stock/local-bbw-mist-champagne-toast.webp",
+  "https://raw.githubusercontent.com/alpaccamx/Alpaccamx/fotos/assets/uploads/bbw-mist-gingham-gorgeous.webp": "./assets/products/stock/local-bbw-mist-gingham-gorgeous.webp",
+  "https://raw.githubusercontent.com/alpaccamx/Alpaccamx/fotos/assets/uploads/bbw-mist-in-the-stars.webp": "./assets/products/stock/local-bbw-mist-in-the-stars.webp",
+  "https://raw.githubusercontent.com/alpaccamx/Alpaccamx/fotos/assets/uploads/bbw-mist-japanese-cherry-blossom.webp": "./assets/products/stock/local-bbw-mist-japanese-cherry-blossom.webp",
+  "https://raw.githubusercontent.com/alpaccamx/Alpaccamx/fotos/assets/uploads/bbw-mist-strawberry-pound-cake.webp": "./assets/products/stock/local-bbw-mist-strawberry-pound-cake.webp",
+  "https://raw.githubusercontent.com/alpaccamx/Alpaccamx/fotos/assets/uploads/bbw-mist-very-violet.webp": "./assets/products/stock/local-bbw-mist-very-violet.webp",
+  "https://raw.githubusercontent.com/alpaccamx/Alpaccamx/fotos/assets/uploads/bbw-mist-warm-vanilla-sugar.webp": "./assets/products/stock/local-bbw-mist-warm-vanilla-sugar.webp"
+};
+const fotoLocal = (u) => FOTOS_LOCALES[u] || u;
 
 /* Trae cuántas piezas de cada SKU en stock ya se vendieron (pagos ya
    confirmados por Mercado Pago o marcados manualmente en /admin.html),
@@ -4686,8 +4703,54 @@ function showHomeView(view, route) {
   document.getElementById("ps-section").classList.toggle("hidden", view !== "ps");
   document.getElementById("kits-section").classList.toggle("hidden", view !== "kits");
   plegarQuiz();
+  marcarBarraAbajo(view);
   // En celular tapaba los campos de estas páginas, que ya traen su botón de WhatsApp.
   alternarSiExiste("whatsapp-float", "max-sm:hidden", view === "ps" || view === "swm");
+}
+
+/* Barra de abajo (celular): Inicio, Stock, EE.UU., Mi cuenta y Carrito. */
+function marcarBarraAbajo(view) {
+  const de = { home: "inicio", piel: "inicio", stock: "stock", swm: "usa", ps: "usa" }[view] || "";
+  document.querySelectorAll("#barra-abajo [data-barra]").forEach((b) => {
+    const on = b.dataset.barra === de;
+    b.classList.toggle("text-rose-deep", on);
+    b.classList.toggle("text-ink/60", !on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+}
+
+function initBarraAbajo() {
+  const barra = document.getElementById("barra-abajo");
+  if (!barra) return;
+  marcarBarraAbajo(currentHomeView);
+  barra.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-barra]");
+    if (!b) return;
+    if (b.dataset.barra === "cuenta") openAccountPanelDefault();
+    else if (b.dataset.barra === "carrito") document.getElementById("cart-toggle").click();
+    else if (b.dataset.barra === currentHomeView || (b.dataset.barra === "inicio" && currentHomeView === "home")) {
+      // Ya está ahí: un toque más la regresa arriba.
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    }
+  });
+
+  const verStock = document.getElementById("cart-empty-stock");
+  if (verStock) verStock.addEventListener("click", closeCart);
+
+  // Al bajar se recoge el renglón del logo y queda el buscador; al subir
+  // regresa completo. Solo en celular.
+  const header = document.querySelector("header.sticky");
+  const buscador = document.getElementById("search-form");
+  if (!header || !buscador) return;
+  let antes = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY;
+    if (Math.abs(y - antes) < 6) return;
+    const recoger = window.innerWidth < 640 && y > antes && y > 260;
+    header.style.top = recoger ? `-${Math.max(0, buscador.offsetTop - 8)}px` : "";
+    antes = y;
+  }, { passive: true });
 }
 
 function renderSearchResults(query, { restore = false } = {}) {
@@ -5597,6 +5660,11 @@ function updateHeaderCartBadge() {
   const globo = document.getElementById("cart-count");
   globo.textContent = count;
   globo.classList.toggle("!hidden", !count);
+  const globoAbajo = document.getElementById("barra-carrito-n");
+  if (globoAbajo) {
+    globoAbajo.textContent = count;
+    globoAbajo.classList.toggle("!hidden", !count);
+  }
   document.getElementById("cart-total-header").textContent = totalText;
   document.getElementById("cart-toggle").setAttribute(
     "aria-label",
@@ -5739,13 +5807,13 @@ function sendAmericanoQuote(e) {
 /* Aviso de "agregado" (el carrito ya no se abre solo). Si se vació otro
    carrito, el aviso lo dice; "Ver carrito" abre el que corresponde. */
 let avisoCarritoTimer = null;
-function avisoAgregado(texto, { americano = false, noticeId = americano ? "americano-cart-switch-notice" : "cart-switch-notice" } = {}) {
+function avisoAgregado(texto, { americano = false, producto = null, noticeId = americano ? "americano-cart-switch-notice" : "cart-switch-notice" } = {}) {
   let el = document.getElementById("aviso-carrito");
   if (!el) {
     el = document.createElement("div");
     el.id = "aviso-carrito";
     el.setAttribute("role", "status");
-    el.className = "fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] w-[calc(100%-2rem)] max-w-md rounded-2xl bg-ink text-cream shadow-xl px-4 py-3 flex items-center gap-3 text-sm transition-opacity duration-300 opacity-0 pointer-events-none";
+    el.className = "fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] w-[calc(100%-2rem)] max-w-md rounded-3xl bg-white text-ink border border-rose/30 shadow-[0_12px_40px_-8px_rgba(196,70,110,.45)] px-3 py-3 flex items-center gap-3 text-sm transition-opacity duration-300 opacity-0 pointer-events-none";
     document.body.appendChild(el);
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-aviso-ver]");
@@ -5756,8 +5824,10 @@ function avisoAgregado(texto, { americano = false, noticeId = americano ? "ameri
   }
   const notice = document.getElementById(noticeId);
   const extra = notice && !notice.classList.contains("hidden") ? notice.textContent : "";
-  el.innerHTML = `<span class="flex-1 min-w-0"><b class="block">✓ ${escapeHtml(texto)}</b>${extra ? `<span class="block text-xs text-cream/80 mt-0.5">${escapeHtml(extra)}</span>` : ""}</span>
-    <button type="button" data-aviso-ver="${americano ? "americano" : "normal"}" class="shrink-0 rounded-full bg-cream text-ink px-3 py-1.5 text-xs font-bold">Ver carrito</button>`;
+  const nombre = producto ? [nombreSinMarca(splitBaseName(producto).base, producto.marca), tonoLimpio(splitBaseName(producto).shade)].filter(Boolean).join(" · ") : "";
+  el.innerHTML = `${producto && producto.imagen ? `<span class="shrink-0 w-12 h-12 rounded-2xl overflow-hidden bg-pill"><img src="${escapeAttr(producto.imagen)}" alt="" class="w-full h-full object-contain" /></span>` : ""}
+    <span class="flex-1 min-w-0"><b class="block text-rose-ink">✓ ${escapeHtml(texto)}</b>${nombre ? `<span class="block text-xs text-ink/70 mt-0.5 truncate">${escapeHtml(nombre)}</span>` : ""}${extra ? `<span class="block text-xs text-ink/70 mt-0.5">${escapeHtml(extra)}</span>` : ""}</span>
+    <button type="button" data-aviso-ver="${americano ? "americano" : "normal"}" class="shrink-0 rounded-full bg-rose-deep text-cream px-4 py-2 text-xs font-bold">Ver carrito</button>`;
   el.classList.remove("opacity-0", "pointer-events-none");
   clearTimeout(avisoCarritoTimer);
   avisoCarritoTimer = setTimeout(() => el.classList.add("opacity-0", "pointer-events-none"), extra ? 6000 : 3500);
@@ -5788,7 +5858,7 @@ function addToCart(id) {
   saveCart();
   renderCart();
   acknowledgeCartChange("cart-items", id);
-  avisoAgregado("Agregado a tu carrito");
+  avisoAgregado("Agregado a tu carrito", { producto: product });
   const switched = switchNotice.classList.contains("hidden") ? "" : `${switchNotice.textContent} `;
   announce(`${switched}Agregaste ${product.nombre} a tu carrito. Llevas ${cart[id].qty} ${cart[id].qty === 1 ? "pieza" : "piezas"}.`);
 }
@@ -6468,6 +6538,9 @@ function renderCart() {
   // muestra "carrito vacío" ni los totales del pedido normal.
   const conPreventa = typeof renderCartPreventa === "function" && renderCartPreventa() > 0;
   document.getElementById("cart-footer").classList.toggle("hidden", !items.length && conPreventa);
+  // Vacío: sin totales en $0 ni cupón (ver .carrito-vacio en input.css; si
+  // acaba de hacer su pedido, ahí mismo sigue el aviso de que quedó listo).
+  document.getElementById("cart-footer").classList.toggle("carrito-vacio", !items.length);
 
   if (!items.length) {
     wrap.innerHTML = "";
@@ -8832,6 +8905,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderPromoBanner();
   renderBenefits();
   initWhatsAppFloat();
+  initBarraAbajo();
   initAccountPanel();
   initPhoneMasks();
   initCartSteps();

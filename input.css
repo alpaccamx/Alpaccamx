@@ -331,3 +331,26 @@ input[type="search"]::-webkit-search-cancel-button {
 .banda-rosa .foto-tarjeta {
   background: #fff;
 }
+
+/* Barra de abajo en celular: deja su espacio al final de la página y se quita
+   mientras se escribe (en Android quedaba encima del teclado). */
+@media (max-width: 639px) {
+  body {
+    padding-bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+  body:has(input:not([type="radio"]):not([type="checkbox"]):focus, textarea:focus) #barra-abajo {
+    display: none;
+  }
+  header.sticky {
+    transition: top 0.25s ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  header.sticky {
+    transition: none;
+  }
+}
+
+.carrito-vacio:has(#quote-success-panel.hidden) {
+  display: none;
+}
