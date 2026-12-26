@@ -261,13 +261,15 @@ function renderSwmWelcome() {
   const show = Boolean(getCustomerToken()) && swm.loaded && !swm.error && hechos < pasos.length;
   el.classList.toggle("hidden", !show);
   if (!show) return;
+  // Solo se explica el paso que sigue; los demás, con su título basta.
+  const sigue = pasos.findIndex((p) => !p[0]);
   const paso = ([ok, t, d, extra], n) => `<li class="flex gap-3">
-      <span class="shrink-0 w-7 h-7 rounded-full ${ok ? "bg-[#2f8f5b]" : "bg-rose-deep"} text-cream text-sm font-bold flex items-center justify-center">${ok ? "✓" : n + 1}</span>
-      <span><b class="block text-sm ${ok ? "text-ink/55 line-through" : "text-ink"}">${t}</b>${ok ? "" : `<span class="text-xs text-ink/75">${d}</span>${extra}`}</span></li>`;
+      <span class="shrink-0 w-7 h-7 rounded-full ${ok ? "bg-[#2f8f5b] text-cream" : n === sigue ? "bg-rose-deep text-cream" : "bg-blush/50 text-rose-ink"} text-sm font-bold flex items-center justify-center">${ok ? "✓" : n + 1}</span>
+      <span><b class="block text-sm leading-7 ${ok ? "text-ink/55 line-through" : n === sigue ? "text-ink" : "text-ink/70"}">${t}</b>${n !== sigue ? "" : `<span class="text-xs text-ink/75">${d}</span>${extra}`}</span></li>`;
   el.innerHTML = `<div class="rounded-3xl border-2 border-rose/40 bg-white p-5">
     <div class="flex items-center justify-between gap-3"><p class="font-display text-lg text-ink">👋 ¡Bienvenida! Así empiezas</p><span class="text-xs font-bold text-rose-ink">${hechos} de ${pasos.length}</span></div>
     <div class="mt-2 h-2 rounded-full bg-pill overflow-hidden"><div class="h-full bg-rose-deep rounded-full" style="width:${Math.round((hechos / pasos.length) * 100)}%"></div></div>
-    <ol class="mt-4 space-y-3">${pasos.map(paso).join("")}</ol>
+    <ol class="mt-4 space-y-2.5">${pasos.map(paso).join("")}</ol>
     <button type="button" data-howto-video="direccion" class="mt-4 text-sm font-semibold text-rose-ink underline">▶️ Mira el video de cómo funciona (1 min)</button>
   </div>`;
 }
@@ -346,7 +348,7 @@ function renderSwmCasillero() {
   el.innerHTML = `${h}
     <div class="rounded-3xl bg-gradient-to-br from-blush/60 via-blush/25 to-lilac/25 p-4">
       ${swmPendientesHTML()}
-      <p class="mt-3 px-1 text-xs text-ink/70">📦 ${P.filter((p) => p.status === "registrado").length} por llegar · ${P.filter((p) => p.status === "recibido" && !p.enMexicoAt).length} en EE.UU. · ${P.filter((p) => ["recibido", "en_envio"].includes(p.status) && p.enMexicoAt).length} en México · ${P.filter((p) => ["enviado", "entregado"].includes(p.status)).length} enviados</p>
+      ${P.length ? `<p class="mt-3 px-1 text-xs text-ink/70">📦 ${P.filter((p) => p.status === "registrado").length} por llegar · ${P.filter((p) => p.status === "recibido" && !p.enMexicoAt).length} en EE.UU. · ${P.filter((p) => ["recibido", "en_envio"].includes(p.status) && p.enMexicoAt).length} en México · ${P.filter((p) => ["enviado", "entregado"].includes(p.status)).length} enviados</p>` : ""}
       <div class="mt-3 grid gap-2 sm:grid-cols-2">
         ${[["paquete", "📦", "Registrar un paquete", "Ya compraste y lo mandaste a la dirección", "bg-[#fff4e0]"], ["compra", "🛍️", "Que Mae compre por mí", "Personal shopper: compras en línea", "bg-[#fde8f0]"]]
           // Sin pendientes, el botón grande de arriba ya es "Registrar paquete".
@@ -357,8 +359,8 @@ function renderSwmCasillero() {
     <p class="mt-2 px-1 text-xs text-ink/60">🚚 Tu envío a casa se arma solo cuando llega tu paquete. ¿Quieres juntar paquetes o mandarlo a otra dirección? <button type="button" data-swm-form="envio" class="font-semibold text-rose-ink underline">Pedir envío a mano</button></p>
     <div id="swm-form-box" class="mt-4">${swmFormHTML()}</div>
     ${swmBeneficiosHTML()}
-    <div class="mt-6 grid grid-cols-3 gap-1.5" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${swm.tab === k}" data-swm-tab="${k}" class="rounded-full px-2 py-2 text-[13px] font-semibold ${swm.tab === k ? "bg-ink text-cream" : "bg-pill text-ink/75"}">${l}</button>`).join("")}</div>
-    <div class="mt-4 space-y-3">${swmTabHTML()}</div>`;
+    ${P.length + swm.compras.length + swm.envios.length ? `<div class="mt-6 grid grid-cols-3 gap-1.5" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${swm.tab === k}" data-swm-tab="${k}" class="rounded-full px-2 py-2 text-[13px] font-semibold ${swm.tab === k ? "bg-ink text-cream" : "bg-pill text-ink/75"}">${l}</button>`).join("")}</div>` : ""}
+    ${P.length + swm.compras.length + swm.envios.length ? `<div class="mt-4 space-y-3">${swmTabHTML()}</div>` : ""}`;
   el.querySelectorAll("[data-swm-editar]").forEach(swmActualizarEstimado);
   const benef = el.querySelector("[data-swm-benef]");
   if (benef) benef.addEventListener("toggle", () => { swm.benefOpen = benef.open; });
@@ -1684,7 +1686,7 @@ function renderMisEnvios(orders, envios, paquetes) {
       ...(e.paqueteIds || []).map((x) => porId.get(x)).filter(Boolean).map((p) => ({ titulo: `Paquete ${p.folio}${p.tienda ? ` · ${p.tienda}` : ""}`, lineas: p.contenido ? String(p.contenido).split(/,\s+(?=\d+×|[A-ZÁÉÍÓÚÑ])/) : [] })),
       ...(orders || []).filter((o) => o.cajaEnvioId && o.cajaEnvioId === e.id).map((o) => ({ titulo: `Pedido #${orderNumber(o)} de la tienda`, lineas: piezas(o) })),
     ];
-    items.push({ fecha, titulo: `Envío ${e.folio}`, sub: `${trae.length || (e.paqueteIds || []).length} ${trae.length === 1 ? "cosa" : "cosas"} · Dirección americana`, estado, guias, trae, swm: !guias.length });
+    items.push({ fecha, titulo: `Envío ${e.folio}`, sub: `${trae.length || (e.paqueteIds || []).length} ${(trae.length || (e.paqueteIds || []).length) === 1 ? "cosa" : "cosas"} · Dirección americana`, estado, guias, trae, swm: !guias.length });
   });
   (orders || []).forEach((o) => {
     if (o.status !== "paid" || !o.trackingNumber || vistas.has(String(o.trackingNumber))) return;
