@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261227a">
+<link rel="stylesheet" href="./styles.css?v=20261228a">
 <!-- Precargas: el navegador empieza a bajar estos archivos de inmediato,
      sin esperar a que corra app.js (que es quien pinta el banner).
      OJO: si cambias el PRIMER slide de CONFIG.HERO_SLIDES en app.js,
@@ -237,14 +237,12 @@
       <p class="mt-4 text-base sm:text-lg text-ink/85 max-w-xl"><b>Te damos una dirección en Estados Unidos</b> para que compres en tus tiendas favoritas y te lo traemos a México, sin pagar altos cargos aduanales. ¿No tienes tarjeta americana? <a href="#ps-section" data-ps-open="linea" class="font-semibold text-rose-ink underline">Yo compro por ti</a>. 💗</p>
       <ul class="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
         <li class="rounded-full bg-white/80 px-3 py-1.5">🛍️ Sephora · Ulta · Olive Young y más</li>
-        <li class="rounded-full bg-white/80 px-3 py-1.5">🙋‍♀️ Servicio personalizado</li>
         <li class="rounded-full bg-white/80 px-3 py-1.5">🚚 Envíos a todo México</li>
       </ul>
       <div class="mt-6 flex flex-wrap gap-3">
-        <button type="button" data-swm-login class="inline-flex items-center rounded-full bg-rose-deep px-5 py-3 text-sm font-semibold text-cream hover:bg-rose-ink transition">Crear mi casillero gratis</button>
-        <button type="button" data-howto-video="direccion" class="inline-flex items-center rounded-full bg-white px-5 py-3 text-sm font-semibold text-ink hover:bg-white/80 transition">▶️ Mira cómo funciona (1 min)</button>
-        <a href="#swm-prices" class="inline-flex items-center rounded-full bg-white px-5 py-3 text-sm font-semibold text-ink hover:bg-white/80 transition">¿Cuánto cuesta?</a>
-        <button type="button" data-howto-video="envivo" class="inline-flex items-center rounded-full bg-white px-5 py-3 text-sm font-semibold text-ink hover:bg-white/80 transition">🛍️ Compras en vivo conmigo (1 min)</button>
+        <button type="button" data-swm-login class="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-rose-deep px-6 py-3 text-base font-semibold text-cream hover:bg-rose-ink transition">Crear mi casillero gratis</button>
+        <button type="button" data-howto-video="direccion" class="inline-flex flex-1 sm:flex-none items-center justify-center rounded-full bg-white px-4 py-3 text-sm font-semibold text-ink hover:bg-white/80 transition whitespace-nowrap">▶️ Ver video</button>
+        <a href="#swm-prices" class="inline-flex flex-1 sm:flex-none items-center justify-center rounded-full bg-white px-4 py-3 text-sm font-semibold text-ink hover:bg-white/80 transition whitespace-nowrap">¿Cuánto cuesta?</a>
       </div>
     </div>
   </div>
@@ -256,8 +254,8 @@
   <div id="swm-address" class="mt-6 scroll-mt-24"></div>
 
   <!-- Reglas: un solo aviso (antes salía 3 veces). Plegado para quien ya usa el casillero. -->
-  <details id="swm-rules" open class="mt-8 group rounded-2xl border border-sale/30 bg-sale/[0.04] text-sm">
-    <summary class="cursor-pointer list-none flex items-center justify-between px-4 py-3 font-semibold">📌 Reglas importantes <span class="text-ink/50 group-open:rotate-180 transition" aria-hidden="true">⌄</span></summary>
+  <details id="swm-rules" class="mt-4 group rounded-2xl border border-sale/30 bg-sale/[0.04] text-sm">
+    <summary class="cursor-pointer list-none flex items-center justify-between px-4 py-3 font-semibold"><span>📌 Reglas importantes<span class="block text-xs font-normal text-ink/70 mt-0.5">Registra tu guía antes de que llegue tu paquete</span></span> <span class="text-ink/50 group-open:rotate-180 transition" aria-hidden="true">⌄</span></summary>
     <div class="px-4 pb-4 space-y-2">
     <p><b>Registra tu guía antes de que llegue.</b> Si tu paquete llega sin registrar se cobran <b>$80 MXN</b>, y si no sabemos de quién es y nadie lo reclama en <b>7 días</b>, dispondremos de él.</p>
     <p><b>No cruzamos:</b> nada ilegal, nada de cristal (velas, jarrones, etc.), muebles ni pallets.</p>
@@ -265,7 +263,7 @@
     </div>
   </details>
 
-  <details id="swm-how" class="mt-8 group rounded-2xl border border-ink/10 open:bg-white">
+  <details id="swm-how" class="mt-4 group rounded-2xl border border-ink/10 open:bg-white">
     <summary class="cursor-pointer list-none flex items-center justify-between px-5 py-4 font-display text-lg sm:text-xl text-ink">¿Cómo funciona? <span class="text-ink/50 group-open:rotate-180 transition" aria-hidden="true">⌄</span></summary>
     <div class="px-5 pb-5">
   <button type="button" data-howto-video="direccion" class="mb-4 flex w-full items-center gap-3 rounded-2xl bg-[#fdecf2] p-3 text-left hover:bg-blush/40 transition">
@@ -496,7 +494,7 @@
       <h2 id="stock-rail-title" class="font-display text-xl sm:text-[22px] font-semibold text-ink">Listo para enviar 🇲🇽</h2>
       <p class="text-[13px] text-ink/75 mt-0.5">Ya está en México: sin pedido mínimo y sin envío desde Corea.</p>
     </div>
-    <button type="button" id="stock-rail-more" class="tap shrink-0 text-[13px] font-semibold text-rose-ink underline underline-offset-4">Ver todo</button>
+    <button type="button" id="stock-rail-more" class="tap hidden sm:block shrink-0 text-[13px] font-semibold text-rose-ink underline underline-offset-4">Ver todo</button>
   </div>
   <div id="stock-rail-tabs" class="flex gap-2 overflow-x-auto mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
   <div data-row-wrap class="relative mt-4">
@@ -512,6 +510,7 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
     </button>
   </div>
+  <button type="button" id="stock-rail-more-abajo" class="sm:hidden mt-3 w-full h-11 rounded-full border border-rose/60 text-sm font-semibold text-rose-ink hover:bg-rose/10 transition">Ver todo el Stock en México</button>
 </section>
 
 <!-- Oferta por tiempo limitado -->
@@ -667,62 +666,36 @@
 
 <!-- Por qué elegir Alpacca -->
 <section id="why-alpacca" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
-  <h2 class="font-display text-2xl sm:text-3xl text-ink mb-8">¿Por qué elegir Alpacca?</h2>
-  <div class="grid sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] gap-8 sm:gap-14 items-start">
-    <div class="flex sm:flex-col items-center sm:items-start gap-4 sm:gap-2 rounded-3xl bg-gradient-to-br from-blush/50 to-lilac/20 p-5 sm:p-7">
-      <img src="./assets/alpaca-surtir.webp" width="480" height="480" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-28 h-28 sm:w-44 sm:h-44 object-contain flex-shrink-0" />
+  <h2 class="font-display text-2xl sm:text-3xl text-ink mb-5">¿Por qué elegir Alpacca?</h2>
+  <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] sm:gap-4">
+    <div class="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-blush/50 to-lilac/20 p-5 sm:p-7">
+      <img src="./assets/alpaca-surtir.webp" width="480" height="480" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-28 h-28 sm:w-40 sm:h-40 object-contain flex-shrink-0" />
       <div>
         <span class="font-logo text-5xl sm:text-6xl text-rose-deep leading-none block">+5</span>
         <p class="font-semibold text-ink mt-2">años ayudando a negocios a surtirse y crecer</p>
+        <a href="#" id="why-alpacca-whatsapp" target="_blank" rel="noopener" class="tap inline-block mt-2 text-sm font-semibold text-rose-ink hover:underline whitespace-nowrap">Habla con Mae →<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
       </div>
     </div>
-    <div class="divide-y divide-ink/10 border-t border-b border-ink/10 sm:border-t-0 sm:border-b-0">
-      <div class="flex gap-4 py-4 sm:pt-0">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose shrink-0" aria-hidden="true">
-          <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.5 4 5.5 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.5-4-9s1.5-6.5 4-9z"/></svg>
-        </span>
-        <div>
-          <p class="font-semibold text-ink">Catálogo seleccionado para ti</p>
-          <p class="text-sm text-ink/75 mt-0.5">Marcas coreanas y asiáticas que sabemos que se venden, no un catálogo genérico.</p>
-        </div>
+    <div class="grid grid-cols-2 gap-3 sm:gap-4">
+      <div class="rounded-2xl border border-ink/10 p-4">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.5 4 5.5 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.5-4-9s1.5-6.5 4-9z"/></svg></span>
+        <p class="font-semibold text-ink mt-2 leading-snug">Marcas que se venden</p>
+        <p class="hidden sm:block text-sm text-ink/75 mt-0.5">Elegidas para revender, no un catálogo genérico.</p>
       </div>
-      <div class="flex gap-4 py-4">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose shrink-0" aria-hidden="true">
-          <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>
-        </span>
-        <div>
-          <p class="font-semibold text-ink">Sin aranceles en México</p>
-          <p class="text-sm text-ink/75 mt-0.5">Absorbemos la importación a México: te ahorras todo el estrés de importar.</p>
-        </div>
+      <div class="rounded-2xl border border-ink/10 p-4">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <p class="font-semibold text-ink mt-2 leading-snug">Sin aranceles</p>
+        <p class="hidden sm:block text-sm text-ink/75 mt-0.5">Nosotros nos encargamos de la importación.</p>
       </div>
-      <div class="flex gap-4 py-4">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose shrink-0" aria-hidden="true">
-          <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        </span>
-        <div>
-          <p class="font-semibold text-ink">Te ayudamos con tu pedido</p>
-          <p class="text-sm text-ink/75 mt-0.5">Mae revisa cada pedido y te acompaña por WhatsApp de principio a fin.
-            <a href="#" id="why-alpacca-whatsapp" target="_blank" rel="noopener" class="tap font-semibold text-rose-ink hover:underline whitespace-nowrap">Habla con Mae →<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
-          </p>
-        </div>
+      <div class="rounded-2xl border border-ink/10 p-4">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
+        <p class="font-semibold text-ink mt-2 leading-snug">Precio de mayoreo</p>
+        <p class="hidden sm:block text-sm text-ink/75 mt-0.5">Pensado para que ganes al revender.</p>
       </div>
-      <div class="flex gap-4 py-4">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose shrink-0" aria-hidden="true">
-          <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-        </span>
-        <div>
-          <p class="font-semibold text-ink">Mayoreo real</p>
-          <p class="text-sm text-ink/75 mt-0.5">Precios y presentaciones pensados para revender y obtener ganancias.</p>
-        </div>
-      </div>
-      <div class="flex gap-4 py-4 sm:pb-0">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose shrink-0" aria-hidden="true">
-          <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
-        </span>
-        <div>
-          <p class="font-semibold text-ink">Logística resuelta</p>
-          <p class="text-sm text-ink/75 mt-0.5">Coordinamos compra, envío internacional y entrega hasta la puerta de tu casa o negocio.</p>
-        </div>
+      <div class="rounded-2xl border border-ink/10 p-4">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>
+        <p class="font-semibold text-ink mt-2 leading-snug">Hasta tu puerta</p>
+        <p class="hidden sm:block text-sm text-ink/75 mt-0.5">Compra, cruce y envío a todo México.</p>
       </div>
     </div>
   </div>
@@ -730,31 +703,13 @@
 
 <!-- Cómo comprar -->
 <section id="how-to-buy" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
-  <div class="text-center mb-8">
-    <h2 class="font-display text-2xl sm:text-3xl text-ink">Comprar en Alpacca es fácil</h2>
-  </div>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-    <div>
-      <span class="font-logo text-3xl sm:text-4xl text-rose-deep">01</span>
-      <p class="font-semibold text-ink mt-1">Elige tus productos</p>
-      <p class="text-sm text-ink/75 mt-1">Explora el catálogo y agrega los productos que te interesan.</p>
-    </div>
-    <div>
-      <span class="font-logo text-3xl sm:text-4xl text-rose-deep">02</span>
-      <p class="font-semibold text-ink mt-1">Arma tu pedido</p>
-      <p class="text-sm text-ink/75 mt-1">Selecciona cantidades y presentaciones.</p>
-    </div>
-    <div>
-      <span class="font-logo text-3xl sm:text-4xl text-rose-deep">03</span>
-      <p class="font-semibold text-ink mt-1">Elige cómo pagar</p>
-      <p class="text-sm text-ink/75 mt-1">Con tarjeta (Mercado Pago) o por transferencia, con descuento.</p>
-    </div>
-    <div>
-      <span class="font-logo text-3xl sm:text-4xl text-rose-deep">04</span>
-      <p class="font-semibold text-ink mt-1">Confirmamos tu pedido</p>
-      <p class="text-sm text-ink/75 mt-1">Revisamos tu pago y armamos tu envío.</p>
-    </div>
-  </div>
+  <h2 class="font-display text-2xl sm:text-3xl text-ink mb-5">Comprar es fácil</h2>
+  <ol class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3">
+    <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">1</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Elige tus productos</span></li>
+    <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">2</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Arma tu carrito</span></li>
+    <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">3</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Paga con tarjeta o transferencia</span></li>
+    <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">4</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Preparamos tu envío</span></li>
+  </ol>
 </section>
 
 <!-- Quiz de piel: tipo, sensibilidad, qué quiere mejorar y rutina por pasos -->
@@ -768,9 +723,11 @@
       <div>
         <p class="text-[11px] font-bold uppercase tracking-widest text-rose-ink">Test de tipo de piel</p>
         <h2 class="font-display text-2xl sm:text-3xl text-ink leading-tight">Arma tu rutina coreana</h2>
-        <p class="text-xs sm:text-sm text-ink/70 mt-0.5">5 preguntas rápidas y te decimos qué usar en cada paso.</p>
+        <p class="text-xs sm:text-sm text-ink/70 mt-0.5">5 preguntas y te decimos qué usar.</p>
       </div>
     </div>
+
+    <button id="quiz-empezar" type="button" class="hidden relative mx-auto block h-12 px-8 rounded-full bg-rose-deep text-cream font-semibold hover:bg-rose-ink transition">Hacer el test</button>
 
     <!-- Quiz -->
     <div id="skin-quiz" class="relative max-w-xl mx-auto rounded-3xl bg-white/80 backdrop-blur p-4 sm:p-6 shadow-sm ring-1 ring-white">
@@ -816,7 +773,7 @@
       <img src="./assets/icons/como-comprar.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-14 h-14 rounded-full shrink-0" />
       <span><b class="block text-ink">¿Primera vez? Mira cómo comprar</b><span class="block text-sm text-ink/70">Video de 1 minuto, paso a paso ▶️</span></span>
     </button>
-    <details class="group rounded-xl border border-ink/10 bg-white/40 overflow-hidden" open>
+    <details class="group rounded-xl border border-ink/10 bg-white/40 overflow-hidden">
       <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 p-4 hover:bg-ink/5 transition">
         <span class="font-semibold text-ink">¿Cómo pago?</span>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-ink/75 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -955,9 +912,9 @@
   </div>
 
   <div id="cart-footer" class="border-t border-ink/10 px-5 py-4 space-y-4">
-    <p class="text-xs text-ink/75 text-center leading-snug">El precio de tus productos es fijo. El envío se calcula según peso y destino; si hay algún ajuste, te contactaremos antes de procesar tu pedido.</p>
+    <p class="text-xs text-ink/75 text-center leading-snug">El envío se calcula según peso y destino. Si hay algún ajuste, te avisamos antes de procesar tu pedido.</p>
     <div class="space-y-1.5 tabular-nums">
-      <div class="flex items-center justify-between font-semibold text-ink">
+      <div id="cart-total-row" class="flex items-center justify-between font-semibold text-ink">
         <span id="cart-total-label">Total productos</span>
         <span id="cart-total">$0.00</span>
       </div>
@@ -1256,16 +1213,12 @@
 
     <!-- Bienvenida (sin sesión): para qué sirve tener cuenta -->
     <div id="account-welcome" class="mb-5">
-      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blush/70 via-blush/30 to-lilac/30 px-5 pt-5 pb-4">
-        <img src="./assets/alpaca-cuenta.webp" width="320" height="320" alt="" aria-hidden="true" class="absolute right-1 bottom-2 w-32 h-32 object-contain object-bottom drop-shadow-md" />
-        <p class="font-logo text-3xl text-rose-deep leading-none">Tu cuenta Alpacca</p>
-        <p class="text-sm text-ink/75 mt-2 max-w-[15rem]">Todo lo de tus compras en un solo lugar.</p>
-        <ul class="mt-4 grid gap-2 text-sm text-ink max-w-[13.5rem]">
-          <li class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center shrink-0" aria-hidden="true">📦</span>Sigue tu pedido paso a paso</li>
-          <li class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center shrink-0" aria-hidden="true">🔁</span>Repite un pedido con un toque</li>
-          <li class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center shrink-0" aria-hidden="true">💗</span>Tus favoritos y lo que más compras</li>
-          <li class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center shrink-0" aria-hidden="true">⭐</span>Califica lo que ya probaste</li>
-        </ul>
+      <div class="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-blush/70 via-blush/30 to-lilac/30 px-4 py-3">
+        <img src="./assets/alpaca-cuenta.webp" width="320" height="320" alt="" aria-hidden="true" class="w-20 h-20 shrink-0 object-contain drop-shadow-md" />
+        <div>
+          <p class="font-logo text-2xl text-rose-deep leading-none">Tu cuenta Alpacca</p>
+          <p class="text-sm text-ink/75 mt-1 leading-snug">Sigue tus pedidos, repítelos y guarda tus favoritos.</p>
+        </div>
       </div>
       <div class="mt-4 grid grid-cols-2 gap-1 rounded-full bg-ink/5 p-1" role="tablist" aria-label="Entrar o crear cuenta">
         <button type="button" role="tab" id="acct-tab-login" data-acct-tab="login" class="rounded-full py-2 text-sm font-semibold transition">Iniciar sesión</button>
@@ -1668,9 +1621,9 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261227b"></script>
-<script src="./swm.js?v=20261221a"></script>
-<script src="./preventa.js?v=20261219a"></script>
+<script src="./app.js?v=20261228a"></script>
+<script src="./swm.js?v=20261228a"></script>
+<script src="./preventa.js?v=20261228a"></script>
 <script src="./kits.js"></script>
 </body>
 </html>

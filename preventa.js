@@ -192,7 +192,7 @@ async function loadPreventa() {
 /* Entrada del menú (solo con la preventa abierta). */
 function preventaMenuItem() {
   if (!pv.abierta || !pv.config) return null;
-  return { type: "link", label: `🛍️ ${pv.config.titulo} · Aparta con ${pv.config.anticipoPct}%`, href: "#preventa-section" };
+  return { type: "link", icon: "🛍️", label: pv.config.titulo, sub: `Aparta con ${pv.config.anticipoPct}%`, href: "#preventa-section" };
 }
 
 function openPreventa({ restore = false } = {}) {

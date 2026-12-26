@@ -111,8 +111,10 @@ function renderSwm() {
   // explicación del servicio queda plegada abajo. Sin sesión, al revés.
   const logged = Boolean(getCustomerToken());
   document.querySelectorAll("#swm-section .swm-guest").forEach((el) => el.classList.toggle("hidden", logged));
-  ["swm-how", "swm-prices"].forEach((id) => { document.getElementById(id).open = !logged; });
-  document.getElementById("swm-rules").open = !logged || !swmActiva();
+  // Todo plegado para que la página sea corta; las reglas se abren solas a
+  // quien ya tiene cuenta y todavía no registra su primer paquete.
+  ["swm-how", "swm-prices"].forEach((id) => { document.getElementById(id).open = false; });
+  document.getElementById("swm-rules").open = logged && swm.loaded && !swmActiva();
   renderSwmPagoBanner();
   renderSwmWelcome();
   renderSwmGuias();
