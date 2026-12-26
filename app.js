@@ -535,7 +535,7 @@ function wishlistButtonHTML(id) {
   const active = isWishlisted(id);
   return `
     <button type="button" data-wishlist="${escapeAttr(id)}" aria-label="${active ? "Quitar de favoritos" : "Guardar en favoritos"}"
-      class="tap absolute bottom-2 right-2 z-10 w-8 h-8 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow transition ${active ? "text-rose" : "text-ink/75 hover:text-rose"}">
+      class="tap absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow transition ${active ? "text-rose" : "text-ink/75 hover:text-rose"}">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="${active ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
     </button>`;
 }
@@ -2512,59 +2512,45 @@ function productCardHTML(p, { rank } = {}) {
   // el botón está deshabilitado nada más porque falta elegir un tono
   // (hasVariants), que es una razón distinta.
   const outOfStock = !hasVariants && (!p.disponible || (p.enStock && p.stockPiezas <= 0));
-  // Estilo StyleKorean: sin caja alrededor, foto sobre gris claro, marca
-  // en negrita, nombre en 2 líneas, precio fuerte y etiquetas chicas con
-  // borde. Los data-* son los que usan el carrito, los tonos
-  // (wireVariantSelectors busca ".group") y "Avísame" -- no quitarlos.
+  // Tarjeta blanca: foto, marca, nombre (2 renglones), un dato y, abajo, el
+  // precio con su botón redondo. Con varios tonos, "Elegir" abre la ficha,
+  // donde se eligen por foto. Los data-* son los que usan el carrito
+  // (pintarEnCarrito), pieza/caja y "Avísame" -- no quitarlos.
   const presKeyAttr = p.presKey && (presClusters.get(p.presKey) || []).length > 1 ? ` data-pres-card="${escapeAttr(p.presKey)}"` : "";
+  const abre = escapeAttr(hasVariants ? p.variants[0].product.id : p.id);
+  const dato = hasVariants ? `${p.variants.length} versiones` : p.capacidad || "";
+  const etiqueta = (presClusters.get(p.presKey) || []).length > 1 || /^pieza individual$/i.test(p.presentacion || "") ? "" : presentacionTagHTML({ presentacion: String(p.presentacion || "").replace(/^(caja con \d+) piezas$/i, "$1") });
   return `
-    <div class="group flex flex-col h-full"${presKeyAttr}${rank ? ` data-rank="${rank}"` : ""}>
-      <div data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="foto-tarjeta cursor-pointer aspect-square ${isCajaPresentacion(p) ? "bg-lilac/15 border-2 border-lilac/70" : "bg-pill"} overflow-hidden relative rounded-2xl">
+    <div class="tarjeta group flex flex-col h-full"${presKeyAttr}${rank ? ` data-rank="${rank}"` : ""}>
+      <div data-open-product="${abre}" class="foto-tarjeta cursor-pointer aspect-square ${isCajaPresentacion(p) ? "bg-lilac/15" : "bg-pill"} overflow-hidden relative">
         ${rank ? `<span class="absolute top-0 left-0 z-10 min-w-[2rem] h-8 px-2 bg-rose-deep text-cream text-sm font-bold flex items-center justify-center rounded-br-2xl tabular-nums">${rank}</span>` : ""}
         <img data-card-img src="${escapeAttr(img)}" alt="${escapeAttr(p.nombre)}" loading="lazy"
-          class="w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
+          class="w-full h-full object-contain group-hover:scale-[1.04] transition duration-300" />
         ${cardGalleryHTML(p, hasVariants)}
-        <div data-card-badge class="absolute top-2 ${rank ? "right-2" : "left-2"}">${cardBadgeHTML(p)}</div>
+        <div data-card-badge class="absolute left-2 ${rank ? "bottom-2" : "top-2"}">${cardBadgeHTML(p)}</div>
         ${wishlistButtonHTML(p.id)}
       </div>
-      <div class="pt-2.5 flex flex-col flex-1">
-        <span class="text-xs font-medium text-ink/60 leading-tight truncate">${escapeHtml(p.marca || p.categoria)}</span>
-        <h3 class="text-sm font-semibold text-ink leading-snug mt-0.5 line-clamp-2 min-h-[2.75em]" title="${escapeAttr(p.nombre)}"><button type="button" data-open-product="${escapeAttr(hasVariants ? p.variants[0].product.id : p.id)}" class="text-left hover:underline underline-offset-2">${escapeHtml(nombreSinMarca(p.nombre, p.marca))}</button></h3>
-        ${p.capacidad ? `<span class="text-xs text-ink/60">${escapeHtml(p.capacidad)}</span>` : ""}
-        ${
-          hasVariants
-            ? `<select data-variant-select aria-label="Elige la versión de ${escapeHtml(p.nombre)}"
-                class="mt-1.5 w-full truncate text-xs border border-ink/15 rounded-md pl-1.5 pr-5 py-1 bg-white text-ink/80 focus:outline-none focus:ring-2 focus:ring-rose/30">
-                <option value="" selected disabled>Selecciona una versión</option>
-                ${p.variants
-                  .map((v) => `<option value="${escapeAttr(v.product.id)}">${escapeHtml(v.label)}</option>`)
-                  .join("")}
-              </select>`
-            : ""
-        }
+      <div class="px-3 pt-2.5 pb-3 flex flex-col flex-1">
+        <span class="text-[11px] font-medium text-ink/60 leading-tight truncate">${escapeHtml(p.marca || p.categoria)}</span>
+        <h3 class="mt-0.5 min-h-[2.5rem]" title="${escapeAttr(p.nombre)}"><button type="button" data-open-product="${abre}" class="line-clamp-2 text-left text-sm font-semibold text-ink leading-5 hover:underline underline-offset-2">${escapeHtml(nombreSinMarca(p.nombre, p.marca))}</button></h3>
+        <div class="mt-1 min-h-[1rem] flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-4 text-ink/60">${dato ? `<span>${escapeHtml(dato)}</span>` : ""}<span data-card-stock-badge class="empty:hidden">${hasVariants ? "" : stockBadgeHTML(p).replace(/piezas? disponibles?/, (t) => (/^pieza /.test(t) ? "disponible" : "disponibles"))}</span>${etiqueta}</div>
+        ${productReviewSummaryHTML(p)}
         ${presChipsHTML(p)}
-        <div class="mt-auto pt-1.5">
+        <div data-card-pie class="mt-auto pt-2 flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5">
           <div class="leading-tight tabular-nums">
             <span data-card-price class="font-bold text-lg text-ink block">${precioConAntesHTML(p)}</span>
             <span data-card-unit>${boxUnitPriceHTML(p)}</span>
             <span data-card-tarjeta></span>
           </div>
-          ${productReviewSummaryHTML(p)}
-          <div class="flex flex-wrap gap-1 mt-1.5 empty:hidden">
-            <span data-card-stock-badge class="empty:hidden">${hasVariants ? "" : stockBadgeHTML(p)}</span>
-            ${(presClusters.get(p.presKey) || []).length > 1 || /^pieza individual$/i.test(p.presentacion || "") ? "" : presentacionTagHTML(p)}
-          </div>
           ${
             outOfStock
               ? `<button type="button" data-restock="${escapeAttr(p.id)}" aria-label="Avísame cuando vuelva ${escapeHtml(p.nombre)}" title="Avísame cuando vuelva" data-restock-name="${escapeAttr((p.marca ? p.marca + " -- " : "") + p.nombre)}" data-restock-sku="${escapeAttr(p.sku || p.id)}" data-restock-marca="${escapeAttr(p.marca || "")}"
-                  class="tap mt-2.5 w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-full border border-rose/60 text-rose-ink text-[13px] font-semibold hover:bg-rose/10 transition">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                  Avísame
-                </button>`
-              : `<button data-add="${hasVariants ? "" : escapeAttr(p.id)}" ${hasVariants ? "disabled" : ""} aria-label="Agregar ${escapeHtml(p.nombre)} al carrito" title="${hasVariants ? "Elige una versión" : "Agregar al carrito"}"
-                  class="tap mt-2.5 w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-rose-deep text-cream text-sm font-semibold hover:bg-rose-ink transition disabled:bg-ink/10 disabled:text-ink/50 disabled:cursor-not-allowed">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.8 1.8 0 0 0 1.8 1.4h8.4a1.8 1.8 0 0 0 1.8-1.4L21 7H6"/></svg>
-                  ${!hasVariants && p.preorden ? "Preordenar" : "Agregar"}
+                  class="tap ml-auto h-9 px-3 inline-flex items-center rounded-full border border-rose/60 text-rose-ink text-xs font-semibold hover:bg-rose/10 transition">Avísame</button>`
+              : hasVariants
+              ? `<button type="button" data-open-product="${abre}" aria-label="Elegir la versión de ${escapeHtml(p.nombre)}" class="tap ml-auto h-9 px-4 inline-flex items-center rounded-full bg-rose-deep text-cream text-[13px] font-semibold hover:bg-rose-ink transition">Elegir</button>`
+              : `<button type="button" data-add="${escapeAttr(p.id)}" aria-label="${p.preorden ? "Preordenar" : "Agregar"} ${escapeHtml(p.nombre)} al carrito" title="${p.preorden ? "Preordenar" : "Agregar al carrito"}"
+                  class="tap ml-auto w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-full bg-rose-deep text-cream shadow-[0_4px_12px_-3px_rgba(204,63,119,.6)] hover:bg-rose-ink active:scale-90 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 </button>`
           }
         </div>
@@ -2634,7 +2620,7 @@ function preordenAviso(p) {
   return `Preorden: tarda unos ${preordenDiasTxt(p)} días en llegar a la bodega de Corea, y después sigue el envío a México.`;
 }
 function preordenBadgeHTML(p) {
-  return `<span class="bg-[#fff1d6] text-[#8a5a00] border border-[#e8c67a] text-xs font-semibold px-2 py-0.5 rounded-sm">⏳ Preorden · ${preordenDiasTxt(p)} días</span>`;
+  return `<span class="bg-[#fff1d6] text-[#8a5a00] border border-[#e8c67a] text-[11px] font-semibold px-2 py-0.5 rounded-sm">Preorden · ${preordenDiasTxt(p)} días</span>`;
 }
 function cardBadgeHTML(p) {
   return !p.disponible ? agotadoBadgeHTML() : p.preorden ? preordenBadgeHTML(p) : "";
@@ -5968,11 +5954,11 @@ function pintarEnCarrito() {
     }
     if (!paso) {
       paso = document.createElement("div");
-      paso.className = "mt-2.5 h-10 w-full flex items-center justify-between rounded-full border-2 border-rose-deep bg-white text-rose-ink";
+      paso.className = "ml-auto h-10 w-[5.75rem] shrink-0 flex items-center justify-between rounded-full bg-rose-deep text-cream";
       paso.setAttribute("role", "group");
-      paso.innerHTML = `<button type="button" data-paso-n="-1" aria-label="Quitar una pieza" class="tap h-full w-11 text-xl font-semibold leading-none">−</button>
+      paso.innerHTML = `<button type="button" data-paso-n="-1" aria-label="Quitar una pieza" class="h-full w-8 text-xl font-semibold leading-none">−</button>
         <span class="text-sm font-bold tabular-nums"></span>
-        <button type="button" data-paso-n="1" aria-label="Agregar otra pieza" class="tap h-full w-11 text-xl font-semibold leading-none">+</button>`;
+        <button type="button" data-paso-n="1" aria-label="Agregar otra pieza" class="h-full w-8 text-xl font-semibold leading-none">+</button>`;
       btn.after(paso);
       btn.style.display = "none";
     }

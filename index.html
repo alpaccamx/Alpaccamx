@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261228g">
+<link rel="stylesheet" href="./styles.css?v=20261228h">
 <!-- Precargas: el navegador empieza a bajar estos archivos de inmediato,
      sin esperar a que corra app.js (que es quien pinta el banner).
      OJO: si cambias el PRIMER slide de CONFIG.HERO_SLIDES en app.js,
@@ -114,7 +114,7 @@
   <!-- Lo que coincide en la preventa (lo pinta preventa.js) -->
   <div id="search-preventa" class="hidden mb-10"></div>
   <p id="search-faltan" class="hidden text-[13px] text-ink/75 mb-4" role="status">Esto ya está en México. Seguimos buscando en la bodega de Corea…</p>
-  <div id="search-results-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
+  <div id="search-results-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
   <p id="search-results-empty" class="hidden text-center text-ink/75 py-6">No encontramos productos que coincidan con tu búsqueda.</p>
   <div id="search-results-ayuda" class="hidden flex-wrap justify-center gap-3 pb-6 [&:not(.hidden)]:flex">
     <a id="search-results-mae" href="#" target="_blank" rel="noopener" class="tap inline-flex h-11 items-center rounded-full bg-rose-deep px-5 text-sm font-semibold text-cream hover:bg-rose-ink transition">Pregúntale a Mae</a>
@@ -133,7 +133,7 @@
       <button id="catalog-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar catálogo</button>
     </div>
   </div>
-  <div id="catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
+  <div id="catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
   <p id="catalog-empty" class="hidden text-center text-ink/75 py-6">No hay productos disponibles por el momento.</p>
 </section>
 
@@ -143,7 +143,7 @@
     <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Mis favoritos</h2>
     <button id="wishlist-clear" type="button" aria-label="Cerrar favoritos" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
-  <div id="wishlist-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
+  <div id="wishlist-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
   <div id="wishlist-empty" class="hidden text-center text-ink/75 py-10">
     <img src="./assets/alpaca-cuenta.webp" width="320" height="320" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-32 h-32 object-contain mx-auto mb-3" />
     <p class="font-semibold text-ink">Aún no guardas favoritos</p>
@@ -161,7 +161,7 @@
     <button id="stock-clear" type="button" aria-label="Cerrar en stock" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
   <p class="text-sm text-ink/75 -mt-2 mb-4">Sin pedido mínimo y sin envío desde Corea. <button type="button" data-howto-video="stock" class="tap font-semibold text-rose-ink underline underline-offset-2 whitespace-nowrap">▶️ Cómo pedir</button></p>
-  <div id="stock-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
+  <div id="stock-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
   <p id="stock-empty" class="hidden text-center text-ink/75 py-6">Por el momento no hay productos en stock para entrega inmediata.</p>
 </section>
 
@@ -176,7 +176,7 @@
     <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none" id="brand-products-title"></h2>
     <button id="brand-products-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Ver todas las marcas</button>
   </div>
-  <div id="brand-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
+  <div id="brand-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
   <p id="brand-products-empty" class="hidden text-center text-ink/75 py-6">No hay productos disponibles de esta marca por ahora.</p>
 </section>
 
@@ -186,7 +186,7 @@
     <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none" id="category-products-title"></h2>
     <button id="category-products-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar categoría</button>
   </div>
-  <div id="category-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
+  <div id="category-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
   <p id="category-products-empty" class="hidden text-center text-ink/75 py-6">No hay productos disponibles en esta categoría por ahora.</p>
 </section>
 
@@ -196,7 +196,7 @@
     <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none" id="concern-products-title"></h2>
     <button id="concern-products-clear" type="button" aria-label="Cerrar preocupación" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
-  <div id="concern-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
+  <div id="concern-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
   <p id="concern-products-empty" class="hidden text-center text-ink/75 py-6">No hay productos disponibles para esto por ahora.</p>
 </section>
 
@@ -206,7 +206,7 @@
     <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none" id="country-products-title"></h2>
     <button id="country-products-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar país</button>
   </div>
-  <div id="country-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
+  <div id="country-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
   <p id="country-products-empty" class="hidden text-center text-ink/75 py-6">No hay productos disponibles de este país por ahora.</p>
 </section>
 
@@ -222,7 +222,7 @@
       <p class="text-sm text-ink/75 mt-1 max-w-xl" id="americano-min-order-note"></p>
       <p class="text-sm text-ink/75 mt-1 max-w-xl mb-6" id="americano-section-subtitle"></p>
     </div>
-    <div id="americano-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
+    <div id="americano-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
     <p id="americano-empty" class="hidden text-center text-ink/75 py-6">No hay productos disponibles en esta colección por el momento.</p>
   </div>
 </section>
@@ -491,8 +491,9 @@
   <div id="quick-icons" class="flex gap-2 sm:gap-4 overflow-x-auto px-4 sm:px-6 lg:px-8 sm:[&>*:first-child]:ml-auto sm:[&>*:last-child]:mr-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><span class="animate-pulse shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdecf2]"></span><span class="h-[1.875rem] flex items-start"><span class="h-2.5 w-12 rounded-full bg-ink/[0.06]"></span></span></span><span class="animate-pulse shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdecf2]"></span><span class="h-[1.875rem] flex items-start"><span class="h-2.5 w-12 rounded-full bg-ink/[0.06]"></span></span></span><span class="animate-pulse shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdecf2]"></span><span class="h-[1.875rem] flex items-start"><span class="h-2.5 w-12 rounded-full bg-ink/[0.06]"></span></span></span><span class="animate-pulse shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdecf2]"></span><span class="h-[1.875rem] flex items-start"><span class="h-2.5 w-12 rounded-full bg-ink/[0.06]"></span></span></span><span class="animate-pulse shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdecf2]"></span><span class="h-[1.875rem] flex items-start"><span class="h-2.5 w-12 rounded-full bg-ink/[0.06]"></span></span></span><span class="animate-pulse shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdecf2]"></span><span class="h-[1.875rem] flex items-start"><span class="h-2.5 w-12 rounded-full bg-ink/[0.06]"></span></span></span><span class="animate-pulse shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdecf2]"></span><span class="h-[1.875rem] flex items-start"><span class="h-2.5 w-12 rounded-full bg-ink/[0.06]"></span></span></span><span class="animate-pulse shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2"><span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdecf2]"></span><span class="h-[1.875rem] flex items-start"><span class="h-2.5 w-12 rounded-full bg-ink/[0.06]"></span></span></span></div>
 </section>
 
+<div class="ondas mt-8" aria-hidden="true"></div>
 <!-- Listo para enviar: Stock en México, sale antes que el catálogo (renderStockRail) -->
-<section id="stock-rail-section" class="banda-rosa max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 py-8" aria-labelledby="stock-rail-title">
+<section id="stock-rail-section" class="banda-rosa max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-6" aria-labelledby="stock-rail-title">
   <div class="flex items-end justify-between gap-3">
     <div>
       <h2 id="stock-rail-title" class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none">Listo para enviar 🇲🇽</h2>
@@ -502,7 +503,7 @@
   </div>
   <div id="stock-rail-tabs" class="flex gap-2 overflow-x-auto mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
   <div data-row-wrap class="relative mt-4">
-    <div id="stock-rail-row" data-row class="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div id="stock-rail-row" data-row class="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div class="animate-pulse shrink-0 w-[44%] sm:w-[30%] lg:w-[calc((100%_-_5rem)/6)]"><div class="aspect-square rounded-2xl bg-ink/[0.06]"></div><div class="h-2.5 mt-3 rounded-full bg-ink/[0.06] w-1/2"></div><div class="h-3 mt-2 rounded-full bg-ink/[0.06] w-5/6"></div><div class="h-4 mt-3 rounded-full bg-ink/[0.06] w-1/3"></div><div class="h-10 mt-3 rounded-full bg-ink/[0.06]"></div></div><div class="animate-pulse shrink-0 w-[44%] sm:w-[30%] lg:w-[calc((100%_-_5rem)/6)]"><div class="aspect-square rounded-2xl bg-ink/[0.06]"></div><div class="h-2.5 mt-3 rounded-full bg-ink/[0.06] w-1/2"></div><div class="h-3 mt-2 rounded-full bg-ink/[0.06] w-5/6"></div><div class="h-4 mt-3 rounded-full bg-ink/[0.06] w-1/3"></div><div class="h-10 mt-3 rounded-full bg-ink/[0.06]"></div></div><div class="animate-pulse shrink-0 w-[44%] sm:w-[30%] lg:w-[calc((100%_-_5rem)/6)]"><div class="aspect-square rounded-2xl bg-ink/[0.06]"></div><div class="h-2.5 mt-3 rounded-full bg-ink/[0.06] w-1/2"></div><div class="h-3 mt-2 rounded-full bg-ink/[0.06] w-5/6"></div><div class="h-4 mt-3 rounded-full bg-ink/[0.06] w-1/3"></div><div class="h-10 mt-3 rounded-full bg-ink/[0.06]"></div></div><div class="animate-pulse shrink-0 w-[44%] sm:w-[30%] lg:w-[calc((100%_-_5rem)/6)]"><div class="aspect-square rounded-2xl bg-ink/[0.06]"></div><div class="h-2.5 mt-3 rounded-full bg-ink/[0.06] w-1/2"></div><div class="h-3 mt-2 rounded-full bg-ink/[0.06] w-5/6"></div><div class="h-4 mt-3 rounded-full bg-ink/[0.06] w-1/3"></div><div class="h-10 mt-3 rounded-full bg-ink/[0.06]"></div></div><div class="animate-pulse shrink-0 w-[44%] sm:w-[30%] lg:w-[calc((100%_-_5rem)/6)]"><div class="aspect-square rounded-2xl bg-ink/[0.06]"></div><div class="h-2.5 mt-3 rounded-full bg-ink/[0.06] w-1/2"></div><div class="h-3 mt-2 rounded-full bg-ink/[0.06] w-5/6"></div><div class="h-4 mt-3 rounded-full bg-ink/[0.06] w-1/3"></div><div class="h-10 mt-3 rounded-full bg-ink/[0.06]"></div></div><div class="animate-pulse shrink-0 w-[44%] sm:w-[30%] lg:w-[calc((100%_-_5rem)/6)]"><div class="aspect-square rounded-2xl bg-ink/[0.06]"></div><div class="h-2.5 mt-3 rounded-full bg-ink/[0.06] w-1/2"></div><div class="h-3 mt-2 rounded-full bg-ink/[0.06] w-5/6"></div><div class="h-4 mt-3 rounded-full bg-ink/[0.06] w-1/3"></div><div class="h-10 mt-3 rounded-full bg-ink/[0.06]"></div></div>
     </div>
     <button type="button" data-row-prev aria-label="Ver anteriores"
@@ -516,6 +517,7 @@
   </div>
   <button type="button" id="stock-rail-more-abajo" class="sm:hidden mt-3 w-full h-11 rounded-full border border-rose-deep bg-white text-sm font-semibold text-rose-ink hover:bg-rose/10 transition">Ver todo el Stock en México</button>
 </section>
+<div class="ondas abajo" aria-hidden="true"></div>
 
 <!-- Oferta por tiempo limitado -->
 <section id="time-deal-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 hidden">
@@ -525,7 +527,7 @@
     <p class="w-full text-sm text-ink/60" id="time-deal-subtitle"></p>
   </div>
   <div data-row-wrap class="relative">
-    <div id="time-deal-row" data-row class="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
+    <div id="time-deal-row" data-row class="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
     <button type="button" data-row-prev aria-label="Ver anteriores"
       class="hidden lg:flex absolute -left-4 top-[calc(50%-4rem)] z-10 w-10 h-10 items-center justify-center rounded-full bg-cream border border-ink/10 shadow-md text-ink hover:border-ink/30 transition">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -604,7 +606,7 @@
   </h2>
   <div id="featured-tabs" class="flex gap-2 overflow-x-auto mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
   <div data-row-wrap class="relative mt-4">
-    <div id="featured-top" data-row class="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div id="featured-top" data-row class="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <!-- best sellers injected by JS -->
     </div>
     <button type="button" data-row-prev aria-label="Ver anteriores"
@@ -642,7 +644,7 @@
     <!-- pestañas injected by JS -->
   </div>
   <div data-row-wrap class="relative mt-4">
-    <div id="concerns-row" data-row class="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
+    <div id="concerns-row" data-row class="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
     <button type="button" data-row-prev aria-label="Ver anteriores"
       class="hidden lg:flex absolute -left-4 top-[calc(50%-4rem)] z-10 w-10 h-10 items-center justify-center rounded-full bg-cream border border-ink/10 shadow-md text-ink hover:border-ink/30 transition">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -664,7 +666,7 @@
     <!-- marcas injected by JS -->
   </div>
   <div data-row-wrap class="relative mt-4">
-    <div id="brands-row" data-row class="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
+    <div id="brands-row" data-row class="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
     <button type="button" data-row-prev aria-label="Ver anteriores"
       class="hidden lg:flex absolute -left-4 top-[calc(50%-4rem)] z-10 w-10 h-10 items-center justify-center rounded-full bg-cream border border-ink/10 shadow-md text-ink hover:border-ink/30 transition">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -696,23 +698,23 @@
       </div>
     </div>
     <div class="grid grid-cols-2 gap-3 sm:gap-4">
-      <div class="rounded-2xl border border-ink/10 p-4">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.5 4 5.5 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.5-4-9s1.5-6.5 4-9z"/></svg></span>
+      <div class="rounded-3xl bg-[#fdeef4] p-4">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white text-rose-deep shadow-sm" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.5 4 5.5 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.5-4-9s1.5-6.5 4-9z"/></svg></span>
         <p class="font-semibold text-ink mt-2 leading-snug">Marcas que se venden</p>
         <p class="hidden sm:block text-sm text-ink/75 mt-0.5">Elegidas para revender, no un catálogo genérico.</p>
       </div>
-      <div class="rounded-2xl border border-ink/10 p-4">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <div class="rounded-3xl bg-[#f3edfb] p-4">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white text-rose-deep shadow-sm" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg></span>
         <p class="font-semibold text-ink mt-2 leading-snug">Sin aranceles</p>
         <p class="hidden sm:block text-sm text-ink/75 mt-0.5">Nosotros nos encargamos de la importación.</p>
       </div>
-      <div class="rounded-2xl border border-ink/10 p-4">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
+      <div class="rounded-3xl bg-[#fff3e8] p-4">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white text-rose-deep shadow-sm" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
         <p class="font-semibold text-ink mt-2 leading-snug">Precio de mayoreo</p>
         <p class="hidden sm:block text-sm text-ink/75 mt-0.5">Pensado para que ganes al revender.</p>
       </div>
-      <div class="rounded-2xl border border-ink/10 p-4">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose/10 text-rose" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>
+      <div class="rounded-3xl bg-[#eaf6f0] p-4">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white text-rose-deep shadow-sm" aria-hidden="true"><svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>
         <p class="font-semibold text-ink mt-2 leading-snug">Hasta tu puerta</p>
         <p class="hidden sm:block text-sm text-ink/75 mt-0.5">Compra, cruce y envío a todo México.</p>
       </div>
@@ -723,11 +725,11 @@
 <!-- Cómo comprar -->
 <section id="how-to-buy" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
   <h2 class="font-logo text-[2rem] sm:text-[2.6rem] text-rose-deep leading-none mb-5">Comprar es fácil</h2>
-  <ol class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3">
-    <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">1</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Elige tus productos</span></li>
-    <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">2</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Arma tu carrito</span></li>
-    <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">3</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Paga con tarjeta o transferencia</span></li>
-    <li class="flex items-center gap-3"><span class="font-logo text-3xl sm:text-4xl text-rose-deep leading-none w-6 shrink-0 text-center">4</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Preparamos tu envío</span></li>
+  <ol class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-5 rounded-3xl bg-pill p-5 sm:p-7">
+    <li class="flex items-center gap-3"><span class="font-logo text-2xl text-cream bg-rose-deep leading-none w-10 h-10 rounded-full shrink-0 flex items-center justify-center">1</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Elige tus productos</span></li>
+    <li class="flex items-center gap-3"><span class="font-logo text-2xl text-cream bg-rose-deep leading-none w-10 h-10 rounded-full shrink-0 flex items-center justify-center">2</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Arma tu carrito</span></li>
+    <li class="flex items-center gap-3"><span class="font-logo text-2xl text-cream bg-rose-deep leading-none w-10 h-10 rounded-full shrink-0 flex items-center justify-center">3</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Paga con tarjeta o transferencia</span></li>
+    <li class="flex items-center gap-3"><span class="font-logo text-2xl text-cream bg-rose-deep leading-none w-10 h-10 rounded-full shrink-0 flex items-center justify-center">4</span><span class="text-sm sm:text-base font-semibold text-ink leading-snug">Preparamos tu envío</span></li>
   </ol>
 </section>
 
@@ -853,7 +855,8 @@
 </main>
 
 <!-- Footer -->
-<footer class="bg-[#fdeef4] mt-14 pt-10 pb-8 [overflow-anchor:none]">
+<div class="ondas mt-14" aria-hidden="true"></div>
+<footer class="bg-[#fdeef4] pt-8 pb-8 [overflow-anchor:none]">
   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_1fr] gap-x-8 gap-y-7 text-sm">
     <div class="col-span-2 sm:col-span-1 flex items-center gap-4">
       <img src="./assets/logo-full.webp" width="188" height="288" loading="lazy" decoding="async" alt="Alpacca" class="h-24 w-auto" />
@@ -1653,7 +1656,7 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261228g"></script>
+<script src="./app.js?v=20261228h"></script>
 <script src="./swm.js?v=20261228e"></script>
 <script src="./preventa.js?v=20261228e"></script>
 <script src="./kits.js"></script>
