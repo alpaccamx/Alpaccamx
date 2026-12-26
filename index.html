@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261228d">
+<link rel="stylesheet" href="./styles.css?v=20261228e">
 <!-- Precargas: el navegador empieza a bajar estos archivos de inmediato,
      sin esperar a que corra app.js (que es quien pinta el banner).
      OJO: si cambias el PRIMER slide de CONFIG.HERO_SLIDES en app.js,
@@ -144,7 +144,12 @@
     <button id="wishlist-clear" type="button" aria-label="Cerrar favoritos" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
   <div id="wishlist-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8"></div>
-  <p id="wishlist-empty" class="hidden text-center text-ink/75 py-6">Todavía no has guardado productos — toca el ❤️ en cualquier producto para guardarlo aquí.</p>
+  <div id="wishlist-empty" class="hidden text-center text-ink/75 py-10">
+    <img src="./assets/alpaca-cuenta.webp" width="320" height="320" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-32 h-32 object-contain mx-auto mb-3" />
+    <p class="font-semibold text-ink">Aún no guardas favoritos</p>
+    <p class="text-sm mt-1">Toca el ♡ en un producto y aquí lo encuentras.</p>
+    <a href="?ver=stock" class="mt-4 inline-block rounded-full bg-rose-deep px-6 py-3 text-sm font-semibold text-cream hover:bg-rose-ink transition">Ver Stock en México</a>
+  </div>
 </section>
 
 <!-- En stock: entrega inmediata -->
@@ -686,7 +691,8 @@
       <div>
         <span class="font-logo text-5xl sm:text-6xl text-rose-deep leading-none block">+5</span>
         <p class="font-semibold text-ink mt-2">años ayudando a negocios a surtirse y crecer</p>
-        <a href="#" id="why-alpacca-whatsapp" target="_blank" rel="noopener" class="tap inline-block mt-2 text-sm font-semibold text-rose-ink hover:underline whitespace-nowrap">Habla con Mae →<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
+        <a href="https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MTA4OTEwNTg1ODQ0MjA0?story_media_id=3972647563868665130&amp;avpt=MTBvbm5vZWVwc2c0bQ==" target="_blank" rel="noopener" class="mt-3 inline-block rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-ink hover:bg-white/80 transition">💗 Ver referencias<span class="sr-only"> (se abre en Instagram)</span></a>
+        <a href="#" id="why-alpacca-whatsapp" target="_blank" rel="noopener" class="tap block mt-2 text-sm font-semibold text-rose-ink hover:underline whitespace-nowrap">Habla con Mae →<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
       </div>
     </div>
     <div class="grid grid-cols-2 gap-3 sm:gap-4">
@@ -848,53 +854,57 @@
 
 <!-- Footer -->
 <footer class="bg-[#fdeef4] mt-14 pt-10 pb-8 [overflow-anchor:none]">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 sm:grid-cols-5 gap-8 text-sm">
-    <div class="flex flex-col items-center text-center sm:items-start sm:text-left">
-      <img src="./assets/logo-full.webp" width="188" height="288" loading="lazy" decoding="async" alt="Alpacca" class="h-24 w-auto mb-3" />
-    </div>
-    <div>
-      <p class="font-semibold text-ink mb-3">Comprar</p>
-      <ul class="space-y-2 coarse:space-y-0 text-ink/75">
-        <li><a href="#catalog-section" class="coarse:block coarse:py-3 hover:text-ink transition">Catálogo</a></li>
-        <li><a href="#featured-section" class="coarse:block coarse:py-3 hover:text-ink transition">Best Sellers</a></li>
-        <li><a href="#brands-section" class="coarse:block coarse:py-3 hover:text-ink transition">Marcas</a></li>
-        <li><a href="#swm-section" class="coarse:block coarse:py-3 hover:text-ink transition">Dirección americana (compras en EE.UU.)</a></li>
-      </ul>
-    </div>
-    <div>
-      <p class="font-semibold text-ink mb-3">Ayuda</p>
-      <ul class="space-y-2 coarse:space-y-0 text-ink/75">
-        <li><a href="#how-to-buy" class="coarse:block coarse:py-3 hover:text-ink transition">Cómo comprar</a></li>
-        <li><button type="button" id="footer-shipping-link" class="coarse:block coarse:w-full coarse:py-3 hover:text-ink transition text-left">Envíos</button></li>
-        <li><a href="#faq" class="coarse:block coarse:py-3 hover:text-ink transition">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-    <div>
-      <p class="font-semibold text-ink mb-3">Legal</p>
-      <ul class="space-y-2 coarse:space-y-0 text-ink/75">
-        <li><a href="./privacidad.html" class="coarse:block coarse:py-3 hover:text-ink transition">Aviso de Privacidad</a></li>
-        <li><a href="./terminos.html" class="coarse:block coarse:py-3 hover:text-ink transition">Términos y Condiciones</a></li>
-        <li><a href="./reembolsos.html" class="coarse:block coarse:py-3 hover:text-ink transition">Política de Reembolsos</a></li>
-      </ul>
-    </div>
-    <div>
-      <p class="font-semibold text-ink mb-3">Contacto</p>
-      <ul class="space-y-2 coarse:space-y-0 text-ink/75">
-        <li><a href="#" id="footer-contact-link" class="coarse:block coarse:py-3 hover:text-ink transition">Hablar con Mae (WhatsApp)</a></li>
-      </ul>
-      <div id="footer-social" class="flex items-center gap-3 text-ink/75 mt-3">
-        <!-- social icons injected by JS -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_1fr] gap-x-8 gap-y-7 text-sm">
+    <div class="col-span-2 sm:col-span-1 flex items-center gap-4">
+      <img src="./assets/logo-full.webp" width="188" height="288" loading="lazy" decoding="async" alt="Alpacca" class="h-24 w-auto" />
+      <div>
+        <a href="#" id="footer-contact-link" class="inline-block rounded-full bg-rose-deep px-4 py-2 font-semibold text-cream hover:bg-rose-ink transition">Escríbele a Mae</a>
+        <div id="footer-social" class="flex items-center gap-4 text-rose-ink mt-3">
+          <!-- social icons injected by JS -->
+        </div>
       </div>
     </div>
+    <div>
+      <p class="font-logo text-2xl text-rose-deep leading-none mb-2">Comprar</p>
+      <ul class="space-y-2 coarse:space-y-0 text-ink/75">
+        <li><a href="#stock-section" class="coarse:block coarse:py-2 hover:text-ink transition">Stock en México</a></li>
+        <li><a href="#catalog-section" class="coarse:block coarse:py-2 hover:text-ink transition">Catálogo de Corea</a></li>
+        <li><a href="#brands-section" class="coarse:block coarse:py-2 hover:text-ink transition">Marcas</a></li>
+        <li><a href="#swm-section" class="coarse:block coarse:py-2 hover:text-ink transition">Dirección americana</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="font-logo text-2xl text-rose-deep leading-none mb-2">Ayuda</p>
+      <ul class="space-y-2 coarse:space-y-0 text-ink/75">
+        <li><a href="#how-to-buy" class="coarse:block coarse:py-2 hover:text-ink transition">Cómo comprar</a></li>
+        <li><button type="button" id="footer-shipping-link" class="coarse:block coarse:py-2 hover:text-ink transition coarse:w-full text-left">Envíos</button></li>
+        <li><a href="#faq" class="coarse:block coarse:py-2 hover:text-ink transition">Preguntas frecuentes</a></li>
+        <li><a href="https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MTA4OTEwNTg1ODQ0MjA0?story_media_id=3972647563868665130&amp;avpt=MTBvbm5vZWVwc2c0bQ==" target="_blank" rel="noopener" class="coarse:block coarse:py-2 hover:text-ink transition">Referencias</a></li>
+      </ul>
+    </div>
   </div>
-  <p class="text-center text-xs text-ink/75 mt-10">© <span id="year"></span> Alpacca.</p>
+  <p class="mt-7 flex flex-wrap justify-center gap-x-4 gap-y-1 px-4 text-xs text-ink/75">
+    <a href="./privacidad.html" class="tap hover:text-ink underline underline-offset-2">Aviso de Privacidad</a>
+    <a href="./terminos.html" class="tap hover:text-ink underline underline-offset-2">Términos y Condiciones</a>
+    <a href="./reembolsos.html" class="tap hover:text-ink underline underline-offset-2">Reembolsos</a>
+  </p>
+  <p class="text-center text-xs text-ink/75 mt-4">© <span id="year"></span> Alpacca</p>
 </footer>
 
 <!-- Floating WhatsApp contact -->
 <a id="whatsapp-float" href="#" target="_blank" rel="noopener" aria-label="Contactar por WhatsApp (se abre en una pestaña nueva)"
-  class="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-30 inline-flex items-center justify-center rounded-full bg-[#25D366] text-white w-12 h-12 sm:w-14 sm:h-14 shadow-lg hover:scale-105 transition duration-300 [&.wa-away]:translate-y-24 [&.wa-away]:opacity-0">
+  class="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 sm:bottom-5 sm:right-5 z-30 inline-flex items-center justify-center rounded-full bg-[#25D366] text-white w-12 h-12 sm:w-14 sm:h-14 shadow-lg hover:scale-105 transition duration-300 [&.wa-away]:translate-y-24 [&.wa-away]:opacity-0">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-7 h-7 shrink-0" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.5 0 9.96-4.46 9.96-9.96S17.54 2 12.04 2zm0 18.2h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.38c0-4.55 3.7-8.24 8.26-8.24 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.83c0 4.55-3.71 8.23-8.25 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.4-.12-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.71-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.42.08-.17.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43-.14-.01-.31-.01-.48-.01-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.06 0 1.22.88 2.4 1 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.06-.1-.23-.16-.48-.28z"/></svg>
 </a>
+
+<!-- Barra de abajo (solo celular): lo que más se usa, a la mano (initBarraAbajo) -->
+<nav id="barra-abajo" aria-label="Accesos principales" class="sm:hidden fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.75rem+env(safe-area-inset-bottom))] border-t border-rose/20 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+  <a href="#top" data-barra="inicio" class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-rose-deep"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>Inicio</a>
+  <a href="#stock-section" data-barra="stock" class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink/60"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Stock</a>
+  <a href="#swm-section" data-barra="usa" class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink/60"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>EE.UU.</a>
+  <button type="button" data-barra="cuenta" class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink/60"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Mi cuenta</button>
+  <button type="button" data-barra="carrito" class="relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink/60"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L21 8H6"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>Carrito<span id="barra-carrito-n" class="!hidden absolute top-1 left-1/2 ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-sale text-white text-[11px] font-bold flex items-center justify-center">0</span></button>
+</nav>
 
 <!-- Cart overlay -->
 <div id="cart-overlay" aria-hidden="true" class="fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 opacity-0 pointer-events-none scrim"></div>
@@ -920,7 +930,8 @@
   <p id="cart-preorden-note" class="hidden mx-5 mb-3 rounded-xl bg-[#fff6e5] border border-[#e8c67a] px-3 py-2 text-xs text-[#6b4700]">⏳ <b>Tu pedido incluye productos en preorden.</b> Tardan unos 21 días en llegar a la bodega de Corea; después sigue el envío a México.</p>
   <div id="cart-empty" class="hidden text-center text-ink/75 px-5 py-10">
     <img src="./assets/mascot.webp" width="192" height="192" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-24 h-24 object-contain mx-auto mb-3" />
-    <p>Tu carrito está vacío. Agrega productos del catálogo.</p>
+    <p class="font-semibold text-ink">Tu carrito está vacío</p>
+    <a href="?ver=stock" id="cart-empty-stock" class="mt-3 inline-block rounded-full bg-rose-deep px-6 py-3 text-sm font-semibold text-cream hover:bg-rose-ink transition">Ver Stock en México</a><br>
     <button type="button" data-howto-video class="mt-4 inline-flex items-center gap-2 rounded-full bg-[#fdecf2] px-4 py-2.5 text-sm font-semibold text-rose-ink hover:bg-blush/40">▶️ Mira cómo comprar (1 min)</button>
   </div>
 
@@ -1642,9 +1653,9 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261228d"></script>
-<script src="./swm.js?v=20261228d"></script>
-<script src="./preventa.js?v=20261228d"></script>
+<script src="./app.js?v=20261228e"></script>
+<script src="./swm.js?v=20261228e"></script>
+<script src="./preventa.js?v=20261228e"></script>
 <script src="./kits.js"></script>
 </body>
 </html>
