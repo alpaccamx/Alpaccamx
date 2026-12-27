@@ -30,6 +30,7 @@ const SWM_ADDRESS = {
 const SWM_PKG_STATUS = {
   sin_registro: ["⚠️ Llegó sin registrar", "bg-sale/10 text-sale"],
   registrado: ["⏳ En camino al almacén", "bg-[#fff6e5] text-[#8a5a00]"],
+  sin_guia: ["📝 Falta tu guía", "bg-[#fff6e5] text-[#8a5a00]"],
   recibido: ["🇺🇸 En la dirección americana", "bg-[#eef8f2] text-green-800"],
   en_envio: ["📦 En un envío", "bg-lilac/15 text-lilac-ink"],
   en_mexico: ["🇲🇽 En México", "bg-[#eef8f2] text-green-800"],
@@ -188,7 +189,7 @@ function renderSwmAddress() {
           <li>En <b>First name</b> pon <b>${escapeHtml(SWM_ADDRESS.firstName)}</b> y en <b>Last name</b> tu código <b>${escapeHtml(fields[1][1])}</b>${swm.casillero ? ": es lo que nos dice que el paquete es tuyo" : ""}.</li>
           <li>En <b>Address 2</b> (o "Apt, suite, unit") pon <b>${escapeHtml(SWM_ADDRESS.address2)}</b>.</li>
           <li>Lo demás, tal cual. Si la tienda lo permite, pide que la entrega <b>no requiera firma</b>.</li>
-          <li>Cuando te den tu número de rastreo, <b>regístralo en "Mi casillero"</b>.</li>
+          <li>En cuanto compres, <b>registra tu pedido en "Mi casillero"</b> y ponle la guía cuando te la den.</li>
         </ol>
       </div>
     </div></details>`;
@@ -225,7 +226,7 @@ function renderSwmGuias() {
       </tbody></table>
       <ul class="mt-2 list-disc pl-5 text-xs text-ink/75 space-y-0.5">${t.tips.map((x) => `<li>${x}</li>`).join("")}</ul>
     </div>`).join("")}</div>
-    <p class="mt-3 text-xs text-ink/70">En todas: el código <b>${escapeHtml(code)}</b> es lo que nos dice que el paquete es tuyo. Cuando te llegue el número de rastreo, regístralo en "Mi casillero".</p>`;
+    <p class="mt-3 text-xs text-ink/70">En todas: el código <b>${escapeHtml(code)}</b> es lo que nos dice que el paquete es tuyo. En cuanto compres, registra tu pedido en "Mi casillero" y ponle la guía cuando te la den.</p>`;
 }
 
 /* Guía de bienvenida: 3 pasos que se van palomeando hasta que hace su
@@ -254,7 +255,7 @@ function renderSwmWelcome() {
   ] : [
     [tieneDirMx, "Dime cómo recibir tus paquetes en México", "Pon tu dirección para mandártelos o, si estás en Ciudad Juárez, elige entrega personal (sin dirección).", `<span class="mt-1 flex flex-wrap gap-x-4 gap-y-1"><button type="button" data-swm-dirmx-toggle class="text-xs font-semibold text-rose-ink underline">Poner mi dirección</button><button type="button" data-swm-prefiere-personal class="text-xs font-semibold text-rose-ink underline">📍 Prefiero entrega personal en Juárez</button></span>${swm.dirMxOpen ? swmDirMxFormHTML() : ""}`],
     [swmCopio() || swm.paquetes.length > 0, "Copia tu dirección americana", "Úsala en tu tienda favorita, con tu código de casillero en el apellido.", '<button type="button" data-swm-abrir-dir class="mt-1 block text-xs font-semibold text-rose-ink underline">Ver mi dirección</button>'],
-    [swm.paquetes.length > 0 || swm.compras.length > 0, "Registra tu primer paquete", "Cuando te den el número de rastreo. ¿Sin tarjeta americana? Usa Personal shopper \u2192 Compras en línea.", '<button type="button" data-swm-form="paquete" class="mt-1 block text-xs font-semibold text-rose-ink underline">Registrar paquete</button>'],
+    [swm.paquetes.length > 0 || swm.compras.length > 0, "Registra tu primer paquete", "En cuanto compres. Si todavía no tienes la guía, la pones después. ¿Sin tarjeta americana? Usa Personal shopper \u2192 Compras en línea.", '<button type="button" data-swm-form="paquete" class="mt-1 block text-xs font-semibold text-rose-ink underline">Registrar paquete</button>'],
     [swm.envios.length > 0, "Paga tu envío a casa", "Cuando tu paquete llegue, armo tu envío solita y aquí te sale lo que pagas.", ""],
   ];
   const hechos = pasos.filter((p) => p[0]).length;
@@ -383,6 +384,8 @@ function swmPendientes() {
   const vence = mx.filter((p) => (new Date(p.enMexicoAt).getTime() + swmDiasAlmacenaje(p) * 864e5 - Date.now()) / 864e5 <= 5);
   if (vence.length) out.push(["⏰", `Se acaba el almacenaje gratis de ${vence.map((p) => p.folio).join(", ")}: pide tu envío`, 'data-swm-form="envio"']);
   else if (mx.length) out.push(["🚚", `${mx.length === 1 ? "Tu paquete ya está" : `Tus ${mx.length} paquetes ya están`} en México: pide tu envío`, 'data-swm-form="envio" data-swm-solo-mx']);
+  // Al final de la lista: depende de cuándo se la dé la tienda.
+  swm.paquetes.filter(swmFaltaGuia).forEach((p) => out.push(["📝", `Ponle la guía a tu pedido${p.tienda ? ` de ${p.tienda}` : ""} (${p.folio})`, `data-swm-poner-guia="${escapeHtml(p.id)}"`]));
   return out;
 }
 
@@ -484,6 +487,9 @@ function swmCardHTML({ key, id, folio, pill, sub, siguiente, accion, body }) {
   </details>`;
 }
 
+// Lo registró con su número de pedido y todavía no pone la guía.
+const swmFaltaGuia = (p) => p.status === "registrado" && Boolean(p.sinGuia) && !p.rastreo;
+
 // Qué sigue con cada cosa, en palabras simples: [texto, ¿le toca a ella?]
 function swmPkgSiguiente(p) {
   if (p.status === "cancelado") return ["Registro cancelado", false];
@@ -491,6 +497,7 @@ function swmPkgSiguiente(p) {
   if (p.correccion && p.correccion.estado === "pedida") return ["✏️ Mae te pidió corregir tus datos", true];
   if (p.status === "en_envio") return [p.enMexicoAt ? "Ya cruzó · va en tu envío a casa" : "Va en tu envío a México", false];
   if (p.status === "recibido") return [p.enMexicoAt ? "Ya cruzó a México · pide tu envío a casa" : "Ya llegó a la dirección americana · te avisamos cuando cruce a México", false];
+  if (swmFaltaGuia(p)) return ["📝 Ponle la guía en cuanto te la dé la tienda", true];
   return [{ registrado: "Te aviso cuando llegue a la bodega", enviado: "Va en camino a tu casa", entregado: "¡Entregado! 💗" }[p.status] || "", false];
 }
 function swmCotSiguiente(r, cotizando, pagado) {
@@ -508,7 +515,8 @@ function swmDiasAlmacenaje(p) {
 }
 
 function swmPaqueteCardHTML(p) {
-  const desc = [p.tienda, p.paqueteria, p.rastreo && `rastreo ${p.rastreo}`].filter(Boolean).join(" · ");
+  const falta = swmFaltaGuia(p);
+  const desc = [p.tienda, p.paqueteria, p.rastreo && `rastreo ${p.rastreo}`, p.pedidoTienda && `pedido ${p.pedidoTienda}`].filter(Boolean).join(" · ");
   let extra = "";
   // El almacenaje gratis corre desde que el paquete llega a México.
   if (p.status === "recibido" && p.enMexicoAt) {
@@ -518,7 +526,7 @@ function swmPaqueteCardHTML(p) {
   }
   const fotos = (p.fotos || []).map((f) => `<button type="button" data-swm-ver-foto="/.netlify/functions/swm-foto?id=${escapeHtml(f)}"><img src="/.netlify/functions/swm-foto?id=${escapeHtml(f)}" alt="Foto de tu paquete" loading="lazy" class="w-28 h-28 rounded-xl object-cover bg-pill"></button>`).join("");
   const [siguiente, accion] = swmPkgSiguiente(p);
-  return swmCardHTML({ key: `paquete:${p.id}`, id: `swm-paquete-${p.id}`, folio: p.folio, pill: swmPill(SWM_PKG_STATUS, p.datosPendientes ? "sin_registro" : swmPkgEstado(p)),
+  return swmCardHTML({ key: `paquete:${p.id}`, id: `swm-paquete-${p.id}`, folio: p.folio, pill: swmPill(SWM_PKG_STATUS, p.datosPendientes ? "sin_registro" : falta ? "sin_guia" : swmPkgEstado(p)),
     sub: [p.tienda, p.paqueteria].filter(Boolean).join(" · "), siguiente: escapeHtml(siguiente), accion, body: `
     ${p.status === "cancelado" ? "" : swmStepsHTML("paquete", swmPkgEstado(p))}
     <p class="text-sm mt-2">${escapeHtml(desc || "Paquete")}${p.origen === "compra" ? ' <span class="text-xs text-lilac-ink">(compra de Mae)</span>' : ""}</p>
@@ -534,7 +542,7 @@ function swmPaqueteCardHTML(p) {
     ${p.notaClienta ? `<p class="mt-2 rounded-xl bg-blush/25 px-3 py-2 text-sm">💬 ${escapeHtml(p.notaClienta)}</p>` : ""}
     ${swmExtrasHTML(p)}
     ${p.correccion && p.correccion.estado === "pedida" ? `<div class="mt-3 rounded-xl bg-sale/[0.06] border border-sale/30 p-3 text-sm"><b>✏️ Mae te pidió corregir tus datos:</b><p class="mt-1">${escapeHtml(p.correccion.motivo || "")}</p><p class="mt-1 text-xs text-ink/65">Hasta que lo corrijas no puedes pedir el envío de este paquete.</p></div>` : ""}
-    ${!p.parteDe && p.origen !== "compra" && ["registrado", "recibido"].includes(p.status) && !p.enMexicoAt ? (swm.otraCaja === p.id
+    ${!p.parteDe && !falta && p.origen !== "compra" && ["registrado", "recibido"].includes(p.status) && !p.enMexicoAt ? (swm.otraCaja === p.id
       ? `<form data-swm-otra-caja="${escapeHtml(p.id)}" class="mt-3 rounded-xl border border-ink/15 p-3 space-y-3" novalidate>
           <p class="text-xs text-ink/70">Si la tienda mandó tu pedido en varias cajas, registra aquí cada caja con su número de rastreo y lo que trae.</p>
           ${swmCajaHTML(2, false).replace('<button type="button" data-swm-quitar-caja class="text-xs text-ink/60 underline">Quitar</button>', "").replace("📦 Caja 2", "📦 Otra caja de esta orden")}
@@ -545,21 +553,23 @@ function swmPaqueteCardHTML(p) {
       : `<button type="button" data-swm-otra-caja-toggle="${escapeHtml(p.id)}" class="mt-2 mr-3 text-xs font-semibold text-rose-ink underline">➕ La tienda dividió mi pedido: agregar otra caja</button>`) : ""}
     ${p.status === "registrado" && p.origen !== "compra" ? (swm.cambiaRastreo === p.id
       ? `<form data-swm-rastreo="${escapeHtml(p.id)}" class="mt-3 rounded-xl border border-ink/15 p-3 space-y-3" novalidate>
-          <p class="text-xs text-ink/70">Puedes cambiarlo mientras tu paquete no haya llegado con Mae.</p>
+          <p class="text-xs text-ink/70">${falta ? "La guía es la de la paquetería (UPS, USPS, FedEx...), no tu número de pedido." : "Puedes cambiarlo mientras tu paquete no haya llegado con Mae."}</p>
           <div class="grid gap-3 sm:grid-cols-2">
+            <label class="flex flex-col gap-1 text-xs font-semibold">${falta ? "Número de guía (rastreo) *" : "Número de rastreo correcto *"}<input data-r="rastreo" maxlength="80" value="${escapeHtml(p.rastreo || "")}" class="rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal" autocomplete="off" /></label>
             ${swmPaqueteriaSelect('data-r="paqueteria"', p.paqueteria || "")}
-            <label class="flex flex-col gap-1 text-xs font-semibold">Número de rastreo correcto *<input data-r="rastreo" maxlength="80" value="${escapeHtml(p.rastreo || "")}" class="rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal" autocomplete="off" /></label>
           </div>
           <p data-r-err class="hidden text-xs text-sale"></p>
-          <div class="flex gap-2"><button type="submit" class="rounded-full bg-rose-deep px-4 py-2 text-xs font-semibold text-cream">Guardar rastreo</button>
+          <div class="flex gap-2"><button type="submit" class="rounded-full bg-rose-deep px-4 py-2 text-xs font-semibold text-cream">${falta ? "Guardar mi guía" : "Guardar rastreo"}</button>
           <button type="button" data-swm-rastreo-toggle="${escapeHtml(p.id)}" class="rounded-full px-4 py-2 text-xs font-semibold text-ink/70">Cancelar</button></div>
         </form>`
+      : falta ? `<div class="mt-3 rounded-xl bg-[#fff6e5] p-3 text-sm"><p>Ponla antes de que llegue tu paquete. Si llega sin guía, se suman <b>$80</b> a tu envío.</p>
+          <button type="button" data-swm-rastreo-toggle="${escapeHtml(p.id)}" class="mt-2 rounded-full bg-rose-deep px-4 py-2 text-xs font-semibold text-cream">Poner mi guía</button></div>`
       : `<button type="button" data-swm-rastreo-toggle="${escapeHtml(p.id)}" class="mt-2 mr-3 text-xs font-semibold text-rose-ink underline">🔁 Cambiar número de rastreo</button>`) : ""}
     ${swmPuedeEditar(p) ? (swm.editando === p.id || (p.correccion && p.correccion.estado === "pedida")
       ? swmEditarFormHTML(p)
       : `<button type="button" data-swm-editar-toggle="${escapeHtml(p.id)}" class="mt-2 mr-3 text-xs font-semibold text-rose-ink underline">✏️ Editar mis datos</button>`) : ""}
     ${p.status === "registrado" && p.origen !== "compra" ? `<button type="button" data-swm-cancel="paquete:${escapeHtml(p.id)}" class="mt-2 text-xs text-ink/60 underline">Cancelar registro</button>` : ""}
-    ${p.registroTardio && !p.datosPendientes ? `<p class="mt-3 rounded-xl bg-sale/[0.06] border border-sale/30 p-3 text-sm">⚠️ Este paquete se registró después de que ya había llegado a la dirección. Se suma un cargo de <b>${swmMXN(p.cargoSinRegistro || 80)}</b> a tu envío.</p>` : ""}
+    ${p.registroTardio && !p.datosPendientes ? `<p class="mt-3 rounded-xl bg-sale/[0.06] border border-sale/30 p-3 text-sm">⚠️ ${p.llegoSinGuia || p.sinGuia ? "Este paquete llegó sin que le pusieras tu número de guía." : p.guiaAt ? "La guía de este paquete se puso después de que ya había llegado a la dirección." : "Este paquete se registró después de que ya había llegado a la dirección."} Se suma un cargo de <b>${swmMXN(p.cargoSinRegistro || 80)}</b> a tu envío.</p>` : ""}
     ${p.datosPendientes ? `<form data-swm-completar="${escapeHtml(p.id)}" class="mt-3 rounded-xl bg-sale/[0.06] border border-sale/30 p-3 space-y-2" novalidate>
       <p class="text-sm"><b>⚠️ Este paquete llegó sin registrar.</b> Sube las capturas de tu compra y dime cuánto costó para poder enviártelo. Se suma un cargo de <b>${swmMXN(p.cargoSinRegistro || 80)}</b> a tu envío.</p>
       ${swmDeclaracionHTML()}
@@ -807,7 +817,7 @@ function swmEditarFormHTML(p) {
       ${p.status === "registrado" ? `<div class="grid gap-3 sm:grid-cols-2">
         <label class="flex flex-col gap-1 text-xs font-semibold">Tienda<input data-e="tienda" maxlength="80" value="${escapeHtml(p.tienda || "")}" class="rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal" /></label>
         ${swmPaqueteriaSelect('data-e="paqueteria"', p.paqueteria || "")}
-        <label class="flex flex-col gap-1 text-xs font-semibold">Número de rastreo (guía) *<input data-e="rastreo" maxlength="80" value="${escapeHtml(p.rastreo || "")}" class="rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal" /></label>
+        <label class="flex flex-col gap-1 text-xs font-semibold">Número de rastreo (guía)${swmFaltaGuia(p) ? " · si ya la tienes" : " *"}<input data-e="rastreo" maxlength="80" value="${escapeHtml(p.rastreo || "")}" class="rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal" /></label>
       </div>` : ""}
       ${swmDeclaracionHTML(p)}
       ${n ? `<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-e="quitar" class="accent-[#c4466e]" /> Quitar mis ${n} archivo${n === 1 ? "" : "s"} anterior${n === 1 ? "" : "es"} (si no, se suman los nuevos)</label>` : ""}
@@ -1072,19 +1082,29 @@ function swmUltimaDireccion() {
 
 function swmFormHTML() {
   if (swm.form === "paquete") {
+    const pend = swm.paquetes.filter(swmFaltaGuia);
     return `<form data-swm-submit class="rounded-3xl border border-ink/10 bg-white p-5 space-y-4 scroll-mt-28" novalidate>
       <div class="flex items-center justify-between"><b class="text-base">📦 Registrar un paquete</b><button type="button" data-swm-form="" aria-label="Cerrar" class="text-2xl leading-none text-ink/60">&times;</button></div>
-      <p class="text-xs text-ink/65">Regístralo en cuanto la tienda te dé el número de rastreo.</p>
-      ${swmInput("swm-f-rastreo", "Número de rastreo (guía) *", 'maxlength="80" required autocomplete="off" placeholder="Ej. 1Z999AA10123456784"')}
-      <p data-swm-paq-detectada class="-mt-2 text-xs text-ink/65"></p>
-      <div data-swm-cajas class="space-y-3"></div>
-      <button type="button" data-swm-add-caja class="-mt-1 text-left text-xs font-semibold text-rose-ink underline">➕ ¿La tienda dividió tu pedido en varias cajas? Agrega otro número de rastreo</button>
-      ${swmInput("swm-f-tienda", "¿En qué tienda compraste? (opcional)", 'maxlength="80" placeholder="Sephora, Ulta, Amazon..."')}
+      ${pend.length ? `<div class="rounded-2xl bg-[#fff6e5] p-3 text-sm"><p class="font-semibold">¿Es la guía de un pedido que ya registraste?</p><div class="mt-2 flex flex-wrap gap-2">${pend.map((p) => `<button type="button" data-swm-poner-guia="${escapeHtml(p.id)}" class="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-rose-ink">${escapeHtml([p.folio, p.tienda].filter(Boolean).join(" · "))}</button>`).join("")}</div></div>` : ""}
+      <fieldset><legend class="text-sm font-semibold">¿Ya te dieron tu número de guía?</legend>
+        <div class="mt-2 grid grid-cols-2 gap-2">${[["si", "Sí, ya la tengo"], ["no", "Todavía no"]].map(([v, t]) => `<label class="flex items-center gap-2 rounded-xl border-2 border-ink/15 bg-white p-3 text-sm font-semibold has-[:checked]:border-rose-deep has-[:checked]:bg-blush/20"><input type="radio" name="swm-guia" value="${v}"${v === "si" ? " checked" : ""} class="accent-[#c4466e]"> ${t}</label>`).join("")}</div>
+      </fieldset>
+      <div data-swm-con-guia class="space-y-4">
+        ${swmInput("swm-f-rastreo", "Número de rastreo (guía) *", 'maxlength="80" autocomplete="off" placeholder="Ej. 1Z999AA10123456784"')}
+        <p data-swm-paq-detectada class="!mt-2 text-xs text-ink/65"></p>
+        <div data-swm-cajas class="space-y-3"></div>
+        <button type="button" data-swm-add-caja class="text-left text-xs font-semibold text-rose-ink underline">➕ ¿La tienda dividió tu pedido en varias cajas? Agrega otro número de rastreo</button>
+      </div>
+      <div data-swm-sin-guia class="hidden space-y-4">
+        ${swmInput("swm-f-pedido", "Número de pedido de la tienda *", 'maxlength="80" autocomplete="off" placeholder="Viene en el correo de tu compra"')}
+        <p class="rounded-xl bg-[#fff6e5] p-3 text-sm">Ponle la guía en cuanto te la dé la tienda. Si tu paquete llega sin guía, se suman <b>$80</b> a tu envío.</p>
+      </div>
+      ${swmInput("swm-f-tienda", '<span>¿En qué tienda compraste? <span data-swm-tienda-op class="font-normal">(opcional)</span></span>', 'maxlength="80" placeholder="Sephora, Ulta, Amazon..."')}
       ${swmDeclaracionHTML()}
       ${swmCobroElegir()}
       <p class="-mt-2 text-xs font-semibold text-sale">⚠️ Elige bien: una vez registrado tu paquete, la forma de pagar el cruce ya no se puede cambiar.</p>
       ${swmAcepta()}
-      <details class="text-xs"><summary class="cursor-pointer text-ink/60">¿La paquetería no es la correcta? Elígela</summary><div class="mt-2">${swmPaqueteriaSelect('id="swm-f-paqueteria"')}</div></details>
+      <details data-swm-paq-elige class="text-xs"><summary class="cursor-pointer text-ink/60">¿La paquetería no es la correcta? Elígela</summary><div class="mt-2">${swmPaqueteriaSelect('id="swm-f-paqueteria"')}</div></details>
       <p data-swm-err class="hidden rounded-xl bg-sale/10 px-3 py-2 text-sm text-sale" role="alert"></p>
       <button type="submit" class="inline-flex items-center rounded-full bg-rose-deep px-6 py-3 text-sm font-semibold text-cream hover:bg-rose-ink disabled:opacity-60">Registrar paquete ✓</button>
     </form>`;
@@ -1196,11 +1216,13 @@ async function submitSwmForm(form) {
   const cobro = (form.querySelector('input[name="swm-cobro"]:checked') || {}).value;
   let body;
   if (swm.form === "paquete") {
-    body = { accion: "registrar_paquete", tienda: val("swm-f-tienda"), paqueteria: val("swm-f-paqueteria") || swmDetectarPaqueteria(val("swm-f-rastreo")) || "Otra", rastreo: val("swm-f-rastreo"), cobro, aceptaRestricciones: document.getElementById("swm-acepta").checked };
-    if (!body.paqueteria) return fail("Elige con qué paquetería viene tu paquete (UPS, USPS, FedEx, Amazon...).");
-    if (!body.rastreo.trim()) return fail("Pon el número de rastreo (guía) de tu paquete: sin él no podemos identificarlo cuando llegue.");
+    const sinGuia = (form.querySelector('input[name="swm-guia"]:checked') || {}).value === "no";
+    body = { accion: "registrar_paquete", tienda: val("swm-f-tienda").trim(), ...(sinGuia ? { sinGuia: true, pedidoTienda: val("swm-f-pedido").trim() } : { paqueteria: val("swm-f-paqueteria") || swmDetectarPaqueteria(val("swm-f-rastreo")) || "Otra", rastreo: val("swm-f-rastreo") }), cobro, aceptaRestricciones: document.getElementById("swm-acepta").checked };
+    if (sinGuia && !body.pedidoTienda) return fail("Pon el número de pedido que te dio la tienda.");
+    if (sinGuia && !body.tienda) return fail("Dime en qué tienda compraste.");
+    if (!sinGuia && !body.rastreo.trim()) return fail("Pon el número de rastreo (guía) de tu paquete o elige \"Todavía no\" si la tienda aún no te lo da.");
     try { Object.assign(body, await swmLeerDeclaracion(form)); } catch (ex) { return fail(ex.message); }
-    try { Object.assign(body, await swmLeerCajas(form, body.rastreo)); } catch (ex) { return fail(ex.message); }
+    if (!sinGuia) try { Object.assign(body, await swmLeerCajas(form, body.rastreo)); } catch (ex) { return fail(ex.message); }
     if (swmPesoTotal(body) > SWM_MAX_TOTAL) return fail("Tus capturas juntas pesan mucho (máximo 4 MB entre todas). Sube menos o más ligeras.");
     if (!body.aceptaRestricciones) return fail("Confirma que tu paquete no trae nada ilegal ni artículos de cristal, muebles ni pallets.");
   } else if (swm.form === "envio") {
@@ -1234,7 +1256,7 @@ async function submitSwmForm(form) {
     await loadSwm();
     swm.tab = tab;
     renderSwmCasillero();
-    document.getElementById("swm-form-box").innerHTML = `<p class="rounded-2xl bg-[#eef8f2] px-4 py-3 text-sm text-green-800">¡Listo! ${tab === "paquetes" ? (body.cobro === "comision" ? "Registré tu paquete. Paga tu cruce del 15% arriba (en “Tu siguiente paso”) y al final solo pagas la guía." : "Registré tu paquete. Te aviso por correo cuando llegue al almacén.") : "Recibí tu solicitud. Te mando la cotización por correo y aquí mismo."} 💗</p>`;
+    document.getElementById("swm-form-box").innerHTML = `<p class="rounded-2xl bg-[#eef8f2] px-4 py-3 text-sm text-green-800">¡Listo! ${tab === "paquetes" ? (body.cobro === "comision" ? "Registré tu paquete. Paga tu cruce del 15% arriba (en “Tu siguiente paso”) y al final solo pagas la guía." : body.sinGuia ? "Registré tu pedido. En cuanto la tienda te dé la guía, ponla aquí mismo." : "Registré tu paquete. Te aviso por correo cuando llegue al almacén.") : "Recibí tu solicitud. Te mando la cotización por correo y aquí mismo."} 💗</p>`;
   } catch (ex) {
     fail(ex.message);
     btn.disabled = false;
@@ -1346,6 +1368,23 @@ function initSwm() {
     const out = sec.querySelector("[data-swm-paq-detectada]");
     if (out) out.textContent = p ? `✓ Paquetería: ${p}` : "";
   });
+  // "¿Ya te dieron tu guía?": enseña la guía o el número de pedido.
+  sec.addEventListener("change", (e) => {
+    if (e.target.name !== "swm-guia") return;
+    const form = e.target.closest("form");
+    const no = e.target.value === "no";
+    form.querySelector("[data-swm-con-guia]").classList.toggle("hidden", no);
+    form.querySelector("[data-swm-paq-elige]").classList.toggle("hidden", no);
+    form.querySelector("[data-swm-sin-guia]").classList.toggle("hidden", !no);
+    form.querySelector("[data-swm-tienda-op]").textContent = no ? "*" : "(opcional)";
+  });
+  // Al poner la guía después, la paquetería se elige sola.
+  sec.addEventListener("input", (e) => {
+    if (!e.target.matches('[data-r="rastreo"]')) return;
+    const p = swmDetectarPaqueteria(e.target.value);
+    const sel = e.target.closest("form").querySelector('[data-r="paqueteria"]');
+    if (p && sel && [...sel.options].some((o) => o.value === p)) sel.value = p;
+  });
   sec.addEventListener("change", estimado);
   sec.addEventListener("change", (e) => {
     const input = e.target.closest("[data-decl-file]");
@@ -1393,6 +1432,16 @@ function initSwm() {
       renderSwmCasillero();
       const form = document.querySelector(`[data-swm-otra-caja="${CSS.escape(swm.otraCaja)}"]`);
       if (form) form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+    const guiaBtn = e.target.closest("[data-swm-poner-guia]");
+    if (guiaBtn) {
+      const id = guiaBtn.dataset.swmPonerGuia;
+      Object.assign(swm, { form: "", tab: "paquetes", cambiaRastreo: id });
+      swm.abiertas[`paquete:${id}`] = true;
+      renderSwmCasillero();
+      const form = document.querySelector(`[data-swm-rastreo="${CSS.escape(id)}"]`);
+      if (form) { form.scrollIntoView({ behavior: "smooth", block: "center" }); form.querySelector('[data-r="rastreo"]').focus({ preventScroll: true }); }
       return;
     }
     const rasToggle = e.target.closest("[data-swm-rastreo-toggle]");
@@ -1602,11 +1651,13 @@ function initSwm() {
       const rastreo = edit.querySelector('[data-e="rastreo"]');
       if (tienda) extra.tienda = tienda.value.trim();
       const paqueteria = edit.querySelector('[data-e="paqueteria"]');
-      if (paqueteria) {
+      // Registrado sin guía: puede guardar otros cambios aunque todavía no la tenga.
+      const sinGuia = swmFaltaGuia(swm.paquetes.find((x) => x.id === edit.dataset.swmEditar) || {}) && rastreo && !rastreo.value.trim();
+      if (paqueteria && !sinGuia) {
         extra.paqueteria = paqueteria.value;
         if (!extra.paqueteria) { err.textContent = "Elige con qué paquetería viene tu paquete."; err.classList.remove("hidden"); return; }
       }
-      if (rastreo) {
+      if (rastreo && !sinGuia) {
         extra.rastreo = rastreo.value.trim();
         if (!extra.rastreo) { err.textContent = "Pon el número de rastreo (guía) de tu paquete."; err.classList.remove("hidden"); return; }
       }
@@ -1756,7 +1807,7 @@ async function renderMisCosas(orders) {
   paquetes.forEach((p) => {
     if (["cancelado", "enviado", "entregado", "sin_dueña"].includes(p.status) || enEnvio.has(p.id)) return;
     const texto = `Paquete ${p.folio}${p.tienda ? ` · ${p.tienda}` : ""}`;
-    if (p.status === "registrado") return fila("⏳", texto, "Viene en camino");
+    if (p.status === "registrado") return fila("⏳", texto, swmFaltaGuia(p) ? "Falta que le pongas la guía" : "Viene en camino");
     if (p.datosPendientes) return fila("✏️", texto, "Faltan las capturas de tu compra");
     if (!p.enMexicoAt) return fila("⏳", texto, "Falta cruzarlo a México");
     fila("✅", texto, "Ya está listo", true);

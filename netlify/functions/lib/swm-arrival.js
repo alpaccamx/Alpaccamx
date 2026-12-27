@@ -10,7 +10,10 @@ const { carrierTokenFor } = require("./shippo.js");
 // cobra: la hora de la paquetería a veces se marca con retraso.
 const TOLERANCIA_MIN = 60;
 
+// Si lo registró sin guía (solo con su número de pedido), cuenta la hora en
+// que puso la guía: la regla es registrar la GUÍA antes de que llegue.
 const registradoAt = (p) => {
+  if (p.guiaAt) return p.guiaAt;
   const h = (p.history || []).find((x) => x.status === "registrado");
   return (h && h.at) || p.createdAt || "";
 };
@@ -38,6 +41,28 @@ function aplicarLlegada(p, ev) {
   if (ev.tarde) { p.registroTardio = true; p.registroTardioAuto = true; p.cargoSinRegistro = CARGO_SIN_REGISTRO; }
   p.history = [...(p.history || []), { at: new Date().toISOString(), status: "llegada_auto", llegoAt: ev.llegoAt, tarde: ev.tarde }];
   return p;
+}
+
+/* La clienta le pone la guía a un paquete que registró sin ella. */
+function ponerGuia(p, at = new Date().toISOString()) {
+  delete p.sinGuia;
+  p.guiaAt = at;
+  p.history = [...(p.history || []), { at, status: "guia_agregada", guia: p.rastreo || "" }];
+  return p;
+}
+
+/* Llegó y ella nunca puso la guía: mismo cargo que un paquete sin registrar.
+   Si Mae ya decidió a mano (llegada_registro), se respeta. */
+function cobrarSinGuia(p) {
+  if (!p.sinGuia || p.rastreo || p.origen === "compra" || p.cargoRevisado) return false;
+  p.registroTardio = true; p.llegoSinGuia = true; p.cargoSinRegistro = CARGO_SIN_REGISTRO;
+  return true;
+}
+
+/* Mae marcó "llegó" por error: se quita el cargo que se puso solo. */
+function quitarCargoSinGuia(p) {
+  if (!p.llegoSinGuia) return;
+  delete p.llegoSinGuia; delete p.registroTardio; delete p.cargoSinRegistro;
 }
 
 /* Revisa todos los paquetes por llegar. Las dependencias se pasan para
@@ -70,4 +95,4 @@ async function revisarLlegadas({ listRecords, mutateRecord, getTrackingDetails, 
   return out;
 }
 
-module.exports = { revisarLlegadas, evaluarLlegada, aplicarLlegada, porRevisar, registradoAt, TOLERANCIA_MIN };
+module.exports = { revisarLlegadas, evaluarLlegada, aplicarLlegada, porRevisar, registradoAt, ponerGuia, cobrarSinGuia, quitarCargoSinGuia, TOLERANCIA_MIN };
