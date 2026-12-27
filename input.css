@@ -357,13 +357,6 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/* Como calcomanía: orilla blanca alrededor de la letra, igual que en los
-   banners. */
-.calcomania {
-  -webkit-text-stroke: 7px #fff;
-  paint-order: stroke fill;
-}
-
 /* Corazones y destellos dibujados a mano, los mismos del fondo del WhatsApp
    de Alpacca. Muy suaves: son textura, no adorno. */
 .garabatos {
