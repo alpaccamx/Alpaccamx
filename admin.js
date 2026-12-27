@@ -7029,7 +7029,9 @@ ${itemLines}
   const swmFecha = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) : "");
   const swmFechaHora = (iso) => (iso ? new Date(iso).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
   /* Cuándo ella registró el paquete (el primer "registrado" del historial). */
+  const swmSinGuia = (p) => Boolean(p.sinGuia) && !p.rastreo;
   const swmRegistradoAt = (p) => {
+    if (p.guiaAt) return p.guiaAt; // lo registró sin guía: cuenta cuando la puso
     const h = (p.history || []).find((x) => x.status === "registrado");
     return (h && h.at) || p.createdAt || "";
   };
@@ -7047,18 +7049,23 @@ ${itemLines}
     const cuanto = h < 1 ? "menos de 1 hora" : h < 48 ? `${h} h` : `${Math.round(h / 24)} días`;
     return `⚠️ <b>Tarde:</b> lo registró ${cuanto} DESPUÉS de que llegó. Se cobran ${formatPrice(cargo || 80)}.`;
   }
+  /* Lo registró con su número de pedido y no ha puesto la guía. */
+  const swmVeredictoSinGuia = (p, cargo) => p.status === "registrado"
+    ? (p.cargoRevisado ? `📝 <b>Todavía no pone la guía.</b> ${p.registroTardio ? "Se cobra" : "Decidiste no cobrar"} el cargo.` : `📝 <b>Todavía no pone la guía.</b> Si llega así, al marcarlo como llegado se cobran ${formatPrice(cargo)} solos.`)
+    : `⚠️ <b>Llegó sin guía.</b> ${p.registroTardio ? `Se cobran ${formatPrice(p.cargoSinRegistro || cargo)}.` : "No se cobra cargo."}`;
   /* Registro a tiempo o tarde: hora de registro, hora de llegada y cobro de $80. */
   function swmRegistroTardioHTML(p) {
     if (!["registrado", "recibido"].includes(p.status) || p.envioId || p.origen === "compra") return "";
     const reg = swmRegistradoAt(p);
     const cargo = swmData.cargoSinRegistro || 80;
     const tarde = p.llegoDireccionAt && reg && new Date(reg) > new Date(p.llegoDireccionAt);
-    return `<div data-swm-registro data-reg="${escapeHtml(reg)}" data-cargo="${cargo}" style="margin-top:8px;background:#f4f8ff;border-radius:10px;padding:8px 10px;">
-      <div class="meta">📝 Ella registró este paquete: <b>${escapeHtml(swmFechaHora(reg) || "—")}</b></div>
+    const falta = swmSinGuia(p);
+    return `<div data-swm-registro data-reg="${escapeHtml(reg)}" data-cargo="${cargo}"${falta ? " data-sin-guia" : ""} style="margin-top:8px;background:#f4f8ff;border-radius:10px;padding:8px 10px;">
+      <div class="meta">📝 ${falta ? "Registró su pedido" : p.guiaAt ? "Puso la guía" : "Registró este paquete"}: <b>${escapeHtml(swmFechaHora(reg) || "—")}</b></div>
       <label>Llegó a la dirección americana (fecha y hora, según la paquetería)<input data-reg-llego type="datetime-local" value="${escapeHtml(swmLocalInput(p.llegoDireccionAt))}"></label>
       ${p.llegoAuto ? `<div class="meta" style="color:#2f6f4f;">🤖 La hora de llegada la detectó el sistema con la paquetería (revísala).${p.registroTardioAuto ? ` <b>El cargo de ${formatPrice(p.cargoSinRegistro || cargo)} se puso solo:</b> si está mal, quita la casilla y toca Guardar.` : ""}</div>` : ""}
-      <div class="meta" data-reg-veredicto style="margin:6px 0;">${swmVeredictoRegistro(reg, p.llegoDireccionAt, cargo)}</div>
-      <label style="display:block;"><input data-reg-cobrar type="checkbox" ${p.registroTardio || tarde ? "checked" : ""} style="width:auto;display:inline-block;margin:0 6px 0 0;vertical-align:middle;">Cobrar ${formatPrice(cargo)} por registrar la guía después de que llegó (se suma a su envío)</label>
+      <div class="meta" data-reg-veredicto style="margin:6px 0;">${falta ? swmVeredictoSinGuia(p, cargo) : swmVeredictoRegistro(reg, p.llegoDireccionAt, cargo)}</div>
+      <label style="display:block;"><input data-reg-cobrar type="checkbox" ${p.registroTardio || (!p.cargoRevisado && (tarde || falta)) ? "checked" : ""} style="width:auto;display:inline-block;margin:0 6px 0 0;vertical-align:middle;">Cobrar ${formatPrice(cargo)} ${falta ? "por llegar sin guía" : "por registrar la guía después de que llegó"} (se suma a su envío)</label>
       <div style="margin-top:8px;"><button type="button" class="btn-secondary" data-swm-reg-guardar style="padding:6px 12px;font-size:13px;">💾 Guardar</button>${p.registroTardio ? ` <span class="meta">✅ Ya tiene el cargo de ${formatPrice(p.cargoSinRegistro || cargo)}</span>` : ""}</div>
     </div>`;
   }
@@ -7392,7 +7399,7 @@ ${itemLines}
     const d = r.direccion || {};
     // Un envío también se encuentra por el rastreo original o folio de sus paquetes.
     const suyos = (r.paqueteIds || []).map((id) => swmData.paquetes.find((x) => x.id === id)).filter(Boolean);
-    return buscaEnTodo([...suyos.flatMap((x) => [x.folio, x.rastreo, x.tienda]), r.folio, r.name, r.email, r.phone, r.tienda, r.paqueteria, r.rastreo, r.guia, r.contenido, r.contenidoCaja, r.links, cas, r.etiqueta, r.ordenTienda, ...(r.guiasUSA || []),
+    return buscaEnTodo([...suyos.flatMap((x) => [x.folio, x.rastreo, x.tienda]), r.folio, r.name, r.email, r.phone, r.tienda, r.paqueteria, r.rastreo, r.guia, r.contenido, r.contenidoCaja, r.links, cas, r.etiqueta, r.ordenTienda, r.pedidoTienda, ...(r.guiasUSA || []),
       d.nombre, d.telefono, d.calle, d.colonia, d.ciudad, d.estado, d.cp, d.referencias], q);
   }
 
@@ -7453,10 +7460,10 @@ ${itemLines}
         // De una compra de Mae: la fecha en que la clienta hizo esa compra.
         fecha: fechaPaq(p),
         titulo: `${ps ? "🛍️" : "🇺🇸"} Paquete ${p.folio}`,
-        detalle: [p.tienda, ps ? "compra de Mae" : "", !ps && p.rastreo ? `rastreo ${p.rastreo}` : ""].filter(Boolean).join(" · "),
+        detalle: [p.tienda, ps ? "compra de Mae" : "", !ps && p.rastreo ? `rastreo ${p.rastreo}` : !ps && p.pedidoTienda ? `pedido ${p.pedidoTienda}, sin guía` : ""].filter(Boolean).join(" · "),
         go: { go: ps ? "ps" : "swm", q: p.folio },
       };
-      if (p.status === "registrado") return E({ ...base, estado: "falta", nota: "🇺🇸 viene en camino a la dirección americana" });
+      if (p.status === "registrado") return E({ ...base, estado: "falta", nota: swmSinGuia(p) ? "📝 falta que ponga la guía" : "🇺🇸 viene en camino a la dirección americana" });
       if (p.datosPendientes) return E({ ...base, estado: "falta", nota: "✏️ falta que diga qué trae" });
       if ((p.correccion && p.correccion.estado === "pedida") || (p.separar && p.separar.estado === "pedida")) return E({ ...base, estado: "falta", nota: "✏️ tiene una corrección o separación pendiente" });
       if (!p.enMexicoAt) return E({ ...base, estado: "falta", nota: "🇺🇸 ya llegó a EE.UU.; falta cruzarlo a México" });
@@ -8700,7 +8707,7 @@ ${itemLines}
     const diasAqui = p.receivedAt ? Math.floor((Date.now() - new Date(p.receivedAt)) / 864e5) : 0;
     const limite = swmData.diasSinDuena || 7;
     return `<div class="swm-card" data-swm-id="${escapeHtml(p.id)}" data-kind="paquete">
-      <h4><span>${escapeHtml(p.folio)} · ${escapeHtml(p.tienda || "Paquete")}${p.paqueteria ? ` · ${escapeHtml(p.paqueteria)}` : ""}${p.guiasUSA && p.guiasUSA.length ? ` · ${p.guiasUSA.map(escapeHtml).join(" · ")}` : p.rastreo ? ` · ${escapeHtml(p.rastreo)}` : ""}${p.ordenTienda ? ` · 🧾 orden ${escapeHtml(p.ordenTienda)}` : ""}</span>${swmValorAlto(p) ? swmPillA("⚠️ Valor alto", "new") : ""}${swmPillA(st, ["registrado", "sin_dueña"].includes(p.status) || p.datosPendientes ? "new" : "")}</h4>
+      <h4><span>${escapeHtml(p.folio)} · ${escapeHtml(p.tienda || "Paquete")}${p.paqueteria ? ` · ${escapeHtml(p.paqueteria)}` : ""}${p.guiasUSA && p.guiasUSA.length ? ` · ${p.guiasUSA.map(escapeHtml).join(" · ")}` : p.rastreo ? ` · ${escapeHtml(p.rastreo)}` : ""}${p.ordenTienda ? ` · 🧾 orden ${escapeHtml(p.ordenTienda)}` : ""}${p.pedidoTienda ? ` · 🧾 pedido ${escapeHtml(p.pedidoTienda)}` : ""}</span>${p.status === "registrado" && swmSinGuia(p) ? swmPillA("📝 Sin guía", "new") : ""}${swmValorAlto(p) ? swmPillA("⚠️ Valor alto", "new") : ""}${swmPillA(st, ["registrado", "sin_dueña"].includes(p.status) || p.datosPendientes ? "new" : "")}</h4>
       ${!p.pago && p.cobro !== "comision" && p.status !== "cancelado" ? (() => { const e = swmData.envios.find((x) => x.status !== "cancelado" && (x.paqueteIds || []).includes(p.id)); const q = e && e.cotizacion; return `<div class="meta">💲 Cruce por peso${p.cobrable ? ` (${p.cobrable} kg)` : ""}: ${e ? `se cobra en su envío <b>${escapeHtml(e.folio)}</b>${q ? ` · cruce cotizado ${formatPrice(q.cruce)}${e.pago && e.pago.status === "pagado" ? " · ✅ pagado" : " · sin pagar"}` : " · todavía sin cotizar"}` : "se cobra cuando pida su envío"}</div>`; })() : ""}
       ${p.pago && p.crucePagado ? `<div class="meta">✅ <b>Pagó de cruce ${formatPrice(swmCrucePagado(p))}</b> en total${(p.pagosCruce || []).length ? ` (${[...(p.pagosCruce || []).filter((x) => x.status === "pagado").map((x) => formatPrice(x.monto)), p.pago.status === "pagado" ? formatPrice(p.pago.monto) : ""].filter(Boolean).join(" + ")})` : ""}</div>` : ""}
       ${p.pago ? `<div class="meta">💲 Cruce del 15% por adelantado: <b>${formatPrice(p.pago.monto || 0)}</b>${p.cruceYaPagado ? ` (diferencia por valor corregido; ya había pagado ${formatPrice(p.cruceYaPagado)})` : ""}${p.crucePagado ? " · ✅ pagado (en su envío solo se cobra la guía)" : ""}</div>${swmPagoBox("paquete", p)}` : ""}
@@ -8930,7 +8937,7 @@ ${itemLines}
   function swmSinRegistroForm() {
     return `<div class="swm-card" data-swm-sinreg>
       <h4><span>📦 Llegó un paquete sin registrar</span></h4>
-      <div class="meta">Busca primero en "Por llegar" por el rastreo: si ya lo registró, márcalo ahí como recibido. Si no aparece, regístralo aquí; se le cobra ${formatPrice(swmData.cargoSinRegistro || 80)} y le llega un correo para que diga qué trae. Si no sabes de quién es, déjalo sin dueña (tienes ${swmData.diasSinDuena || 7} días antes de disponer de él).</div>
+      <div class="meta">Busca primero en "Por llegar" por el rastreo, el número de pedido o su nombre: si ya lo registró (aunque sea sin guía), márcalo ahí como recibido. Si no aparece, regístralo aquí; se le cobra ${formatPrice(swmData.cargoSinRegistro || 80)} y le llega un correo para que diga qué trae. Si no sabes de quién es, déjalo sin dueña (tienes ${swmData.diasSinDuena || 7} días antes de disponer de él).</div>
       <div class="grid">
         <label>Last name de la etiqueta (código ALP-…)<input data-g="etiqueta" type="text"></label>
         <label>Tienda<input data-g="tienda" type="text"></label>
@@ -9617,7 +9624,9 @@ ${itemLines}
       const box = pick.closest("[data-swm-sinreg]");
       if (box) {
         box.dataset.email = pick.dataset.swmPickEmail;
-        box.querySelector("[data-swm-elegida]").innerHTML = `Dueña: <b>${escapeHtml(pick.textContent)}</b>`;
+        // Si tiene pedidos registrados sin guía, puede ser uno de esos.
+        const sinG = swmData.paquetes.filter((p) => p.status === "registrado" && swmSinGuia(p) && String(p.email).toLowerCase() === String(pick.dataset.swmPickEmail).toLowerCase());
+        box.querySelector("[data-swm-elegida]").innerHTML = `Dueña: <b>${escapeHtml(pick.textContent)}</b>${sinG.length ? `<br><b style="color:#b33660;">⚠️ Tiene ${sinG.length === 1 ? "un pedido registrado" : "pedidos registrados"} sin guía: ${sinG.map((p) => escapeHtml([p.folio, p.tienda, p.pedidoTienda && `pedido ${p.pedidoTienda}`].filter(Boolean).join(" · "))).join(" / ")}.</b> Si es ${sinG.length === 1 ? "ese" : "uno de esos"}, márcalo como llegado en "Por llegar" (el cargo se pone solo).` : ""}`;
         return;
       }
       const card = pick.closest("[data-swm-id]");
@@ -9774,6 +9783,7 @@ ${itemLines}
     if (llegoInp) {
       const box = llegoInp.closest("[data-swm-registro]");
       const reg = box.dataset.reg;
+      if (box.hasAttribute("data-sin-guia")) return; // sin guía: el cargo no depende de la hora
       const llegoIso = llegoInp.value ? new Date(llegoInp.value).toISOString() : "";
       box.querySelector("[data-reg-veredicto]").innerHTML = swmVeredictoRegistro(reg, llegoIso, Number(box.dataset.cargo) || 80);
       if (llegoIso && reg) box.querySelector("[data-reg-cobrar]").checked = new Date(reg) > new Date(llegoIso);

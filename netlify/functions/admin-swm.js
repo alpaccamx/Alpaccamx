@@ -60,6 +60,7 @@ const { REVISION_FOTOS, pesoCobrable, crucePorComision, CARGO_SIN_REGISTRO, DIAS
 const { getCustomerByEmail, searchCustomers } = require("./lib/customer-store.js");
 const { getCoupon, discountFor } = require("./lib/coupons.js");
 const { ponerCruceAnticipado, valorEnPesos } = require("./lib/swm-core.js");
+const { ponerGuia, cobrarSinGuia, quitarCargoSinGuia } = require("./lib/swm-arrival.js");
 const { soltarNoAsignados, ALMACENAJE_DIAS, ALMACENAJE_ANTES, diasAlmacenaje, round2, compraEnMano, marcarOrdenesDeCaja, cotizacionSugerida, cotizarEnvio, despacharConGuia, envioAutomatico, aplicarPago, avisar, textoEnCamino, formatPriceMXN, tiposDeCambio, lealtadDe } = require("./lib/swm-core.js");
 
 const num = (v) => Math.max(0, parseFloat(v) || 0);
@@ -76,6 +77,7 @@ function correoLlego(rec, yaEstaba, nFotos, envio) {
   return [yaEstaba ? `actualicé tu paquete ${rec.folio} (peso, fotos o nota)` : usa ? `tu paquete ${rec.folio} llegó a la dirección americana 🇺🇸` : `llegó tu paquete ${rec.folio} 📦`, `
     <h2 style="margin:0 0 8px;font-size:20px;">${yaEstaba ? "Actualicé tu paquete" : usa ? "¡Tu paquete llegó a la dirección americana! 🇺🇸" : "¡Tu paquete llegó a nuestro almacén!"}</h2>
     <p style="font-size:14px;">${esc([rec.tienda, rec.rastreo && `rastreo ${rec.rastreo}`].filter(Boolean).join(" · "))}${rec.cobrable ? ` · ${rec.cobrable} kg` : ""}.${nFotos ? ` Te adjuntamos ${nFotos === 1 ? "la foto" : `las ${nFotos} fotos`} de tu paquete (también las ves en tu casillero).` : ""}</p>
+    ${rec.llegoSinGuia && !yaEstaba ? `<p style="font-size:14px;">Llegó sin que le pusieras tu número de guía, así que se suma un cargo de <b>${formatPriceMXN(rec.cargoSinRegistro)}</b> a tu envío.</p>` : ""}
     ${rec.notaClienta ? `<p style="font-size:14px;background:#fdf2f6;border-radius:10px;padding:10px 12px;">${esc(rec.notaClienta)}</p>` : ""}
     <p style="font-size:14px;">${yaEstaba ? "" : usa ? "Ya lo tenemos en Estados Unidos. Te aviso en cuanto cruce a México 🇲🇽." : envio ? "Ya está en México 🇲🇽 y ya estoy preparando tu envío a casa. En cuanto tenga tu guía te llega lo que tienes que pagar." : "Ya está en México 🇲🇽. Para mandártelo, pon tu dirección de envío en tu casillero."}</p>`];
 }
@@ -148,6 +150,8 @@ exports.handler = async (event) => {
           if (p.status === "registrado") {
             // Si Mae ya puso la hora a la que llegó a la dirección, esa queda como "llegó".
             p.status = "recibido"; p.receivedAt = p.llegoDireccionAt || now();
+            // Lo registró con su número de pedido y nunca puso la guía: cargo de $80.
+            cobrarSinGuia(p);
             if (b.enUSA) push(p, "recibido_usa");
             else { p.enMexicoAt = p.enMexicoAt || now(); push(p, "recibido"); }
           }
@@ -173,6 +177,8 @@ exports.handler = async (event) => {
           if (["cancelado", "enviado", "entregado"].includes(p.status)) return p;
           // Si Mae lo guarda a mano, ya no cuenta como "detectado automáticamente".
           delete p.llegoAuto; delete p.registroTardioAuto;
+          p.cargoRevisado = true; // ya lo decidió Mae: no se vuelve a poner solo
+          if (!cobrar) delete p.llegoSinGuia;
           if (llego) p.llegoDireccionAt = llego.toISOString(); else delete p.llegoDireccionAt;
           // Si ya estaba recibido, la hora de llegada también corrige "llegó".
           if (llego && p.status === "recibido" && !p.enMexicoAt) p.receivedAt = p.llegoDireccionAt;
@@ -190,6 +196,7 @@ exports.handler = async (event) => {
         const rec = await mutateRecord("paquete", id, (p) => {
           if (p.status !== "recibido" || p.enMexicoAt) return p;
           p.status = "registrado"; delete p.receivedAt;
+          quitarCargoSinGuia(p);
           push(p, "recibido_deshecho");
           return p;
         });
@@ -238,6 +245,7 @@ exports.handler = async (event) => {
         const ratesEP = (b.valorTotal != null || b.valorUSD != null || b.cobro != null) ? await tiposDeCambio() : null;
         const rec = await mutateRecord("paquete", id, (p) => {
           ["tienda", "rastreo"].forEach((k) => { if (b[k] != null) p[k] = clip(b[k], 80); });
+          if (p.sinGuia && p.rastreo) ponerGuia(p);
           if (b.contenido != null) p.contenido = clip(b.contenido, 300);
           if (b.valorUSD != null) p.valorUSD = num(b.valorUSD);
           // Valor declarado (con tax) en la moneda en que pagó: el cruce del 15% sale de aquí.

@@ -8,6 +8,9 @@
 //                     rastreosExtra = la tienda dividió la orden en varias cajas: cada
 //                     guía extra es un paquete "parte" (parteDe = el principal), sin
 //                     declaración propia; la declaración y el valor van en el principal.
+//                     sinGuia: true + pedidoTienda = la tienda todavía no le da la guía: se
+//                     registra con su número de pedido y la pone después con cambiar_rastreo.
+//                     Si el paquete llega sin guía se cobra el cargo (ver lib/swm-arrival.js).
 //   agregar_rastreo   { id, rastreo, paqueteria? }  (otra caja de la misma orden, ya registrada)
 //                     facturas = hasta 10 { filename, contentType, dataBase64 } (capturas o PDF)
 //                     y/o articulos = [{ desc, cant, costo }] (obligatorio si no sube nada);
@@ -38,6 +41,7 @@ const { nextFolio, saveRecord, getRecord, listRecords, mutateRecord, saveFile, c
 const { soltarNoAsignados, ALMACENAJE_DIAS, ALMACENAJE_ANTES, cotizacionSugerida, crearPreferenciaMP, publico, todoDe, tiposDeCambio, lealtadDe, codigoReferido, premiosDe, ponerCruceAnticipado, porPagar, envioAutomatico } = require("./lib/swm-core.js");
 const { REVISION_FOTOS, SEPARAR, COMISION_PCT, REFERIDO_MXN } = require("./lib/swm-pricing.js");
 const { avisarMae } = require("./lib/order-notify.js");
+const { ponerGuia } = require("./lib/swm-arrival.js");
 const { getCoupon, checkCoupon, discountFor, redeemCoupon } = require("./lib/coupons.js");
 
 // "auto": se cobra lo más barato entre por peso y el 15% (lo de ahora).
@@ -111,6 +115,13 @@ async function guiaRepetida(rastreo, me, exceptId) {
   return otro.email === me
     ? `Ya registraste esta guía en ${otro.folio}. Si te equivocaste, edita ese paquete.`
     : "Esta guía ya está registrada en otro casillero. Revisa el número; si es tuya, escríbele a Mae.";
+}
+
+/* ¿Ya registró ese mismo número de pedido (sin guía)? */
+async function pedidoRepetido(pedido, me) {
+  const g = normGuia(pedido);
+  const otro = g && (await listRecords("paquete", { email: me })).find((p) => p.status !== "cancelado" && normGuia(p.pedidoTienda) === g);
+  return otro ? `Ya registraste ese pedido en ${otro.folio}. Cuando te den la guía, ponla ahí.` : null;
 }
 
 /* Otra caja de la misma orden (la tienda la dividió). No trae declaración:
@@ -223,15 +234,20 @@ exports.handler = async (event) => {
         { const r = await sinDestino(); if (r) return r; }
         if (!b.aceptaRestricciones) return json(400, { error: "Confirma que tu paquete no trae nada ilegal ni artículos de cristal, muebles ni pallets." });
         const tienda = clip(b.tienda, 80); const rastreo = clip(b.rastreo, 80);
-        const paqueteria = clip(b.paqueteria, 40);
-        if (!paqueteria) return json(400, { error: "Elige con qué paquetería viene tu paquete (UPS, USPS, FedEx, Amazon...)." });
-        if (!rastreo) return json(400, { error: "Pon el número de rastreo (guía) de tu paquete: sin él no podemos identificarlo cuando llegue." });
+        // Todavía no le dan la guía: se registra con su número de pedido.
+        const sinGuia = b.sinGuia === true && !rastreo;
+        const pedidoTienda = sinGuia ? clip(b.pedidoTienda, 80) : "";
+        const paqueteria = sinGuia ? "" : clip(b.paqueteria, 40);
+        if (sinGuia && !tienda) return json(400, { error: "Dime en qué tienda compraste." });
+        if (sinGuia && !pedidoTienda) return json(400, { error: "Pon el número de pedido que te dio la tienda." });
+        if (!sinGuia && !paqueteria) return json(400, { error: "Elige con qué paquetería viene tu paquete (UPS, USPS, FedEx, Amazon...)." });
+        if (!sinGuia && !rastreo) return json(400, { error: "Pon el número de rastreo (guía) de tu paquete o elige \"Todavía no\" si la tienda aún no te lo da." });
         const cobro = COBROS.includes(b.cobro) ? b.cobro : "peso";
         const dec = leerDeclaracion(b, cobro);
         if (dec.error) return json(400, { error: dec.error });
-        const repetida = await guiaRepetida(rastreo, me);
+        const repetida = sinGuia ? await pedidoRepetido(pedidoTienda, me) : await guiaRepetida(rastreo, me);
         if (repetida) return json(409, { error: repetida });
-        const extra = await leerRastreosExtra(b.rastreosExtra, rastreo, me);
+        const extra = await leerRastreosExtra(sinGuia ? [] : b.rastreosExtra, rastreo, me);
         if (extra.error) return json(409, { error: extra.error });
         const cajaPrincipal = extra.lista.length ? leerCaja(b.cajaPrincipal, `la caja con rastreo ${rastreo}`) : null;
         if (cajaPrincipal && cajaPrincipal.error) return json(400, { error: cajaPrincipal.error });
@@ -240,7 +256,7 @@ exports.handler = async (event) => {
         if (cajaPrincipal) facturas.push(...(await guardarFacturas(id, cajaPrincipal.facturas, facturas.length)).map((f) => ({ ...f, caja: true })));
         const rec = {
           id, folio: await nextFolio("paquete"), ...base, origen: "propio",
-          tienda, paqueteria, rastreo, ...dec.datos, facturas,
+          tienda, paqueteria, rastreo, ...(sinGuia ? { sinGuia: true, pedidoTienda } : {}), ...dec.datos, facturas,
           ...(cajaPrincipal ? { ordenDividida: true, contenidoCaja: cajaPrincipal.texto || "Ver capturas de esta caja" } : {}),
           cobro, status: "registrado",
           kg: 0, alto: 0, ancho: 0, largo: 0, cobrable: 0, fotos: [], notaClienta: "", notaPrivada: "",
@@ -257,6 +273,7 @@ exports.handler = async (event) => {
         const rec = await getRecord("paquete", String(b.id || ""));
         if (!rec || rec.email !== me) return json(404, { error: "No encontramos ese paquete." });
         if (rec.parteDe || rec.origen === "compra" || ["cancelado", "enviado", "entregado"].includes(rec.status)) return json(409, { error: "A este paquete ya no se le pueden agregar cajas; escríbele a Mae." });
+        if (rec.sinGuia) return json(409, { error: `Primero pon la guía de ${rec.folio} y luego agrega las otras cajas.` });
         const rastreo = clip(b.rastreo, 80);
         if (!rastreo) return json(400, { error: "Pon el número de rastreo de la otra caja." });
         const extra = await leerRastreosExtra([{ rastreo, paqueteria: b.paqueteria, queTrae: b.queTrae, facturas: b.facturas }], rec.rastreo || "", me);
@@ -298,8 +315,10 @@ exports.handler = async (event) => {
         if (repetida) return json(409, { error: repetida });
         const updated = await mutateRecord("paquete", rec.id, (p) => {
           if (p.status !== "registrado") return null;
-          p.history = [...(p.history || []), { at: now(), status: "rastreo_cambiado", antes: p.rastreo || "", ahora: rastreo }];
+          const nueva = p.sinGuia && !p.rastreo;
+          if (!nueva) p.history = [...(p.history || []), { at: now(), status: "rastreo_cambiado", antes: p.rastreo || "", ahora: rastreo }];
           p.rastreo = rastreo;
+          if (nueva) ponerGuia(p);
           if (b.paqueteria) p.paqueteria = clip(b.paqueteria, 40);
           return p;
         });
@@ -320,8 +339,8 @@ exports.handler = async (event) => {
         let rastreo = rec.rastreo;
         if (rec.status === "registrado" && b.rastreo != null) {
           rastreo = clip(b.rastreo, 80);
-          if (!rastreo) return json(400, { error: "Pon el número de rastreo (guía) de tu paquete." });
-          const repetida = await guiaRepetida(rastreo, me, rec.id);
+          if (!rastreo && !rec.sinGuia) return json(400, { error: "Pon el número de rastreo (guía) de tu paquete." });
+          const repetida = rastreo ? await guiaRepetida(rastreo, me, rec.id) : null;
           if (repetida) return json(409, { error: repetida });
         }
         const desde = Math.max(-1, ...anteriores.map((f) => Number(f.n) || 0)) + 1;
@@ -330,6 +349,7 @@ exports.handler = async (event) => {
           Object.assign(p, dec.datos);
           if (b.tienda != null) p.tienda = clip(b.tienda, 80);
           p.rastreo = rastreo;
+          if (p.sinGuia && rastreo) ponerGuia(p);
           if (rec.status === "registrado" && b.paqueteria) p.paqueteria = clip(b.paqueteria, 40);
           p.cobro = cobro;
           p.facturas = [...anteriores, ...nuevas];
