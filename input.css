@@ -195,17 +195,32 @@ html {
 }
 .hero-card {
   width: var(--hero-card-w);
+  position: relative;
   transform: scale(0.9);
-  opacity: 0.6;
-  transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 450ms ease, box-shadow 450ms ease;
+  transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 450ms ease;
 }
-.hero-no-anim .hero-card {
+/* Velo sobre las de los lados (con opacity se veían los corazones del fondo a
+   través del banner). */
+.hero-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: theme("colors.mejilla");
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 450ms ease;
+}
+.hero-card.is-center::after {
+  opacity: 0;
+}
+.hero-no-anim .hero-card,
+.hero-no-anim .hero-card::after {
   transition: none;
 }
 .hero-card.is-center {
   transform: translateY(1.25rem) scale(1);
-  opacity: 1;
-  box-shadow: 0 18px 34px -18px rgb(30 70 100 / 0.5);
+  box-shadow: 0 18px 34px -18px rgb(150 50 85 / 0.45);
 }
 
 /* Desplegables (marcas, categorías, país): aparecen desde su botón con un
@@ -294,7 +309,7 @@ input[type="search"]::-webkit-search-cancel-button {
   height: 14px;
   cursor: pointer;
   background: center / 14px no-repeat
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d3a42' stroke-opacity='.75' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d3a42' stroke-opacity='.6' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
 }
 
 /* Los paneles (carrito, Mi cuenta, menú...) reciben el foco al abrirse
@@ -321,25 +336,38 @@ input[type="search"]::-webkit-search-cancel-button {
   mix-blend-mode: multiply;
 }
 
-/* Títulos de sección: gruesos y limpios. La letra del logo se queda para la
-   portada y los títulos de página de los servicios. */
+/* Títulos de sección: la letra de la marca. */
 .titulo {
-  font-weight: 800;
-  font-size: 1.55rem;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
+  font-family: theme("fontFamily.logo");
+  font-weight: 400;
+  font-size: 1.9rem;
+  line-height: 1.02;
+  letter-spacing: 0;
   text-wrap: balance;
 }
 .titulo-chico {
-  font-size: 1.35rem;
+  font-size: 1.7rem;
 }
 @media (min-width: 640px) {
   .titulo {
-    font-size: 2.1rem;
+    font-size: 2.85rem;
   }
   .titulo-chico {
-    font-size: 1.6rem;
+    font-size: 2.1rem;
   }
+}
+
+/* Como calcomanía: orilla blanca alrededor de la letra, igual que en los
+   banners. */
+.calcomania {
+  -webkit-text-stroke: 7px #fff;
+  paint-order: stroke fill;
+}
+
+/* Corazones y destellos dibujados a mano, los mismos del fondo del WhatsApp
+   de Alpacca. Muy suaves: son textura, no adorno. */
+.garabatos {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='240' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M44 52c-12-9-19-15-17-23 2-7 11-8 16 0 5-9 15-8 17 0 2 8-6 15-16 23zM196 40c2 10 5 13 14 15-9 2-12 5-14 15-2-10-5-13-14-15 9-2 12-5 14-15zM120 128c-9-7-14-11-13-17 2-5 9-6 12 0 4-7 11-6 13 0 1 6-5 11-12 17zM34 168c2 8 4 10 11 12-7 2-9 4-11 12-2-8-4-10-11-12 7-2 9-4 11-12zM214 196c-12-9-19-15-17-23 2-7 11-8 16 0 5-9 15-8 17 0 2 8-6 15-16 23z'/%3E%3C/svg%3E");
 }
 
 /* Orilla de lana: la portada termina (y el pie empieza) en una nube blanca

@@ -4,45 +4,43 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Fondo blanco y texto casi negro, al estilo de StyleKorean. Se
-        // conserva el nombre "cream" porque se usa en todo el sitio (fondos
-        // y texto sobre botones rosas).
+        // La marca: la alpaca del logo. Blanco lana, el rosa suave de sus
+        // cachetes y el rosa del logo (#ea6c90). El rosa fuerte solo va en
+        // botones y títulos: en bloques grandes cansa (ya pasó).
+        // "cream" es blanco; el nombre se usa en todo el sitio.
         cream: "#ffffff",
-        ink: "#111111",
-        // Azul muy claro para fondos de fotos y cajitas; "cielo" es el color de
-        // la portada, la franja de EE.UU. y el pie. El rosa se guarda para el
-        // logo y los botones para comprar (con rosa en todo, cansaba).
-        pill: "#f1f7fa",
-        nube: "#eaf4fa",
-        cielo: "#d3e8f4",
-        // Rojo para descuentos (como el "40%" de StyleKorean).
-        sale: "#fc123e",
-        // Rosa de dos tonos: el rosa brillante (DEFAULT) es solo para
-        // rellenos sin texto (círculos de íconos, corazón de favoritos,
-        // puntos del banner, tintes). Todo lo que lleva texto usa "deep"
-        // (botones, crema encima: 4.6:1) o "ink" (texto y links sobre
-        // crema, y hover de botones: 5.7:1).
+        ink: "#241c20",
+        // Lana: fondo de las fotos de producto y pastillas (neutro, para que
+        // no se vea todo rosa).
+        pill: "#f8f5f3",
+        // Cachete: portada, encabezado y pie. "nube" es el mismo, más claro.
+        mejilla: "#fbdae3",
+        nube: "#fdecf2",
+        // Lavanda de los regalos de la alpaca: la franja de EE.UU.
+        lavanda: "#ebe6f8",
+        // Rojo para descuentos.
+        sale: "#e8173f",
+        // DEFAULT = rosa del logo, solo rellenos sin texto. "deep" = mismo tono
+        // con contraste para texto blanco (4.6:1). "ink" = texto y links.
         rose: {
-          DEFAULT: "#ee6c92",
-          deep: "#cc3f77",
-          ink: "#b0305f",
+          DEFAULT: "#ea6c90",
+          deep: "#d03c69",
+          ink: "#ad2d57",
+          // Letra de la marca en grande (3.8:1): más cerca del logo.
+          titulo: "#dc5079",
         },
-        // Azul de apoyo (se quedó con el nombre "lilac", que se usa en todo el
-        // sitio): DEFAULT para tintes, bordes y el anillo de foco; "band" para
-        // franjas con texto blanco (5.2:1); "ink" para texto sobre claro.
         lilac: {
-          DEFAULT: "#6a8ea8",
-          band: "#4c708b",
-          ink: "#3f637d",
+          DEFAULT: "#8b84ac",
+          band: "#766f96",
+          ink: "#645d84",
         },
-        // Tinte de lo elegido y de los avisos (antes rosita, ahora azul).
-        blush: "#c3dfee",
+        // Tinte de lo elegido y de los botones "+".
+        blush: "#f9ccd9",
       },
       fontFamily: {
         display: ["Figtree", "sans-serif"],
         body: ["Figtree", "sans-serif"],
-        // La letra del logo: solo la frase de la portada y los títulos de
-        // página de los servicios.
+        // La letra de la marca: portada, títulos de sección y de página.
         logo: ["Ready to Party", "sans-serif"],
       },
     },
