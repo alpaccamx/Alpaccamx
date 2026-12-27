@@ -767,8 +767,9 @@ function renderHomeReviews() {
   const items = recentReviews
     .map((r) => ({ r, p: products.find((x) => x.id === r.sku) || products.find((x) => x.stockSku === r.sku) }))
     .filter((x) => x.p);
-  section.classList.toggle("hidden", !items.length);
-  if (!items.length) return;
+  // Con una o dos se ve vacío: sale cuando ya hay al menos tres.
+  section.classList.toggle("hidden", items.length < 3);
+  if (items.length < 3) return;
   document.getElementById("home-reviews-row").innerHTML = items
     .map(({ r, p }) => `<figure class="snap-start shrink-0 w-[80%] sm:w-[calc((100%_-_1.5rem)/3)] rounded-2xl border border-ink/10 bg-white p-4 flex flex-col gap-3">
       <div class="flex items-center gap-0.5" aria-label="${r.rating} de 5 estrellas">${[1, 2, 3, 4, 5].map((n) => starIconHTML(n <= r.rating, "w-4 h-4")).join("")}</div>
@@ -3588,6 +3589,9 @@ function renderIdeasBusqueda() {
 }
 
 function hideSuggestions() {
+  // Si escribió y dio Enter rápido, las sugerencias pendientes ya no salen
+  // encima de los resultados.
+  clearTimeout(suggestTimer);
   const box = document.getElementById("search-suggest");
   box.classList.add("hidden");
   box.innerHTML = "";
@@ -5147,6 +5151,13 @@ function searchRelevance(p, nq, words, concepts = []) {
   // Lo que ya está en México va antes que lo de Corea si de verdad trae lo
   // que escribió; un nombre idéntico de Corea (100) sigue primero.
   if (p.enStock && score >= 60 && score < 100) score = Math.min(score + 12, 99);
+  // "gel" y "Geles antibacteriales" es lo mismo en plural: si es lo primero
+  // que dice el nombre y lo tenemos en México, va arriba.
+  if (p.enStock && p.disponible !== false && words.length === 1 && words[0].length >= 3 && score < 85) {
+    const primera = name.split(" ")[0];
+    const [a, b] = [words[0], primera].sort((x, y) => x.length - y.length);
+    if (b === a || b === `${a}s` || b === `${a}es`) score = 85;
+  }
   return score - Math.min(name.length, 120) / 200;
 }
 
@@ -6645,6 +6656,13 @@ function renderGrandTotal() {
   if (filaProductos) filaProductos.classList.toggle("hidden", cartCount() > 0 && document.getElementById("cart-total").textContent === document.getElementById("cart-grand-total").textContent);
   renderExtrasUI();
   renderCouponUI();
+  // La rayita de arriba del total solo si hay renglones que separar.
+  const filaTotal = document.getElementById("cart-grand-total-row");
+  if (filaTotal) {
+    const hayArriba = [...filaTotal.parentElement.children].some((el) => el !== filaTotal && !el.classList.contains("hidden"));
+    ["pt-1.5", "border-t"].forEach((c) => filaTotal.classList.toggle(c, hayArriba));
+    filaTotal.style.marginTop = hayArriba ? "" : "0";
+  }
   actualizarReventa();
 }
 
@@ -7625,16 +7643,17 @@ function initWhatsAppFloat() {
     btn.rel = "noopener";
   });
 
-  // En celular se esconde mientras bajas (para no tapar "Agregar" de las
-  // tarjetas) y vuelve a salir en cuanto subes o te detienes arriba.
+  // En celular se esconde en cuanto bajas, para no tapar el "+" de las
+  // tarjetas, y vuelve si subes un buen tramo o llegas arriba.
   const float = document.getElementById("whatsapp-float");
   if (float) {
     let lastY = window.scrollY;
+    let subio = 0;
     window.addEventListener("scroll", () => {
       const y = window.scrollY;
-      const away = window.innerWidth < 640 && y > lastY + 4 && y > 300;
-      if (away) float.classList.add("wa-away");
-      else if (y < lastY - 4 || y < 300) float.classList.remove("wa-away");
+      subio = y < lastY ? subio + (lastY - y) : 0;
+      if (y < 40 || subio > 240 || window.innerWidth >= 640) float.classList.remove("wa-away");
+      else if (y > lastY + 2) float.classList.add("wa-away");
       lastY = y;
     }, { passive: true });
   }
