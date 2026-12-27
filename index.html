@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261229c">
+<link rel="stylesheet" href="./styles.css?v=20261229d">
 <!-- Precargas: el PRIMER banner de CONFIG.HERO_SLIDES (si lo cambias en app.js,
      cambia también esta ruta) y la letra del logo. -->
 <link rel="preload" as="image" href="./assets/hero/hero-grupo-whatsapp-card.webp" fetchpriority="high">
@@ -51,15 +51,16 @@
 </div>
 
 <!-- Header -->
-<header class="sticky top-0 z-40 bg-cream">
+<header class="sticky top-0 z-40 bg-mejilla">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:h-16 sm:py-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-1 sm:gap-3">
       <button id="menu-toggle" type="button" aria-label="Abrir menú"
         class="text-ink -ml-2.5 p-2.5 rounded-full hover:bg-ink/5 transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <a href="#top" class="tap block">
-        <img src="./assets/logo-wordmark.webp" width="365" height="120" alt="Alpacca" class="h-8 max-[350px]:h-6 sm:h-10 w-auto" />
+      <a href="#top" class="tap flex items-center gap-1 sm:gap-2">
+        <img src="./assets/alpaca-carita.webp" width="242" height="222" alt="" aria-hidden="true" class="h-9 sm:h-12 w-auto max-[359px]:hidden" />
+        <img src="./assets/logo-wordmark.webp" width="365" height="120" alt="Alpacca" class="h-[1.9rem] max-[374px]:h-[1.6rem] sm:h-11 w-auto translate-y-0.5" />
       </a>
     </div>
 
@@ -70,7 +71,7 @@
       <div class="relative">
         <input id="search-input" type="search" enterkeyhint="search" placeholder="Busca Anua, COSRX, protector solar…" aria-label="Buscar productos"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest" autocomplete="off"
-          class="w-full rounded-full border border-ink/20 bg-white pl-4 pr-10 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:border-rose focus:ring-2 focus:ring-rose/20" />
+          class="w-full rounded-full border border-transparent bg-white pl-4 pr-10 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:border-rose focus:ring-2 focus:ring-rose/20" />
         <button type="submit" aria-label="Buscar"
           class="tap absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 transition">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -123,7 +124,7 @@
 <!-- Catálogo completo -->
 <section id="catalog-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4 gap-2 flex-wrap">
-    <h2 class="titulo text-ink">Catálogo completo</h2>
+    <h2 class="titulo text-rose-titulo">Catálogo completo</h2>
     <div class="flex items-center gap-3">
       <button id="shipping-times-open" type="button" class="tap inline-flex items-center gap-1.5 rounded-full border border-lilac/50 bg-lilac/10 text-ink text-xs font-semibold px-3 py-1.5 hover:bg-lilac/20 transition">
         🚚 Conoce nuestros tiempos de entrega
@@ -138,7 +139,7 @@
 <!-- Mis favoritos -->
 <section id="wishlist-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="titulo text-ink">Mis favoritos</h2>
+    <h2 class="titulo text-rose-titulo">Mis favoritos</h2>
     <button id="wishlist-clear" type="button" aria-label="Cerrar favoritos" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
   <div id="wishlist-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
@@ -155,7 +156,7 @@
   <!-- Aviso de la preventa (ej. Sephora Sale): lo pinta preventa.js cuando hay una abierta -->
   <div id="preventa-banner" class="hidden mb-8"></div>
   <div class="flex items-center justify-between mb-4">
-    <h2 class="titulo text-ink">Stock en México 🇲🇽</h2>
+    <h2 class="titulo text-rose-titulo">Stock en México 🇲🇽</h2>
     <button id="stock-clear" type="button" aria-label="Cerrar en stock" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
   <p class="text-sm text-ink/75 -mt-2 mb-4">Sin pedido mínimo y sin envío desde Corea. <button type="button" data-howto-video="stock" class="tap font-semibold text-rose-ink underline underline-offset-2 whitespace-nowrap">▶️ Cómo pedir</button></p>
@@ -171,7 +172,7 @@
 <!-- Productos de una marca -->
 <section id="brand-products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="titulo text-ink" id="brand-products-title"></h2>
+    <h2 class="titulo text-rose-titulo" id="brand-products-title"></h2>
     <button id="brand-products-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Ver todas las marcas</button>
   </div>
   <div id="brand-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
@@ -181,7 +182,7 @@
 <!-- Productos de una categoría -->
 <section id="category-products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="titulo text-ink" id="category-products-title"></h2>
+    <h2 class="titulo text-rose-titulo" id="category-products-title"></h2>
     <button id="category-products-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar categoría</button>
   </div>
   <div id="category-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
@@ -191,7 +192,7 @@
 <!-- Productos de una preocupación de piel -->
 <section id="concern-products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="titulo text-ink" id="concern-products-title"></h2>
+    <h2 class="titulo text-rose-titulo" id="concern-products-title"></h2>
     <button id="concern-products-clear" type="button" aria-label="Cerrar preocupación" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar</button>
   </div>
   <div id="concern-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
@@ -201,7 +202,7 @@
 <!-- Productos de un país -->
 <section id="country-products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 hidden">
   <div class="flex items-center justify-between mb-4">
-    <h2 class="titulo text-ink" id="country-products-title"></h2>
+    <h2 class="titulo text-rose-titulo" id="country-products-title"></h2>
     <button id="country-products-clear" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Cerrar país</button>
   </div>
   <div id="country-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
@@ -231,7 +232,7 @@
     <button id="swm-close" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Volver a la tienda</button>
   </div>
   <div class="relative overflow-hidden rounded-3xl bg-nube px-5 py-6 sm:px-10 sm:py-8">
-    <h2 id="swm-title" class="font-logo text-4xl sm:text-6xl text-ink leading-none mt-2">Dirección americana</h2>
+    <h2 id="swm-title" class="font-logo text-4xl sm:text-6xl text-rose-titulo leading-none mt-2">Dirección americana</h2>
     <!-- Lo de abajo solo se ve sin sesión: con sesión la página abre directo en su casillero (ver renderSwm). -->
     <div class="swm-guest">
       <img id="swm-hero-img" src="./assets/swm/hero.webp" alt="" aria-hidden="true" width="640" height="640" class="hidden mx-auto mt-4 w-48 h-48 sm:absolute sm:right-8 sm:top-1/2 sm:-translate-y-1/2 sm:mt-0 sm:w-64 sm:h-64 lg:w-72 lg:h-72 object-contain" />
@@ -268,7 +269,7 @@
     <summary class="cursor-pointer list-none flex items-center justify-between px-5 py-4 font-display text-lg sm:text-xl text-ink">¿Cómo funciona? <span class="text-ink/50 group-open:rotate-180 transition" aria-hidden="true">⌄</span></summary>
     <div class="px-5 pb-5">
   <button type="button" data-howto-video="direccion" class="mb-4 flex w-full items-center gap-3 rounded-2xl bg-pill p-3 text-left hover:bg-blush/40 transition">
-    <img src="./assets/icons/cielo/como-comprar.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-12 h-12 rounded-full shrink-0" />
+    <img src="./assets/icons/como-comprar.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-12 h-12 rounded-full shrink-0" />
     <span><b class="block text-sm text-ink">Mira el video: cómo usar tu dirección americana</b><span class="block text-xs text-ink/70">1 minuto, paso a paso ▶️</span></span>
   </button>
   <ol class="grid sm:grid-cols-5 sm:gap-4">
@@ -339,7 +340,7 @@
     <button id="ps-close" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Volver a la tienda</button>
   </div>
   <div class="rounded-3xl bg-nube px-5 py-6 sm:px-10 sm:py-8">
-    <h2 id="ps-title" class="font-logo text-4xl sm:text-6xl text-ink leading-none mt-2">Personal shopper</h2>
+    <h2 id="ps-title" class="font-logo text-4xl sm:text-6xl text-rose-titulo leading-none mt-2">Personal shopper</h2>
     <p class="mt-3 text-base sm:text-lg text-ink/85">¿Cómo quieres comprar?</p>
   </div>
   <div class="mt-5 grid gap-3 sm:grid-cols-2" role="tablist" aria-label="Tipo de compra">
@@ -419,7 +420,7 @@
     <button id="kits-close" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Volver a la tienda</button>
   </div>
   <div class="rounded-3xl bg-nube px-5 py-7 sm:px-10 sm:py-9 text-center">
-    <h2 id="kits-title" class="font-logo text-5xl sm:text-7xl text-ink leading-none mt-2">Kit Emprende</h2>
+    <h2 id="kits-title" class="font-logo text-5xl sm:text-7xl text-rose-titulo leading-none mt-2">Kit Emprende</h2>
     <p class="mt-4 text-base sm:text-lg text-ink/85 max-w-xl mx-auto">Kits armados con lo más vendido. Ve cuánto te sale cada pieza y en cuánto venderla.</p>
   </div>
   <div class="mt-5 grid grid-cols-2 gap-2 rounded-full bg-white border border-ink/10 p-1" role="tablist" aria-label="Tipo de kit">
@@ -435,7 +436,7 @@
 <aside id="mobile-menu" role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" tabindex="-1" inert
   class="fixed top-0 left-0 h-full w-full sm:w-[380px] bg-cream z-50 shadow-2xl -translate-x-full drawer flex flex-col">
   <div class="flex items-center justify-between px-5 py-4 border-b border-ink/10">
-    <h2 id="mobile-menu-title" class="titulo titulo-chico text-ink">Menú</h2>
+    <h2 id="mobile-menu-title" class="titulo titulo-chico text-rose-titulo">Menú</h2>
     <button id="menu-close" type="button" aria-label="Cerrar menú" class="-mr-3 w-11 h-11 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 text-2xl leading-none transition-colors">&times;</button>
   </div>
   <nav id="mobile-menu-items" class="flex-1 overflow-y-auto">
@@ -455,8 +456,8 @@
 
 <div id="homepage-sections">
 <!-- Portada: la frase, el carrusel de banners (CONFIG.HERO_SLIDES) y las tres formas de comprar -->
-<section id="top" class="lana relative bg-cielo pt-5 sm:pt-8 pb-12 sm:pb-20">
-  <h1 class="px-4 text-center font-logo text-[1.7rem] sm:text-5xl leading-[1.02] text-ink [text-wrap:balance]">Belleza de Corea y EE.UU. hasta tu puerta</h1>
+<section id="top" class="lana garabatos relative bg-mejilla pt-5 sm:pt-8 pb-12 sm:pb-20">
+  <h1 class="calcomania relative px-4 text-center font-logo text-[1.95rem] sm:text-6xl leading-[1.02] text-rose-titulo [text-wrap:balance]">Belleza de Corea y EE.UU. hasta tu puerta</h1>
   <div class="relative">
     <div id="hero-slides" class="hero-row relative flex items-start gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pt-2 pb-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <!-- tarjetas injected by JS -->
@@ -479,15 +480,15 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <nav aria-label="Formas de comprar" class="relative z-10 mt-5 sm:mt-8 grid grid-cols-3 gap-2.5 sm:gap-5">
       <a href="#stock-section" class="puerta group">
-        <span class="puerta-foto"><img src="./assets/icons/cielo/stock.webp" width="240" height="240" alt="" aria-hidden="true" /></span>
+        <span class="puerta-foto"><img src="./assets/icons/stock.webp" width="240" height="240" alt="" aria-hidden="true" /></span>
         <span class="block sm:py-4 sm:pr-4"><b class="block text-[15px] sm:text-lg font-bold leading-tight text-ink">Ya en México</b><span class="mt-0.5 block text-xs sm:text-sm leading-snug text-ink/70">Sin mínimo</span></span>
       </a>
       <a href="#catalog-section" class="puerta group">
-        <span class="puerta-foto"><img src="./assets/icons/cielo/skincare.webp" width="240" height="240" alt="" aria-hidden="true" /></span>
+        <span class="puerta-foto"><img src="./assets/icons/skincare.webp" width="240" height="240" alt="" aria-hidden="true" /></span>
         <span class="block sm:py-4 sm:pr-4"><b class="block text-[15px] sm:text-lg font-bold leading-tight text-ink">Desde Corea</b><span class="mt-0.5 block text-xs sm:text-sm leading-snug text-ink/70">Pieza o caja</span></span>
       </a>
       <a href="#swm-section" class="puerta group">
-        <span class="puerta-foto"><img src="./assets/icons/cielo/envio.webp" width="240" height="240" alt="" aria-hidden="true" /></span>
+        <span class="puerta-foto"><img src="./assets/icons/envio.webp" width="240" height="240" alt="" aria-hidden="true" /></span>
         <span class="block sm:py-4 sm:pr-4"><b class="block text-[15px] sm:text-lg font-bold leading-tight text-ink">Desde EE.UU.</b><span class="mt-0.5 block text-xs sm:text-sm leading-snug text-ink/70">Yo te lo traigo</span></span>
       </a>
     </nav>
@@ -503,7 +504,7 @@
 <section id="stock-rail-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14" aria-labelledby="stock-rail-title">
   <div class="flex items-end justify-between gap-3">
     <div>
-      <h2 id="stock-rail-title" class="titulo text-ink">Listo para enviar</h2>
+      <h2 id="stock-rail-title" class="titulo text-rose-titulo">Listo para enviar</h2>
       <p class="text-sm text-ink/70 mt-1">Ya está en México y no hay mínimo de compra.</p>
     </div>
     <button type="button" id="stock-rail-more" class="tap hidden sm:block shrink-0 text-sm font-semibold text-ink underline underline-offset-4">Ver todo</button>
@@ -522,13 +523,13 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
     </button>
   </div>
-  <button type="button" id="stock-rail-more-abajo" class="sm:hidden mt-3 w-full h-12 rounded-full bg-nube text-[15px] font-bold text-ink hover:bg-cielo transition">Ver todo el Stock en México</button>
+  <button type="button" id="stock-rail-more-abajo" class="sm:hidden mt-3 w-full h-12 rounded-full bg-nube text-[15px] font-bold text-ink hover:bg-mejilla transition">Ver todo el Stock en México</button>
 </section>
 
 <!-- Oferta por tiempo limitado -->
 <section id="time-deal-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 hidden">
   <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-4">
-    <h2 class="titulo text-ink" id="time-deal-title"></h2>
+    <h2 class="titulo text-rose-titulo" id="time-deal-title"></h2>
     <span id="time-deal-countdown" class="text-rose-ink font-bold text-lg sm:text-xl tabular-nums" role="timer" aria-live="off"></span>
     <p class="w-full text-sm text-ink/60" id="time-deal-subtitle"></p>
   </div>
@@ -607,7 +608,7 @@
 
 <!-- Best Seller: pestañas por categoría + fila que se desliza -->
 <section id="featured-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 hidden">
-  <h2 class="titulo text-ink">Lo más vendido</h2>
+  <h2 class="titulo text-rose-titulo">Lo más vendido</h2>
   <div id="featured-tabs" class="flex gap-2 overflow-x-auto mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
   <div data-row-wrap class="relative mt-4">
     <div id="featured-top" data-row class="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -626,10 +627,10 @@
 
 <!-- Compras en EE.UU.: una sola franja con los dos servicios -->
 <section aria-labelledby="usa-titulo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
-  <div class="relative overflow-hidden rounded-[2rem] bg-cielo px-4 pb-4 pt-6 sm:p-10">
+  <div class="relative overflow-hidden rounded-[2rem] bg-lavanda px-4 pb-4 pt-6 sm:p-10">
     <img src="./assets/mascot.webp" width="384" height="384" loading="lazy" decoding="async" alt="" aria-hidden="true" class="absolute right-1 top-3 w-32 sm:right-[8%] sm:top-auto sm:bottom-0 sm:w-[19rem] object-contain" />
     <div class="relative sm:w-[56%]">
-      <h2 id="usa-titulo" class="font-logo text-[2.1rem] sm:text-6xl leading-none text-ink w-[62%] sm:w-auto pl-1 sm:pl-0">Compra en Estados Unidos</h2>
+      <h2 id="usa-titulo" class="font-logo text-[2.1rem] sm:text-6xl leading-none text-rose-titulo w-[62%] sm:w-auto pl-1 sm:pl-0">Compra en Estados Unidos</h2>
       <div class="mt-8 sm:mt-7 grid gap-2.5 sm:gap-3">
         <a href="?ver=direccion-americana" class="group flex items-center justify-between gap-3 rounded-2xl bg-white p-4 sm:p-5 text-ink">
           <span><b class="block text-lg font-bold leading-tight">Dirección americana</b><span class="mt-0.5 block text-sm text-ink/70">Tú compras y yo te lo traigo</span></span>
@@ -647,7 +648,7 @@
 <!-- Por preocupación de piel: pestañas + fila -->
 <section id="concerns-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 hidden">
   <div class="flex items-center justify-between gap-4">
-    <h2 class="titulo text-ink">Por preocupación de piel</h2>
+    <h2 class="titulo text-rose-titulo">Por preocupación de piel</h2>
     <button id="concerns-more" type="button" class="tap text-[13px] text-ink/70 hover:text-ink whitespace-nowrap">Ver todo</button>
   </div>
   <div id="concerns-grid" class="flex gap-2 overflow-x-auto mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -669,7 +670,7 @@
 <!-- Marcas destacadas: pestañas por marca + fila -->
 <section id="brands-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 hidden">
   <div class="flex items-center justify-between gap-4">
-    <h2 class="titulo text-ink">Marcas destacadas</h2>
+    <h2 class="titulo text-rose-titulo">Marcas destacadas</h2>
     <button id="brands-more" type="button" class="tap text-[13px] text-ink/70 hover:text-ink whitespace-nowrap">Ver todo</button>
   </div>
   <div id="brands-grid" class="flex gap-2 overflow-x-auto mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -691,18 +692,18 @@
 <!-- Para quien revende: Kit Emprende y el grupo de WhatsApp -->
 <section aria-label="Kit Emprende y grupo de WhatsApp" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 grid gap-3 sm:gap-5 md:grid-cols-2">
   <a href="#kits-section" class="group flex items-center gap-4 rounded-[2rem] bg-nube p-4 pr-5 sm:p-6">
-    <img src="./assets/icons/cielo/regalo.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-24 h-24 sm:w-36 sm:h-36 shrink-0" />
-    <span><b class="titulo titulo-chico block text-ink">Kit Emprende</b><span class="mt-1 block text-sm sm:text-base text-ink/75">Empieza a vender belleza coreana desde $6,000</span><span class="mt-2 inline-flex items-center gap-0.5 text-sm font-bold text-rose-ink group-hover:underline underline-offset-4">Ver kits<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span></span>
+    <img src="./assets/icons/regalo.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-24 h-24 sm:w-36 sm:h-36 shrink-0" />
+    <span><b class="titulo titulo-chico block text-rose-titulo">Kit Emprende</b><span class="mt-1 block text-sm sm:text-base text-ink/75">Empieza a vender belleza coreana desde $6,000</span><span class="mt-2 inline-flex items-center gap-0.5 text-sm font-bold text-rose-ink group-hover:underline underline-offset-4">Ver kits<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span></span>
   </a>
   <a href="https://chat.whatsapp.com/Jx4rYqxZvES93A4y4zvfXu" target="_blank" rel="noopener" class="group flex items-center gap-4 rounded-[2rem] bg-nube p-4 pr-5 sm:p-6">
     <img src="./assets/alpaca-cuenta.webp" width="320" height="320" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-24 h-24 sm:w-36 sm:h-36 shrink-0 object-contain" />
-    <span><b class="titulo titulo-chico block text-ink">Grupo de WhatsApp</b><span class="mt-1 block text-sm sm:text-base text-ink/75">Entérate primero de preventas y novedades</span><span class="mt-2 inline-flex items-center gap-0.5 text-sm font-bold text-rose-ink group-hover:underline underline-offset-4">Unirme<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg><span class="sr-only"> (se abre en WhatsApp)</span></span></span>
+    <span><b class="titulo titulo-chico block text-rose-titulo">Grupo de WhatsApp</b><span class="mt-1 block text-sm sm:text-base text-ink/75">Entérate primero de preventas y novedades</span><span class="mt-2 inline-flex items-center gap-0.5 text-sm font-bold text-rose-ink group-hover:underline underline-offset-4">Unirme<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg><span class="sr-only"> (se abre en WhatsApp)</span></span></span>
   </a>
 </section>
 
 <!-- Lo que dicen las clientas (se llena con las reseñas recientes; oculto si no hay) -->
 <section id="home-reviews" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 hidden">
-  <h2 class="titulo text-ink mb-5">Lo que dicen nuestras clientas</h2>
+  <h2 class="titulo text-rose-titulo mb-5">Lo que dicen nuestras clientas</h2>
   <div id="home-reviews-row" class="flex gap-3 overflow-x-auto snap-x -mx-4 px-4 sm:mx-0 sm:px-0 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
 </section>
 
@@ -712,7 +713,7 @@
     <div class="flex items-center gap-4 sm:gap-6">
       <img src="./assets/alpaca-surtir.webp" width="480" height="480" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-36 h-36 sm:w-56 sm:h-56 object-contain shrink-0" />
       <div>
-        <h2 class="titulo text-ink">Más de 5 años surtiendo negocios</h2>
+        <h2 class="titulo text-rose-titulo">Más de 5 años surtiendo negocios</h2>
         <a href="https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MTA4OTEwNTg1ODQ0MjA0?story_media_id=3972647563868665130&amp;avpt=MTBvbm5vZWVwc2c0bQ==" target="_blank" rel="noopener" class="tap mt-3 inline-block text-[15px] font-bold text-rose-ink underline underline-offset-4">Ver referencias<span class="sr-only"> (se abre en Instagram)</span></a>
         <a href="#" id="why-alpacca-whatsapp" target="_blank" rel="noopener" class="tap mt-2 block text-[15px] font-bold text-rose-ink underline underline-offset-4">Habla con Mae<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
       </div>
@@ -728,7 +729,7 @@
 
 <!-- Cómo comprar -->
 <section id="how-to-buy" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
-  <h2 class="titulo text-ink mb-5">Comprar es fácil</h2>
+  <h2 class="titulo text-rose-titulo mb-5">Comprar es fácil</h2>
   <ol class="grid gap-3.5 sm:grid-cols-4 sm:gap-8">
     <li class="flex items-baseline gap-3 sm:block"><span class="font-logo w-5 text-3xl sm:text-5xl leading-none text-rose-deep">1</span><span class="block sm:mt-2 text-base font-semibold text-ink leading-snug">Elige tus productos</span></li>
     <li class="flex items-baseline gap-3 sm:block"><span class="font-logo w-5 text-3xl sm:text-5xl leading-none text-rose-deep">2</span><span class="block sm:mt-2 text-base font-semibold text-ink leading-snug">Arma tu carrito</span></li>
@@ -744,7 +745,7 @@
     <div class="relative flex items-center gap-3 sm:gap-4 max-w-xl mx-auto mb-5">
       <img src="./assets/alpaca-piel.webp" width="192" height="192" alt="" aria-hidden="true" class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 object-contain drop-shadow-md" />
       <div>
-        <h2 class="titulo text-ink">Arma tu rutina coreana</h2>
+        <h2 class="titulo text-rose-titulo">Arma tu rutina coreana</h2>
         <p class="text-xs sm:text-sm text-ink/70 mt-0.5">Un test de 5 preguntas te dice qué usar.</p>
       </div>
     </div>
@@ -788,11 +789,11 @@
 <!-- Preguntas frecuentes -->
 <section id="faq" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
   <div class="max-w-2xl mx-auto mb-4">
-    <h2 class="titulo text-ink">Preguntas frecuentes</h2>
+    <h2 class="titulo text-rose-titulo">Preguntas frecuentes</h2>
   </div>
   <div class="max-w-2xl mx-auto" id="faq-list">
-    <button type="button" data-howto-video class="flex w-full items-center gap-3 rounded-2xl bg-nube p-3 text-left hover:bg-cielo transition">
-      <img src="./assets/icons/cielo/como-comprar.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-14 h-14 rounded-full shrink-0" />
+    <button type="button" data-howto-video class="flex w-full items-center gap-3 rounded-2xl bg-nube p-3 text-left hover:bg-mejilla transition">
+      <img src="./assets/icons/como-comprar.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-14 h-14 rounded-full shrink-0" />
       <span><b class="block text-ink">¿Primera vez? Mira cómo comprar</b><span class="block text-sm text-ink/70">Video de 1 minuto, paso a paso</span></span>
     </button>
     <details class="group border-b border-ink/10">
@@ -856,7 +857,7 @@
 </main>
 
 <!-- Footer -->
-<footer class="lana-arriba relative bg-cielo mt-16 pt-20 pb-8 [overflow-anchor:none]">
+<footer class="lana-arriba relative bg-mejilla mt-16 pt-20 pb-8 [overflow-anchor:none]">
   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_1fr] gap-x-8 gap-y-7 text-sm">
     <div class="col-span-2 sm:col-span-1 flex items-center gap-4">
       <img src="./assets/logo-full.webp" width="188" height="288" loading="lazy" decoding="async" alt="Alpacca" class="h-24 w-auto" />
@@ -916,7 +917,7 @@
 <aside id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title" tabindex="-1" inert
   class="fixed top-0 right-0 h-full w-full sm:w-[420px] bg-cream z-50 shadow-2xl translate-x-full drawer flex flex-col">
   <div class="flex items-center justify-between px-5 py-4 border-b border-ink/10">
-    <h2 id="cart-drawer-title" class="titulo titulo-chico text-ink">Tu carrito</h2>
+    <h2 id="cart-drawer-title" class="titulo titulo-chico text-rose-titulo">Tu carrito</h2>
     <button id="cart-close" type="button" aria-label="Cerrar carrito" class="-mr-3 w-11 h-11 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 text-2xl leading-none transition-colors">&times;</button>
   </div>
   <nav id="cart-steps" aria-label="Pasos de tu compra" class="hidden px-5 py-2 border-b border-ink/10 overflow-x-auto">
@@ -1002,7 +1003,7 @@
     </div>
 
     <form id="quote-form" class="space-y-3">
-      <div class="flex items-baseline justify-between gap-3 !mt-6"><p class="titulo titulo-chico text-ink">Tus datos</p><p class="text-xs text-ink/60">* obligatorio</p></div>
+      <div class="flex items-baseline justify-between gap-3 !mt-6"><p class="titulo titulo-chico text-rose-titulo">Tus datos</p><p class="text-xs text-ink/60">* obligatorio</p></div>
       <div>
         <label for="customer-name" class="block text-xs font-semibold text-ink/75 mb-1">Tu nombre *</label>
         <input id="customer-name" autocomplete="name" required type="text" placeholder="Nombre completo"
@@ -1022,7 +1023,7 @@
         <p class="mt-1 text-xs text-ink/60">Si tu WhatsApp es de Estados Unidos, elige 🇺🇸 +1 para que te lleguen los avisos.</p>
       </div>
       <fieldset id="cart-entrega-modo" class="!mt-7 space-y-2">
-        <legend class="titulo titulo-chico text-ink mb-3">¿Cómo lo quieres?</legend>
+        <legend class="titulo titulo-chico text-rose-titulo mb-3">¿Cómo lo quieres?</legend>
         <label class="flex items-start gap-2 rounded-2xl border-2 border-ink/15 bg-white/70 px-3 py-2.5 text-sm text-ink cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/20">
           <input type="radio" name="entrega-modo" value="envio" checked class="mt-0.5 w-5 h-5 shrink-0 accent-rose-deep" />
           <span><b>🚚 Envío a domicilio</b><span class="block text-xs text-ink/75">Por paquetería a todo México.</span></span>
@@ -1037,7 +1038,7 @@
         </label>
         <p id="entrega-juntar-login" class="hidden text-xs text-ink/75 px-1">📦 ¿Ya tienes un pedido sin enviar? <button type="button" data-juntar-login class="font-semibold text-rose-ink underline">Inicia sesión</button> para juntarlo y no pagar envío otra vez.</p>
       </fieldset>
-      <p data-dir-envio class="titulo titulo-chico text-ink !mt-7">Tu dirección</p>
+      <p data-dir-envio class="titulo titulo-chico text-rose-titulo !mt-7">Tu dirección</p>
       <div id="cart-saved-addr" class="hidden" data-dir-envio></div>
       <div data-dir-envio>
         <label for="customer-street" class="block text-xs font-semibold text-ink/75 mb-1">Calle y número *</label>
@@ -1151,7 +1152,7 @@
       <!-- Forma de pago: primero se elige UNA y solo se ven sus pasos (antes
            salían las dos juntas y parecía que había que pagar dos veces). -->
       <fieldset id="pay-method" class="!mt-7 space-y-2">
-        <legend class="titulo titulo-chico text-ink mb-3">¿Cómo pagas?</legend>
+        <legend class="titulo titulo-chico text-rose-titulo mb-3">¿Cómo pagas?</legend>
         <label class="pay-opt flex items-center gap-3 rounded-2xl border-2 border-ink/15 bg-white px-3 py-3 cursor-pointer has-[:checked]:border-rose has-[:checked]:bg-blush/30">
           <input type="radio" name="pay-method" value="transfer" class="accent-rose-deep w-5 h-5 shrink-0" />
           <span class="flex-1 min-w-0">
@@ -1239,7 +1240,7 @@
 <aside id="account-drawer" role="dialog" aria-modal="true" aria-labelledby="account-drawer-title" tabindex="-1" inert
   class="fixed top-0 right-0 h-full w-full sm:w-[420px] bg-cream z-50 shadow-2xl translate-x-full drawer flex flex-col">
   <div class="flex items-center justify-between px-5 py-4 border-b border-ink/10">
-    <h2 id="account-drawer-title" class="titulo titulo-chico text-ink">Mi cuenta</h2>
+    <h2 id="account-drawer-title" class="titulo titulo-chico text-rose-titulo">Mi cuenta</h2>
     <button id="account-close" type="button" aria-label="Cerrar" class="-mr-3 w-11 h-11 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 text-2xl leading-none transition-colors">&times;</button>
   </div>
 
@@ -1385,7 +1386,7 @@
         <div class="relative flex items-center gap-3 pr-12">
           <span id="account-avatar" aria-hidden="true" class="w-14 h-14 shrink-0 rounded-full bg-white text-rose-deep font-display font-bold text-lg flex items-center justify-center shadow-sm ring-2 ring-white/70"></span>
           <div class="min-w-0">
-            <h3 class="titulo titulo-chico text-ink truncate">Hola, <span id="account-name"></span></h3>
+            <h3 class="titulo titulo-chico text-rose-titulo truncate">Hola, <span id="account-name"></span></h3>
             <p id="account-member" class="text-xs text-ink/75 mt-1.5"></p>
           </div>
         </div>
@@ -1656,9 +1657,9 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261229c"></script>
-<script src="./swm.js?v=20261229c"></script>
-<script src="./preventa.js?v=20261229c"></script>
+<script src="./app.js?v=20261229d"></script>
+<script src="./swm.js?v=20261229d"></script>
+<script src="./preventa.js?v=20261229d"></script>
 <script src="./kits.js"></script>
 </body>
 </html>

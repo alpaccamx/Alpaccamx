@@ -336,7 +336,7 @@ async function swmGuardarDirMx(form) {
 /* ---------------------------- Casillero ---------------------------- */
 function renderSwmCasillero() {
   const el = document.getElementById("swm-casillero");
-  const h = `<h3 class="titulo text-ink mb-3">Mi casillero</h3>`;
+  const h = `<h3 class="titulo text-rose-titulo mb-3">Mi casillero</h3>`;
   if (!getCustomerToken()) {
     el.innerHTML = swmFocusCompra ? h + swmLoginPrompt("💕 Tu cotización ya está lista. Inicia sesión (o crea tu cuenta con el correo que le diste a Mae) para verla y pagarla.") : "";
     return;
