@@ -36,6 +36,8 @@ function event(body, { token } = {}) {
   };
 }
 
+// La transferencia ya no se acepta sin comprobante: uno de un pixel.
+const proof = { filename: "c.png", contentType: "image/png", dataBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" };
 const validCustomer = { name: "Prueba", phone: "5512345678", cp: "06000", street: "Calle 1", colonia: "Centro", municipio: "Cuauhtémoc", estado: "CDMX" };
 
 test("sin sesión: 401", async () => {
@@ -88,6 +90,7 @@ test("precio alterado en el navegador: 409 y no se registra el pedido", async ()
   const token = signCustomerToken("prueba@example.com");
   const res = await handler(event({
     source: "transferencia",
+    proof,
     customer: validCustomer,
     // El navegador manda 1 peso por pieza y envío gratis.
     items: [{ sku: p.id, nombre: p.nombre, marca: p.marca, qty, precio: 1, enStock: false }],
@@ -109,6 +112,7 @@ async function validCartPayload() {
   assert.equal(priced.ok, true, priced.error);
   return {
     source: "transferencia",
+    proof,
     customer: validCustomer,
     items,
     subtotal: priced.subtotal, shippingMXN: priced.shippingMXN, subtotalBase: priced.subtotalBase,

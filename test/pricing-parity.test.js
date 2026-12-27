@@ -56,8 +56,9 @@ function loadAppFunctions() {
     ...[
       "normalizeForSearch", "normalizeCategoria", "parseCSV", "findCol", "normalizeKey", "normalizeMoneyCell", "csvToProducts", "csvToStockData",
       "csvToShippingSettings", "csvToNacionalRates", "csvToKoreaShippingTiers",
-      "ceilTo", "nacionalShippingMXN", "koreaShippingUSD", "koreaParcelWeights", "koreaParcelsUSD", "shippingEstimate",
+      "ceilTo", "nacionalShippingMXN", "koreaShippingUSD", "koreaParcelWeights", "koreaParcelsUSD", "koreaPorKgCompartido", "koreaFlatMXN", "shippingEstimate",
     ].map((n) => extractFunction(n)),
+    APP_JS.match(/\nconst koreaKgCompletos = .*;/)[0],
   ].join("\n");
   const ctx = { shippingSettings: {}, shippingNacionalRates: [], shippingKoreaRates: { tiers: [], extraPerKgUSD: 0, extraPerKgTarjetaUSD: null } };
   vm.createContext(ctx);
@@ -80,7 +81,11 @@ test("parseo de envío y tarifas coincide con app.js", async (t) => {
   const app = loadAppFunctions();
   const appSettings = app.csvToShippingSettings(settingsText);
   const serverSettings = pricing.csvToShippingSettings(settingsText);
-  assert.deepEqual(serverSettings, plain(appSettings));
+  // El servidor también lee los tipos de cambio de otras monedas (won, euro,
+  // yen, yuan) para Personal shopper; el navegador no los usa.
+  const enApp = Object.fromEntries(Object.keys(appSettings).map((k) => [k, serverSettings[k]]));
+  assert.deepEqual(enApp, plain(appSettings));
+  assert.ok(serverSettings.exchangeRate > 0);
 
   const appNacional = app.csvToNacionalRates(nacionalText);
   const serverNacional = pricing.csvToNacionalRates(nacionalText);
@@ -96,7 +101,10 @@ test("catálogo: precios y pesos coinciden con app.js", async () => {
   const app = loadAppFunctions();
   const appProducts = app.csvToProducts(text);
   const serverProducts = pricing.csvToProducts(text);
-  assert.equal(serverProducts.length, appProducts.length);
+  // Lo "OCULTO" no se manda a la tienda; en el servidor existe pero no se
+  // puede pedir.
+  const enTienda = new Set(appProducts.map((p) => p.id));
+  for (const sp of serverProducts) if (!enTienda.has(sp.id)) assert.equal(sp.disponible, false, `oculto que se puede pedir: ${sp.id}`);
   const byId = new Map(serverProducts.map((p) => [p.id, p]));
   for (const ap of appProducts) {
     const sp = byId.get(ap.id);
