@@ -3528,18 +3528,19 @@ function renderSuggestions() {
   const brandCounts = new Map();
   products.forEach((p) => { if (p.marca && normalizeForSearch(p.marca).includes(nq.split(/\s+/)[0])) brandCounts.set(p.marca, (brandCounts.get(p.marca) || 0) + 1); });
   const brands = [...brandCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const seen = new Set();
-  const items = [];
+  // Un renglón por producto, con el precio de la pieza: si la caja salía antes
+  // en la lista, se veía "$8,815" en algo que cuesta $366.
+  const grupos = new Map();
   for (const p of matches) {
     const k = presClusterKey({ ...p, nombre: splitBaseName(p).base });
-    if (seen.has(k)) continue;
-    seen.add(k);
-    items.push(p);
-    if (items.length >= (enPreventa.length ? 3 : 6)) break;
+    const g = grupos.get(k);
+    if (g) g.push(p); else grupos.set(k, [p]);
   }
+  const items = [...grupos.values()].slice(0, enPreventa.length ? 3 : 6)
+    .map((g) => g.reduce((m, p) => (!!p.disponible !== !!m.disponible ? (p.disponible ? p : m) : p.precio > 0 && p.precio < m.precio ? p : m)));
   const rows = [];
   brands.forEach(([marca, n]) => rows.push({ type: "brand", marca, html: `<span class="w-10 h-10 shrink-0 rounded-full bg-blush/40 flex items-center justify-center text-xs font-bold text-rose-ink">${escapeHtml(marca.slice(0, 2).toUpperCase())}</span><span class="min-w-0"><span class="block text-sm font-semibold text-ink">${escapeHtml(marca)}</span><span class="block text-xs text-ink/70">Marca · ${n} productos</span></span>` }));
-  items.forEach((p) => rows.push({ type: "product", id: p.id, html: `<img src="${escapeAttr(p.imagen || "")}" alt="" class="w-10 h-10 shrink-0 rounded-md object-contain bg-pill" loading="lazy" /><span class="min-w-0 flex-1"><span class="block text-xs font-bold text-ink truncate">${escapeHtml(p.marca)}</span><span class="block text-sm text-ink/85 truncate">${escapeHtml(nombreSinMarca(splitBaseName(p).base, p.marca))}</span></span><span class="text-sm font-semibold tabular-nums text-ink shrink-0">${formatPrice(p.precio)}</span>` }));
+  items.forEach((p) => rows.push({ type: "product", id: p.id, html: `<img src="${escapeAttr(p.imagen || "")}" alt="" class="w-10 h-10 shrink-0 rounded-md object-contain bg-pill" loading="lazy" /><span class="min-w-0 flex-1"><span class="block text-xs font-bold text-ink truncate">${escapeHtml(p.marca)}</span><span class="block text-sm text-ink/85 truncate">${escapeHtml(nombreSinMarca(splitBaseName(p).base, p.marca))}</span></span><span class="text-sm font-semibold tabular-nums text-ink shrink-0 text-right">${formatPrice(p.precio)}${isCajaPresentacion(p) ? `<span class="block text-[11px] font-medium text-ink/70">${escapeHtml(presLabels([p])[0])}</span>` : ""}</span>` }));
   enPreventa.slice(0, matches.length ? 3 : 5).forEach((p) => rows.push({ type: "preventa", id: p.id, html: `<img src="${escapeAttr(p.imagen || "")}" alt="" class="w-10 h-10 shrink-0 rounded-md object-contain bg-pill" loading="lazy" /><span class="min-w-0 flex-1"><span class="block text-xs font-bold text-ink truncate">${escapeHtml(p.marca || "")} <span class="ml-1 rounded-full bg-blush/50 px-1.5 py-0.5 text-[10px] font-bold text-rose-ink">Sephora Sale</span></span><span class="block text-sm text-ink/85 truncate">${escapeHtml(p.nombre)}</span></span><span class="text-sm font-semibold tabular-nums text-ink shrink-0">${formatPrice(p.precio)}</span>` }));
   if (enPreventa.length) rows.push({ type: "preventa-all", id: "", html: `<span class="w-10 h-10 shrink-0 rounded-full bg-blush/40 flex items-center justify-center text-lg">🛍️</span><span class="min-w-0"><span class="block text-sm font-semibold text-rose-ink">Ver ${enPreventa.length} en Sephora Sale</span><span class="block text-xs text-ink/70">Aparta con el 50%</span></span>` });
   if (!rows.length) {
