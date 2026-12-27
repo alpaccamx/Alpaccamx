@@ -14,6 +14,7 @@
 //   entrega personal en Ciudad Juárez (sin envío nacional). Si viene supplierOrderNumber
 // se guarda en todos esos pedidos -- así una sola compra en ABW queda
 // anotada en todos los pedidos que surte.
+//   avisar: false -> cambia la etapa sin mandarle correo ni WhatsApp a la clienta.
 
 const { getOrder, updateOrderFields } = require("./lib/blob-store.js");
 const { getCustomerByEmail, updateCustomerFields } = require("./lib/customer-store.js");
@@ -140,7 +141,8 @@ exports.handler = async (event) => {
       if (stage === "entregado" && !existing.deliveredAt) patch.deliveredAt = at;
       const saved = await updateOrderFields(id, patch);
       updated.push(saved);
-      if (aviso) await avisarPedido(saved, aviso);
+      // avisar: false = cambia la etapa sin mandarle nada a la clienta.
+      if (aviso && body.avisar !== false) await avisarPedido(saved, aviso);
       // Los pedidos ligados que ya estaban listos van en la misma caja.
       if (stage === "enviado" || stage === "entregado") {
         for (const l of await propagarEnvioJunto(saved, stage)) if (!updated.some((u) => u.id === l.id) && !ids.includes(l.id)) updated.push(l);
