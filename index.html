@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261229f">
+<link rel="stylesheet" href="./styles.css?v=20261229g">
 <!-- Precargas: el PRIMER banner de CONFIG.HERO_SLIDES (si lo cambias en app.js,
      cambia también esta ruta) y la letra del logo. -->
 <link rel="preload" as="image" href="./assets/hero/hero-grupo-whatsapp-card.webp" fetchpriority="high">
@@ -36,7 +36,7 @@
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-cream focus:text-ink focus:px-3 focus:py-2 focus:rounded-lg">Saltar al contenido</a>
 
 <!-- Top bar -->
-<div class="bg-white text-ink/80 text-xs border-b border-ink/[0.06]">
+<div class="bg-nube text-ink/80 text-xs">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4 overflow-hidden">
     <div id="social-links" class="hidden sm:flex items-center gap-3">
       <!-- social icons injected by JS -->
@@ -51,7 +51,7 @@
 </div>
 
 <!-- Header -->
-<header class="sticky top-0 z-40 bg-mejilla">
+<header class="sticky top-0 z-40 bg-white">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:h-16 sm:py-0 flex items-center justify-between gap-1 sm:gap-4">
     <div class="flex shrink-0 items-center gap-1">
       <button id="menu-toggle" type="button" aria-label="Abrir menú"
@@ -70,7 +70,7 @@
         <div class="relative">
         <input id="search-input" type="search" enterkeyhint="search" placeholder="¿Qué buscas?" aria-label="Buscar productos"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest" autocomplete="off"
-          class="w-full rounded-full border border-transparent bg-white pl-4 pr-10 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:border-rose focus:ring-2 focus:ring-rose/20" />
+          class="w-full rounded-full border border-transparent bg-pill pl-4 pr-10 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:border-rose focus:ring-2 focus:ring-rose/20" />
         <button type="submit" aria-label="Buscar"
           class="tap absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 transition">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -231,7 +231,7 @@
   <div class="flex justify-end mb-2">
     <button id="swm-close" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Volver a la tienda</button>
   </div>
-  <div class="relative overflow-hidden rounded-3xl bg-nube px-5 py-6 sm:px-10 sm:py-8">
+  <div class="relative overflow-hidden rounded-3xl bg-lavanda px-5 py-6 sm:px-10 sm:py-8">
     <h2 id="swm-title" class="font-logo text-4xl sm:text-6xl text-rose-titulo leading-none mt-2">Dirección americana</h2>
     <!-- Lo de abajo solo se ve sin sesión: con sesión la página abre directo en su casillero (ver renderSwm). -->
     <div class="swm-guest">
@@ -339,17 +339,17 @@
   <div class="flex justify-end mb-2">
     <button id="ps-close" type="button" class="tap text-xs text-ink/75 hover:text-ink underline">Volver a la tienda</button>
   </div>
-  <div class="rounded-3xl bg-nube px-5 py-6 sm:px-10 sm:py-8">
+  <div class="rounded-3xl bg-durazno px-5 py-6 sm:px-10 sm:py-8">
     <h2 id="ps-title" class="font-logo text-4xl sm:text-6xl text-rose-titulo leading-none mt-2">Personal shopper</h2>
     <p class="mt-3 text-base sm:text-lg text-ink/85">¿Cómo quieres comprar?</p>
   </div>
   <div class="mt-5 grid gap-3 sm:grid-cols-2" role="tablist" aria-label="Tipo de compra">
     <button type="button" role="tab" data-ps-tab="linea" aria-selected="false" class="flex w-full items-center gap-4 rounded-3xl border-2 bg-white p-4 sm:p-5 text-left transition hover:border-rose-deep border-ink/10">
-      <span class="shrink-0 w-14 h-14 rounded-2xl bg-nube flex items-center justify-center text-3xl" aria-hidden="true">💻</span>
+      <span class="shrink-0 w-14 h-14 rounded-2xl bg-durazno flex items-center justify-center text-3xl" aria-hidden="true">💻</span>
       <span><b class="block text-lg text-ink">Compras en línea</b><span class="block text-sm text-ink/70">Tú armas tu carrito (Sephora, Ulta, Amazon…) y yo lo compro por ti</span></span>
     </button>
     <button type="button" role="tab" data-ps-tab="tienda" aria-selected="false" class="flex w-full items-center gap-4 rounded-3xl border-2 bg-white p-4 sm:p-5 text-left transition hover:border-rose-deep border-ink/10">
-      <span class="shrink-0 w-14 h-14 rounded-2xl bg-nube flex items-center justify-center text-3xl" aria-hidden="true">🛍️</span>
+      <span class="shrink-0 w-14 h-14 rounded-2xl bg-durazno flex items-center justify-center text-3xl" aria-hidden="true">🛍️</span>
       <span><b class="block text-lg text-ink">Compras físicas en tienda</b><span class="block text-sm text-ink/70">Voy a la tienda y tú eliges en vivo por videollamada</span></span>
     </button>
   </div>
@@ -456,7 +456,7 @@
 
 <div id="homepage-sections">
 <!-- Portada: el carrusel de banners (CONFIG.HERO_SLIDES) y las tres formas de comprar -->
-<section id="top" class="lana garabatos relative bg-mejilla pt-1 sm:pt-3 pb-12 sm:pb-20">
+<section id="top" class="lana garabatos relative bg-lana pt-1 sm:pt-3 pb-12 sm:pb-20">
   <h1 class="sr-only">Alpacca: Belleza de Corea y EE.UU. hasta tu puerta</h1>
   <div class="relative">
     <div id="hero-slides" class="hero-row relative flex items-start gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pt-2 pb-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -695,7 +695,7 @@
     <img src="./assets/icons/regalo.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-24 h-24 sm:w-36 sm:h-36 shrink-0" />
     <span><b class="titulo titulo-chico block text-rose-titulo">Kit Emprende</b><span class="mt-1 block text-sm sm:text-base text-ink/75">Empieza a vender belleza coreana desde $6,000</span><span class="mt-2 inline-flex items-center gap-0.5 text-sm font-bold text-rose-ink group-hover:underline underline-offset-4">Ver kits<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span></span>
   </a>
-  <a href="https://chat.whatsapp.com/Jx4rYqxZvES93A4y4zvfXu" target="_blank" rel="noopener" class="group flex items-center gap-4 rounded-[2rem] bg-nube p-4 pr-5 sm:p-6">
+  <a href="https://chat.whatsapp.com/Jx4rYqxZvES93A4y4zvfXu" target="_blank" rel="noopener" class="group flex items-center gap-4 rounded-[2rem] bg-menta p-4 pr-5 sm:p-6">
     <img src="./assets/alpaca-cuenta.webp" width="320" height="320" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-24 h-24 sm:w-36 sm:h-36 shrink-0 object-contain" />
     <span><b class="titulo titulo-chico block text-rose-titulo">Grupo de WhatsApp</b><span class="mt-1 block text-sm sm:text-base text-ink/75">Entérate primero de preventas y novedades</span><span class="mt-2 inline-flex items-center gap-0.5 text-sm font-bold text-rose-ink group-hover:underline underline-offset-4">Unirme<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg><span class="sr-only"> (se abre en WhatsApp)</span></span></span>
   </a>
@@ -740,7 +740,7 @@
 
 <!-- Quiz de piel: tipo, sensibilidad, qué quiere mejorar y rutina por pasos -->
 <section id="skintype-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 hidden">
-  <div class="relative overflow-hidden rounded-[2rem] bg-nube px-4 pt-6 pb-7 sm:px-10 sm:pt-8">
+  <div class="relative overflow-hidden rounded-[2rem] bg-durazno px-4 pt-6 pb-7 sm:px-10 sm:pt-8">
 
     <div class="relative flex items-center gap-3 sm:gap-4 max-w-xl mx-auto mb-5">
       <img src="./assets/alpaca-piel.webp" width="192" height="192" alt="" aria-hidden="true" class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 object-contain drop-shadow-md" />
@@ -792,7 +792,7 @@
     <h2 class="titulo text-rose-titulo">Preguntas frecuentes</h2>
   </div>
   <div class="max-w-2xl mx-auto" id="faq-list">
-    <button type="button" data-howto-video class="flex w-full items-center gap-3 rounded-2xl bg-nube p-3 text-left hover:bg-mejilla transition">
+    <button type="button" data-howto-video class="flex w-full items-center gap-3 rounded-2xl bg-pill p-3 text-left hover:bg-nube transition">
       <img src="./assets/icons/como-comprar.webp" width="240" height="240" loading="lazy" decoding="async" alt="" aria-hidden="true" class="w-14 h-14 rounded-full shrink-0" />
       <span><b class="block text-ink">¿Primera vez? Mira cómo comprar</b><span class="block text-sm text-ink/70">Video de 1 minuto, paso a paso</span></span>
     </button>
@@ -857,7 +857,7 @@
 </main>
 
 <!-- Footer -->
-<footer class="lana-arriba relative bg-mejilla mt-16 pt-20 pb-8 [overflow-anchor:none]">
+<footer class="lana-arriba relative bg-nube mt-16 pt-20 pb-8 [overflow-anchor:none]">
   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_1fr] gap-x-8 gap-y-7 text-sm">
     <div class="col-span-2 sm:col-span-1 flex items-center gap-4">
       <img src="./assets/logo-full.webp" width="188" height="288" loading="lazy" decoding="async" alt="Alpacca" class="h-24 w-auto" />
@@ -1657,9 +1657,9 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261229f"></script>
-<script src="./swm.js?v=20261229f"></script>
-<script src="./preventa.js?v=20261229f"></script>
+<script src="./app.js?v=20261229g"></script>
+<script src="./swm.js?v=20261229g"></script>
+<script src="./preventa.js?v=20261229g"></script>
 <script src="./kits.js"></script>
 </body>
 </html>
