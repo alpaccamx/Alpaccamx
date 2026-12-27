@@ -4841,20 +4841,6 @@ function initBarraAbajo() {
 
   const verStock = document.getElementById("cart-empty-stock");
   if (verStock) verStock.addEventListener("click", closeCart);
-
-  // Al bajar se recoge el renglón del logo y queda el buscador; al subir
-  // regresa completo. Solo en celular.
-  const header = document.querySelector("header.sticky");
-  const buscador = document.getElementById("search-form");
-  if (!header || !buscador) return;
-  let antes = window.scrollY;
-  window.addEventListener("scroll", () => {
-    const y = window.scrollY;
-    if (Math.abs(y - antes) < 6) return;
-    const recoger = window.innerWidth < 640 && y > antes && y > 260;
-    header.style.top = recoger ? `-${Math.max(0, buscador.offsetTop - 8)}px` : "";
-    antes = y;
-  }, { passive: true });
 }
 
 function renderSearchResults(query, { restore = false } = {}) {

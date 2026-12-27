@@ -321,12 +321,7 @@ input[type="search"]::-webkit-search-cancel-button {
 /* Al saltar a una sección (catálogo, marca, Best Seller...) el título
    quedaba escondido debajo del encabezado fijo. */
 #main section[id] {
-  scroll-margin-top: 8rem;
-}
-@media (min-width: 640px) {
-  #main section[id] {
-    scroll-margin-top: 5rem;
-  }
+  scroll-margin-top: 5rem;
 }
 
 /* Las fotos con fondo blanco se funden con el fondo de la tarjeta (antes unas
@@ -441,14 +436,6 @@ input[type="search"]::-webkit-search-cancel-button {
   }
   body:has(input:not([type="radio"]):not([type="checkbox"]):focus, textarea:focus) #barra-abajo {
     display: none;
-  }
-  header.sticky {
-    transition: top 0.25s ease;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  header.sticky {
-    transition: none;
   }
 }
 

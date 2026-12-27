@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261229e">
+<link rel="stylesheet" href="./styles.css?v=20261229f">
 <!-- Precargas: el PRIMER banner de CONFIG.HERO_SLIDES (si lo cambias en app.js,
      cambia también esta ruta) y la letra del logo. -->
 <link rel="preload" as="image" href="./assets/hero/hero-grupo-whatsapp-card.webp" fetchpriority="high">
@@ -52,36 +52,36 @@
 
 <!-- Header -->
 <header class="sticky top-0 z-40 bg-mejilla">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:h-16 sm:py-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-    <div class="flex items-center gap-1 sm:gap-3">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:h-16 sm:py-0 flex items-center justify-between gap-1 sm:gap-4">
+    <div class="flex shrink-0 items-center gap-1">
       <button id="menu-toggle" type="button" aria-label="Abrir menú"
         class="text-ink -ml-2.5 p-2.5 rounded-full hover:bg-ink/5 transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <a href="#top" class="tap flex items-center gap-1 sm:gap-2">
-        <img src="./assets/alpaca-carita.webp" width="242" height="222" alt="" aria-hidden="true" class="h-9 sm:h-12 w-auto max-[359px]:hidden" />
-        <img src="./assets/logo-wordmark.webp" width="365" height="120" alt="Alpacca" class="h-[1.9rem] max-[374px]:h-[1.6rem] sm:h-11 w-auto translate-y-0.5" />
+      <!-- Sin logo arriba (así lo pidió Mae). En celular, "Inicio" está en la barra de abajo. -->
+      <a href="#top" aria-label="Inicio" class="hidden sm:inline-flex items-center justify-center w-11 h-11 rounded-full text-ink hover:bg-ink/5 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h5v-6h4v6h5V9"/></svg>
       </a>
     </div>
 
-    <!-- En mobile pasa a su propio renglón completo (order-3) porque ya no
-         cabía a gusto junto al logo y los 3 iconos -- en desktop vuelve a
-         quedar en medio, como una sola fila (order-none = orden normal). -->
-    <form id="search-form" role="search" class="order-3 w-full sm:order-none sm:w-auto sm:flex-1 sm:min-w-0 sm:max-w-md sm:mx-4">
-      <div class="relative">
-        <input id="search-input" type="search" enterkeyhint="search" placeholder="Busca Anua, COSRX, protector solar…" aria-label="Buscar productos"
+    <form id="search-form" role="search" class="flex-1 min-w-0 sm:max-w-xl sm:mx-4">
+      <!-- En celular las sugerencias ocupan todo el ancho (se anclan al encabezado). -->
+      <div class="sm:relative">
+        <div class="relative">
+        <input id="search-input" type="search" enterkeyhint="search" placeholder="¿Qué buscas?" aria-label="Buscar productos"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest" autocomplete="off"
           class="w-full rounded-full border border-transparent bg-white pl-4 pr-10 py-2 coarse:py-2.5 text-base sm:text-sm focus:outline-none focus:border-rose focus:ring-2 focus:ring-rose/20" />
         <button type="submit" aria-label="Buscar"
           class="tap absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-full text-ink/75 hover:text-ink hover:bg-ink/5 transition">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
+        </div>
         <div id="search-suggest" role="listbox" aria-label="Sugerencias"
-          class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-xl shadow-xl border border-ink/10 max-h-[70vh] overflow-y-auto overscroll-contain py-1"></div>
+          class="hidden absolute left-3 right-3 sm:left-0 sm:right-0 top-full mt-1.5 z-50 bg-white rounded-xl shadow-xl border border-ink/10 max-h-[70vh] overflow-y-auto overscroll-contain py-1"></div>
       </div>
     </form>
 
-    <div class="order-2 sm:order-none flex items-center gap-1 sm:gap-2">
+    <div class="flex shrink-0 items-center sm:gap-2 -mr-2 sm:mr-0">
       <button id="wishlist-toggle" type="button" aria-label="Mis favoritos"
         class="relative inline-flex items-center justify-center w-11 h-11 rounded-full text-ink hover:bg-ink/5 transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -89,7 +89,7 @@
       </button>
 
       <button id="account-toggle" type="button" aria-label="Mi cuenta"
-        class="inline-flex items-center justify-center w-11 h-11 rounded-full text-ink hover:bg-ink/5 transition">
+        class="hidden sm:inline-flex items-center justify-center w-11 h-11 rounded-full text-ink hover:bg-ink/5 transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       </button>
 
@@ -1657,9 +1657,9 @@
   </div>
 </div>
 
-<script src="./app.js?v=20261229e"></script>
-<script src="./swm.js?v=20261229e"></script>
-<script src="./preventa.js?v=20261229e"></script>
+<script src="./app.js?v=20261229f"></script>
+<script src="./swm.js?v=20261229f"></script>
+<script src="./preventa.js?v=20261229f"></script>
 <script src="./kits.js"></script>
 </body>
 </html>
