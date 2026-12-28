@@ -56,13 +56,23 @@ function setMeta(html, attr, key, value) {
   return re.test(html) ? html.replace(re, tag) : html.replace("</head>", `${tag}\n</head>`);
 }
 
+/* La vista previa de WhatsApp lleva poca descripción: se queda con las
+   frases completas que quepan; si ni la primera cabe, corta entre palabras. */
+function descripcionCorta(texto, max = 155) {
+  const t = String(texto || "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return /[.!?…]$/.test(t) ? t : `${t}.`;
+  const fin = [...t.slice(0, max + 1).matchAll(/[.!?](?=\s)/g)].map((m) => m.index + 1).filter((i) => i >= 50 && i <= max).pop();
+  if (fin) return t.slice(0, fin);
+  return `${t.slice(0, max).replace(/\s+\S*$/, "").replace(/[\s,;:·(–-]+$/, "")}…`;
+}
+
 function productHtml(html, row, sku) {
   const nombre = row.Nombre;
   const marca = row.Marca || "";
   const pres = row.Presentacion || "";
   const precio = price(row.Precio);
   const title = `${marca && !nombre.toLowerCase().includes(marca.toLowerCase()) ? `${marca} ` : ""}${nombre}${pres && /^caja/i.test(pres) ? ` (${pres})` : ""} — Alpacca`;
-  const desc = (row.Descripcion || `${marca} ${nombre}`).slice(0, 155) +
+  const desc = descripcionCorta(row.Descripcion || `${marca} ${nombre}`) +
     (precio ? ` Desde $${precio.toLocaleString("es-MX")} MXN. Envíos a todo México.` : "");
   const url = `${SITE}/?p=${encodeURIComponent(sku)}`;
   const img = absUrl(row.Imagen);

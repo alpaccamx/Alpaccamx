@@ -4981,6 +4981,7 @@ const PRODUCT_TYPES = [
   ["Bolsas", /\btote\b|\bbolsa\b(?!\))/i],
   ["Ropa y pijamas", /pijama|top deportivo|cobija/i],
   ["Velas", /\bvelas?\b/i],
+  ["Sprays antibacteriales", /\bsprays?\b.*antibacterial|antibacterial.*\bsprays?\b/i],
   ["Geles antibacteriales", /antibacterial|pocketbac/i],
   ["Crema y loción corporal", /^loción|crema corporal|loción corporal/i],
   ["Protector solar", /\bsun|\bspf\b|\buv\b|sunscreen|bloqueador|protector solar|solar\b/i],
@@ -5177,7 +5178,14 @@ function listingSelectHTML(name, label, options, value, cls = "w-full sm:w-auto 
 const NOMBRE_TIPO_CORTO = {
   "Body mist": "Body mist", "Velas": "Velas", "Crema y loción corporal": "Cremas", "Kits y sets": "Sets",
   "Bálsamo y cuidado de labios": "Labios", "Bolsas": "Bolsas", "Ropa y pijamas": "Ropa", "Geles antibacteriales": "Geles",
-  "Labiales y tintas": "Labiales",
+  "Sprays antibacteriales": "Sprays antibacteriales", "Labiales y tintas": "Labiales",
+};
+// Mae quiere estos dos siempre a la vista en Stock (aunque sean uno o dos
+// lotes): van después del primer círculo y con una foto de cerca, porque la
+// del lote completo no se distingue en chiquito.
+const TIPOS_SIEMPRE = {
+  "Geles antibacteriales": "/assets/products/stock/circulo-geles.webp",
+  "Sprays antibacteriales": "/assets/products/stock/circulo-sprays.webp",
 };
 
 function listingControlsHTML(key, total) {
@@ -5237,7 +5245,8 @@ function listingControlsHTML(key, total) {
       if (p.imagen && p.stockPiezas > cur.piezas) { cur.foto = p.imagen; cur.piezas = p.stockPiezas; }
       porTipo.set(t, cur);
     });
-    const top = [...porTipo].filter(([t, x]) => x.n >= 4 && x.foto && NOMBRE_TIPO_CORTO[t]).sort((a, b) => b[1].n - a[1].n);
+    const top = [...porTipo].filter(([t, x]) => !TIPOS_SIEMPRE[t] && x.n >= 4 && x.foto && NOMBRE_TIPO_CORTO[t]).sort((a, b) => b[1].n - a[1].n);
+    top.splice(1, 0, ...Object.entries(TIPOS_SIEMPRE).filter(([t]) => porTipo.has(t)).map(([t, foto]) => [t, { foto }]));
     if (top.length > 2) tiposHTML = `<div data-lf-tipos class="flex gap-3 overflow-x-auto mb-4 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${top.map(([t, x]) => {
       const on = f.tipo === t;
       return `<button type="button" data-lf-tipo="${escapeAttr(t)}" aria-pressed="${on}" class="shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center justify-start text-center">
