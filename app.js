@@ -5184,8 +5184,8 @@ const NOMBRE_TIPO_CORTO = {
 // lotes): van después del primer círculo y con una foto de cerca, porque la
 // del lote completo no se distingue en chiquito.
 const TIPOS_SIEMPRE = {
-  "Geles antibacteriales": "/assets/products/stock/circulo-geles.webp",
-  "Sprays antibacteriales": "/assets/products/stock/circulo-sprays.webp",
+  "Geles antibacteriales": "/assets/products/stock/circulo-gel-champagne.webp",
+  "Sprays antibacteriales": "/assets/products/stock/circulo-spray-champagne.webp",
 };
 
 function listingControlsHTML(key, total) {
