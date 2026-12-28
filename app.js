@@ -8142,6 +8142,12 @@ function orderTrackingDetailHTML(o) {
       </div>`).join("")}
     </div>`;
   }
+  if (conGuiaLista(o)) {
+    return `<div class="rounded-lg bg-lilac/10 px-3 py-2">
+      <p class="text-xs font-semibold text-lilac-ink">🧾 Tu guía: ${escapeHtml(o.guiaLista.paqueteria || "")} ${escapeHtml(o.guiaLista.guia)}</p>
+      <p class="mt-0.5 text-xs text-ink/70">Estamos empacando tu pedido. El rastreo se mueve cuando la paquetería lo recoja.</p>
+    </div>`;
+  }
   if (!o.trackingNumber) return "";
   const url = orderTrackingUrl(o);
   return `
@@ -8194,6 +8200,9 @@ function myOrderSteps(o) {
   return isStockOnlyOrder(o) ? steps.filter((s) => s.key !== "pedido_abw" && s.key !== "llego") : steps;
 }
 
+/* Guía hecha por adelantado: ya tiene número, pero su caja no ha salido. */
+const conGuiaLista = (o) => !!(o.guiaLista && o.guiaLista.guia && !o.trackingNumber && o.status === "paid" && !["enviado", "entregado"].includes(o.stage));
+
 const MY_STAGE_TEXT = {
   pagado: { title: "¡Pago confirmado!", text: "Ya estamos preparando tu pedido.", emoji: "💗" },
   pedido_abw: { title: "Tu pedido ya se pidió a Corea", text: "En cuanto llegue a México lo preparamos para enviártelo.", emoji: "🇰🇷" },
@@ -8207,6 +8216,7 @@ function myOrderChip(o) {
   if (o.status === "paid" && o.montoPagado != null && (Number(o.grandTotal) || 0) - Number(o.montoPagado) > 0.5) return { label: "Falta pagar diferencia", cls: "bg-[#fff1d8] text-[#8a5a00]" };
   if (o.status === "cancelled") return { label: "Cancelado", cls: "bg-ink/10 text-ink/70" };
   if (o.status === "failed") return { label: "No se procesó", cls: "bg-red-100 text-red-700" };
+  if (conGuiaLista(o)) return { label: "Guía lista", cls: "bg-lilac/20 text-lilac-ink" };
   const st = myOrderStage(o);
   const map = {
     pagado: { label: "Pagado", cls: "bg-green-100 text-green-800" },
@@ -8313,6 +8323,7 @@ function renderAccountCurrent(orders) {
   const info = o.status === "pending"
     ? { title: "Esperando tu pago", text: o.hasPaymentProof ? "Ya recibimos tu comprobante; lo estamos revisando." : "Si pagaste por transferencia, sube tu comprobante en el pedido de abajo.", emoji: "⏳" }
     : o.envioParcial && !o.trackingNumber ? { title: "Enviado parcialmente", text: "Una parte de tu pedido ya va en camino y lo demás sale en otra caja. En “Ver detalle” ves qué lleva cada caja y su guía.", emoji: "📦" }
+    : conGuiaLista(o) ? { title: "Tu guía ya está lista", text: "Estamos empacando tu pedido. El rastreo se mueve cuando la paquetería lo recoja.", emoji: "🧾" }
     : MY_STAGE_TEXT[st] || MY_STAGE_TEXT.pagado;
   const url = orderTrackingUrl(o);
   const pcs = (o.items || []).reduce((t, it) => t + (it.qty || 0), 0);

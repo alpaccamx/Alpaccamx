@@ -421,6 +421,10 @@
   .st-por_abw { background: #fde6ee; color: #b0365f; }
   .st-esperando_abw { background: #efe8fb; color: #6a45b8; }
   .st-por_enviar { background: #fff1d8; color: #8a5a00; }
+  .st-guia_lista { background: #e2f0fb; color: #0b5a9e; }
+  .guia-lista { background: #eef6ff; border: 2px solid #9cc3ee; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: 14px; }
+  .guia-lista-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .guia-lista-btns button { padding: 8px 12px; font-size: 13px; }
   .st-guardado { background: #f3eefc; color: #6a45b8; }
   .st-enviado { background: #e2f0fb; color: #0b6bc2; }
   .st-entregado { background: #e2f4ea; color: #1f7a4d; }
@@ -1492,6 +1496,7 @@
         <button aria-pressed="false" class="tab" data-bucket="por_abw">🛍️ Por pedir a ABW</button>
         <button aria-pressed="false" class="tab" data-bucket="esperando_abw">⏳ Esperando ABW</button>
         <button aria-pressed="false" class="tab" data-bucket="por_enviar">📦 Por enviar</button>
+        <button aria-pressed="false" class="tab" data-bucket="guia_lista">🧾 Falta empacar</button>
         <button aria-pressed="false" class="tab" data-bucket="guardado">🧺 No mandar todavía</button>
         <button aria-pressed="false" class="tab" data-bucket="enviado">🚚 Enviados</button>
         <button aria-pressed="false" class="tab" data-bucket="entregado">🎁 Entregados</button>
@@ -1720,7 +1725,7 @@
   </div>
 </div>
 
-<script src="./admin.js?v=20261229c"></script>
+<script src="./admin.js?v=20261229d"></script>
 <script src="./admin-emoji.js"></script>
 </body>
 </html>

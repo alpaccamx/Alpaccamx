@@ -26,6 +26,7 @@ const { notifyCustomerOrderShipped } = require("./lib/whatsapp.js");
 const { getCustomerByPhone } = require("./lib/customer-store.js");
 const { cuentaDelPedido } = require("./lib/order-notify.js");
 const { sendEmail, orderShippedEmailHTML } = require("./lib/email.js");
+const { tieneGuiaLista, motivoNoGuiaLista, guardarGuiaLista, avisarGuiaLista } = require("./lib/guia-lista.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
 const { avisarPedidoEnviado, deudaDeCaja, avisarCobroCaja } = require("./lib/aviso-envio.js");
 const { randomUUID } = require("crypto");
@@ -36,6 +37,8 @@ const { getApartado, mutateApartado } = require("./lib/preventa-store.js");
 const { logGuia } = require("./lib/guias-log.js");
 // CP fuera de la tabla de Mae: se le cobra la paquetería + esto (sin desglose).
 const FUERA_TABLA_EXTRA = 100;
+
+// soloGuia: true (con orderId) = guía por adelantado, sin marcarlo enviado; avisar: true le avisa a la clienta.
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
@@ -106,6 +109,13 @@ exports.handler = async (event) => {
     // Otra caja de un pedido que ya salió (ej. se quedó algo sin mandar):
     // necesita la guía original, que no se toca.
     if (body.cajaExtra && !existing.trackingNumber) return jsonResponse(409, { error: "Ese pedido todavía no tiene su primera guía." });
+    // Ya tiene una guía pagada esperando a que se empaque: no se paga otra.
+    const conGuia = body.cajaExtra ? null : [existing, ...grupoJunto].find(tieneGuiaLista);
+    if (conGuia) return jsonResponse(409, { error: `Ya tiene una guía lista (${conGuia.guiaLista.paqueteria} ${conGuia.guiaLista.guia}). Cuando salga la caja toca "Ya la mandé"; si la guía ya no sirve, quítala primero.` });
+    if (body.soloGuia) {
+      const no = provider !== "enviosperros" ? "Para dejar la guía lista sin marcarlo enviado, elige una opción de Envíos Perros." : body.cajaExtra || apartadoIds.length ? "La guía por adelantado es solo para pedidos de la tienda." : await motivoNoGuiaLista(existing);
+      if (no) return jsonResponse(409, { error: no });
+    }
   }
   for (const aid of apartadoIds) {
     const ap = await getApartado(aid);
@@ -321,6 +331,18 @@ exports.handler = async (event) => {
         guiasExtra: [...(existing.guiasExtra || []), { guia: trackingNumber, paqueteria: carrierLabel, kg: weightNum, at, nota: String(body.nota || "").slice(0, 200) }],
       });
       return jsonResponse(200, { order, cajaExtra: true, guia: trackingNumber, carrier: carrierLabel });
+    }
+
+    // Solo la guía: el pedido NO se marca enviado, pasa a "Guía lista · falta empacar".
+    if (body.soloGuia) {
+      const dims = body.dims && Number(body.dims.largo) ? { largo: Number(body.dims.largo), ancho: Number(body.dims.ancho), alto: Number(body.dims.alto) } : null;
+      const orders = await guardarGuiaLista(await getOrder(orderId), { guia: trackingNumber, paqueteria: carrierLabel, kg: weightNum, dims });
+      let avisado = false;
+      if (body.avisar === true) {
+        avisado = await avisarGuiaLista(orders[0]).catch((err) => { console.error("aviso guía lista:", err); return false; });
+        if (avisado) orders[0] = await updateOrderFields(orderId, { guiaLista: { ...orders[0].guiaLista, avisadoAt: new Date().toISOString() } });
+      }
+      return jsonResponse(200, { orders, order: orders[0], soloGuia: true, guia: trackingNumber, carrier: carrierLabel, avisado });
     }
 
     const order = await updateOrderFields(orderId, {
