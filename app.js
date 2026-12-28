@@ -5180,10 +5180,10 @@ const NOMBRE_TIPO_CORTO = {
   "Bálsamo y cuidado de labios": "Labios", "Bolsas": "Bolsas", "Ropa y pijamas": "Ropa", "Geles antibacteriales": "Geles",
   "Sprays antibacteriales": "Sprays antibacteriales", "Labiales y tintas": "Labiales",
 };
-// Mae quiere estos dos siempre a la vista en Stock (aunque sean uno o dos
-// lotes): van después del primer círculo y con una foto de cerca, porque la
-// del lote completo no se distingue en chiquito.
+// Los primeros círculos de Stock, en este orden y con la foto que eligió Mae
+// (aunque de geles y sprays solo haya uno o dos lotes).
 const TIPOS_SIEMPRE = {
+  "Body mist": "/assets/products/stock/circulo-mist-champagne.webp",
   "Geles antibacteriales": "/assets/products/stock/circulo-gel-champagne.webp",
   "Sprays antibacteriales": "/assets/products/stock/circulo-spray-champagne.webp",
 };
@@ -5246,7 +5246,7 @@ function listingControlsHTML(key, total) {
       porTipo.set(t, cur);
     });
     const top = [...porTipo].filter(([t, x]) => !TIPOS_SIEMPRE[t] && x.n >= 4 && x.foto && NOMBRE_TIPO_CORTO[t]).sort((a, b) => b[1].n - a[1].n);
-    top.splice(1, 0, ...Object.entries(TIPOS_SIEMPRE).filter(([t]) => porTipo.has(t)).map(([t, foto]) => [t, { foto }]));
+    top.unshift(...Object.entries(TIPOS_SIEMPRE).filter(([t]) => porTipo.has(t)).map(([t, foto]) => [t, { foto }]));
     if (top.length > 2) tiposHTML = `<div data-lf-tipos class="flex gap-3 overflow-x-auto mb-4 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">${top.map(([t, x]) => {
       const on = f.tipo === t;
       return `<button type="button" data-lf-tipo="${escapeAttr(t)}" aria-pressed="${on}" class="shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center justify-start text-center">
