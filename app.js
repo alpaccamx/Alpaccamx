@@ -4017,14 +4017,6 @@ function renderBestSellers() {
    categorías se buscan sin acentos ni mayúsculas; si una no tiene ícono,
    se usa la foto de uno de sus productos. */
 const QUICK_ICON_DIR = "./assets/icons/";
-const CATEGORY_ICONS = {
-  skincare: "skincare",
-  maquillaje: "maquillaje",
-  suplementos: "suplementos",
-  "cuidado capilar": "capilar",
-  "cuidado corporal": "corporal",
-};
-
 /* Categorías con distinto nombre en el Sheet que son la misma: se
    juntan en una sola (así no salen dos círculos ni dos filtros iguales).
    La llave va sin acentos ni mayúsculas. */
@@ -4042,56 +4034,24 @@ function renderQuickIcons() {
   const el = document.getElementById("quick-icons");
   if (!el) return;
   const icon = (name) => `${QUICK_ICON_DIR}${name}.webp`;
-  const used = new Set();
-  const pickImg = (list) => {
-    const p = list.find((x) => x.imagen && !used.has(x.imagen));
-    if (!p) return "";
-    used.add(p.imagen);
-    return p.imagen;
-  };
-  const avail = products.filter((p) => !p.enStock);
-  const icons = [];
-  // Primero de dónde quiere comprar; lo demás se desliza.
-  icons.push({ key: "stock", label: "Ya en México", img: icon("stock") });
-  icons.push({ key: "catalog", label: "Desde Corea", img: icon("catalogo") });
-  icons.push({ key: "usa", label: "Desde EE.UU.", img: icon("envio") });
-  icons.push({ key: "howto", label: "Cómo comprar", img: icon("como-comprar") });
-
-  if (avail.some((p) => (p.destacado || []).includes("Best Seller"))) {
-    icons.push({ key: "best", label: "Lo más vendido", img: icon("best") });
-  }
-  const counts = new Map();
-  avail.forEach((p) => p.categoria && counts.set(p.categoria, (counts.get(p.categoria) || 0) + 1));
-  [...counts.entries()]
-    .sort((x, y) => y[1] - x[1])
-    .slice(0, 6)
-    .forEach(([cat]) => {
-      const named = CATEGORY_ICONS[normalizeForSearch(cat).trim()];
-      icons.push({
-        key: `cat:${cat}`,
-        label: cat,
-        img: named ? icon(named) : pickImg(avail.filter((p) => p.categoria === cat)),
-      });
-    });
-
-  if (!document.getElementById("brands-section").classList.contains("hidden")) {
-    icons.push({ key: "brands", label: "Marcas", img: icon("marcas") });
-  }
-  // Calculadora de Personal shopper (precio en dólares → pesos en México).
-  if (typeof openPsCalc === "function") icons.push({ key: "calc", label: "Calculadora USA", emoji: "🧮" });
+  // En celular, solo lo que no está ya en la barra de abajo (Stock, EE.UU.).
+  const icons = [
+    { key: "howto", label: "Cómo comprar", img: icon("como-comprar") },
+    { key: "stock", label: "Stock en México", img: icon("stock"), pc: true },
+    { key: "catalog", label: "Catálogo de Corea", img: icon("catalogo") },
+    { key: "usa", label: "Compras en EE.UU.", img: icon("envio"), pc: true },
+    { key: "best", label: "Lo más vendido", img: icon("best") },
+    { key: "brands", label: "Ver por marca", img: icon("marcas") },
+  ];
 
   el.innerHTML = icons
     .map(
       (ic) => `<button type="button" data-quick="${escapeAttr(ic.key)}"
-        class="group shrink-0 w-[4.75rem] sm:w-24 flex flex-col items-center gap-2 text-center">
-        <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-nube overflow-hidden flex items-center justify-center group-hover:ring-2 ring-mejilla transition">
-          ${
-            ic.img
-              ? `<img src="${escapeAttr(ic.img)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />`
-              : ic.emoji ? `<span class="text-3xl sm:text-4xl" aria-hidden="true">${ic.emoji}</span>` : ""
-          }
+        class="group ${ic.pc ? "hidden sm:flex" : "flex"} sm:w-28 flex-col items-center gap-2 text-center">
+        <span class="w-[4.5rem] h-[4.5rem] sm:w-20 sm:h-20 rounded-full bg-nube overflow-hidden flex items-center justify-center group-hover:ring-2 ring-mejilla transition">
+          <img src="${escapeAttr(ic.img)}" alt="" decoding="async" class="w-full h-full object-cover" />
         </span>
-        <span class="text-xs font-medium text-ink leading-tight">${escapeHtml(ic.label)}</span>
+        <span class="max-w-[5.25rem] text-[13px] sm:text-sm font-semibold text-ink leading-tight">${escapeHtml(ic.label)}</span>
       </button>`
     )
     .join("");
@@ -4112,9 +4072,7 @@ function renderQuickIcons() {
     else if (key === "stock") openStockSection();
     else if (key === "catalog") openFullCatalog();
     else if (key === "usa") openSwmSection();
-    else if (key === "calc") openPsCalc();
     else if (key === "brands") goHomeTo("brands-section");
-    else if (key.startsWith("cat:")) showCategoryProducts(key.slice(4));
   };
 }
 
