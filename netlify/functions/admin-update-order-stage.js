@@ -136,6 +136,8 @@ exports.handler = async (event) => {
       history.push({ stage, at });
       const patch = { stage, stageUpdatedAt: at, stageHistory: history };
       if (supplierOrderNumber) patch.supplierOrderNumber = supplierOrderNumber;
+      // Tenía su guía lista: al marcarlo enviado se usa esa guía.
+      if (stage === "enviado" && !existing.trackingNumber && existing.guiaLista) Object.assign(patch, { trackingNumber: existing.guiaLista.guia, carrier: existing.guiaLista.paqueteria, shippedAt: at });
       const aviso = existing.stage !== stage ? avisoEtapa(existing, stage) : null;
       // Así la revisión automática de entregas ya no lo vuelve a avisar.
       if (stage === "entregado" && !existing.deliveredAt) patch.deliveredAt = at;

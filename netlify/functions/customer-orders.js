@@ -8,6 +8,7 @@
 // teléfono: se busca la cuenta por el correo del token, y se regresan
 // todos los pedidos cuyo customer.phone coincida con el de esa cuenta.
 
+const { tieneGuiaLista } = require("./lib/guia-lista.js");
 const { listOrders } = require("./lib/blob-store.js");
 const { loadCatalog, loadStock } = require("./lib/catalog-source.js");
 const { getCustomerByEmail } = require("./lib/customer-store.js");
@@ -60,6 +61,12 @@ function publicOrder(o, imgs) {
     rest.stage = "pedido_abw";
   }
   PRIVATE_ORDER_FIELDS.forEach((k) => delete rest[k]);
+  // Guía hecha por adelantado: ve su número mientras se empaca. Si ya salió o
+  // le falta pagar envío, no se manda.
+  const debe = o.montoPagado != null && (Number(o.grandTotal) || 0) - Number(o.montoPagado) > 0.5;
+  if (tieneGuiaLista(o) && !debe) rest.guiaLista = { guia: o.guiaLista.guia, paqueteria: o.guiaLista.paqueteria };
+  else delete rest.guiaLista;
+  delete rest.guiasQuitadas;
   // Guía guardada hasta que pague el envío que falta: todavía no la ve.
   if (o.guiaRetenida) {
     ["trackingNumber", "carrier", "shippedAt", "guiasExtra"].forEach((k) => delete rest[k]);

@@ -2217,6 +2217,7 @@ ${itemLines}
   function guideBlockHTML(o) {
     if (o.status !== "paid" || isEntregaPersonal(o)) return "";
     if (conSeguro(o) && !o.trackingNumber) return avisoSeguroHTML([o]);
+    if (orderBucket(o) === "guia_lista") return guiaListaHTML(o);
     const c = o.customer || {};
     return `
       <div class="guide-block">
@@ -4261,6 +4262,7 @@ ${itemLines}
     por_abw: "🛍️ Por pedir a ABW",
     esperando_abw: "⏳ Esperando ABW",
     por_enviar: "📦 Por enviar",
+    guia_lista: "🧾 Guía lista · falta empacar",
     guardado: "🧺 No mandar todavía",
     enviado: "🚚 Enviado",
     entregado: "🎁 Entregado",
@@ -4417,8 +4419,62 @@ ${itemLines}
   // En qué "pendiente" está un pedido pagado (null si no está pagado).
   function orderBucket(o) {
     const b = orderBucketBase(o);
+    // Ya tiene su guía hecha, pero su caja no ha salido: va en su propio apartado.
+    if (o.guiaLista && o.guiaLista.guia && ["por_enviar", "por_abw", "esperando_abw"].includes(b)) return "guia_lista";
     return b === "por_enviar" && enEsperaActiva(o) ? "guardado" : b;
   }
+
+  /* Guía hecha por adelantado (admin-guia-lista.js): su número, con qué caja
+     se hizo y los botones para imprimirla, marcarla enviada o quitarla. */
+  function guiaListaHTML(o) {
+    const g = o.guiaLista || {};
+    const dias = Math.floor((Date.now() - new Date(g.at || Date.now())) / 864e5);
+    const id = escapeHtml(o.id);
+    const juntos = o.envioJunto ? allOrders.filter((x) => x.id !== o.id && x.envioJunto === o.envioJunto && x.status === "paid" && !x.trackingNumber) : [];
+    const nuevos = juntos.filter((x) => !x.guiaLista && orderBucket(x) === "por_enviar");
+    return `<div class="guia-lista">
+      <div><b>🧾 ${escapeHtml(g.paqueteria || "")}</b> · <b>${escapeHtml(g.guia || "")}</b></div>
+      <div class="meta">Hecha para una caja de hasta <b>${escapeHtml(String(g.kg || "?"))} kg</b>${g.dims ? ` y ${g.dims.largo}×${g.dims.ancho}×${g.dims.alto} cm` : ""}. Si sale más grande o más pesada, la paquetería te cobra la diferencia.${g.avisadoAt ? " Ya le avisaste de su guía." : ""}</div>
+      ${nuevos.length ? `<div style="color:#9a3412;font-weight:700;margin-top:4px;">⚠️ Juntó otro pedido después de hacer la guía (${nuevos.map((x) => `#${orderNumber(x)}`).join(", ")}): revisa que el peso alcance.</div>` : ""}
+      ${dias >= 8 ? `<div style="color:#b3123a;font-weight:700;margin-top:4px;">⚠️ Lleva ${dias} días hecha. Envíos Perros solo acepta reportes hasta el día 15: mándala ya.</div>` : dias > 0 ? `<div class="meta">Hecha hace ${dias} día${dias === 1 ? "" : "s"}.</div>` : ""}
+      <div class="guia-lista-btns">
+        <button type="button" class="btn-primary" data-gl="salio" data-gl-id="${id}">🚚 Ya la mandé</button>
+        <button type="button" class="btn-secondary" data-gl="pdf" data-gl-id="${id}">🖨️ Etiqueta</button>
+        ${g.avisadoAt ? "" : `<button type="button" class="btn-secondary" data-gl="avisar" data-gl-id="${id}">💬 Avisarle de su guía</button>`}
+        <button type="button" class="btn-secondary" data-gl="quitar" data-gl-id="${id}">Quitar guía</button>
+      </div></div>`;
+  }
+  async function bajarEtiquetas(guias, nombre) {
+    const d = await pmApi("admin-guias-dia", { fecha: "2020-01-01", tamano: "thermal", guias });
+    if (!d.pdf) throw new Error("La paquetería no dio la etiqueta. Bájala de tu panel de Envíos Perros.");
+    const bytes = Uint8Array.from(atob(d.pdf), (c) => c.charCodeAt(0));
+    const file = new File([bytes], nombre, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nombre }).catch(() => {}); return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest && e.target.closest("[data-gl]");
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const o = allOrders.find((x) => x.id === b.dataset.glId);
+    if (!o || !o.guiaLista) return;
+    const accion = b.dataset.gl; const quien = (o.customer || {}).name || "la clienta";
+    if (accion === "salio" && !confirm(`¿Ya mandaste la caja de ${quien}?\n\nSu pedido se marca enviado y le llega el aviso de que va en camino.`)) return;
+    if (accion === "avisar" && !confirm(`¿Avisarle a ${quien} que su guía ya está lista?\n\nLe llega su número de guía y que estás empacando su pedido. No dice que ya salió.`)) return;
+    let motivo = "";
+    if (accion === "quitar") {
+      motivo = prompt(`¿Quitar la guía ${o.guiaLista.guia} de ${quien}?\n\nEl pedido regresa a “Por enviar”. Cancélala también en Envíos Perros para que te regresen el dinero.\n\n¿Por qué la quitas? (solo tú lo ves)`, "");
+      if (motivo === null) return;
+    }
+    const label = b.textContent; b.disabled = true; b.textContent = "⏳ Un momento…";
+    try {
+      if (accion === "pdf") { await bajarEtiquetas([o.guiaLista.guia], `Guia-${o.guiaLista.guia}.pdf`); b.disabled = false; b.textContent = label; return; }
+      const d = await pmApi("admin-guia-lista", { orderId: o.id, accion, motivo });
+      pmActualizaOrdenes(d);
+      showToast(accion === "salio" ? (d.guiaRetenida ? `✅ Marcado enviado. Le falta pagar ${formatPrice(d.debe)} de envío: le llegó el aviso de pago y su guía le llega cuando lo apruebes.` : "🚚 Listo: marcado enviado y se le avisó.") : accion === "avisar" ? "💬 Listo: ya se le avisó de su guía." : "Guía quitada. El pedido regresó a “Por enviar”.");
+      applyFilters(); if (swmLoaded && currentView === "pm") renderSwmAdmin();
+    } catch (err) { alert(err.message); b.disabled = false; b.textContent = label; }
+  }, true);
   // "Guardado": la clienta pidió que se lo guarde para juntar su envío con
   // algo que pida después. Ya está listo, pero NO cuenta como "Por enviar"
   // (esos son los que hay que mandar ya).
@@ -4481,7 +4537,7 @@ ${itemLines}
   const packEnCaja = (o) => Object.values((o.armado && o.armado.progreso) || {}).reduce((s, n) => s + (Number(n) || 0), 0);
 
   function armarBtnHTML(o) {
-    if (!packArmable(o) || !["por_enviar", "guardado"].includes(orderBucket(o))) return "";
+    if (!packArmable(o) || !["por_enviar", "guardado", "guia_lista"].includes(orderBucket(o))) return "";
     const total = packPiezas(o);
     const listos = Math.min(total, packEnCaja(o));
     const label = listos >= total && total ? "✅ Caja completa · ver lista" : listos ? `📦 Seguir armando (${listos} de ${total})` : "📦 Armar pedido";
@@ -5227,6 +5283,7 @@ ${itemLines}
     else if (b === "por_enviar" && isEntregaPersonal(o)) action = `${btn("entregado", "🎁 Ya se lo entregué")}<span class="edit-hint">Entrega personal en Ciudad Juárez: no lleva guía.</span>`;
     // Primero se arma y se le hace la guía (con eso se marca enviado solo); este botón es para cuando ya lo mandaste por fuera.
     else if (b === "por_enviar") action = `<span class="edit-hint">Ármalo y luego toca “🧾 Hacer la guía”: al hacerla se marca enviado solo.</span>${btn("enviado", "🚚 Ya lo mandé por fuera").replace("btn-primary", "btn-secondary")}`;
+    else if (b === "guia_lista") action = `<span class="edit-hint">Ya tiene guía. Empácalo y, cuando salga la caja, toca “🚚 Ya la mandé”.</span>`;
     else if (b === "guardado") action = `<button type="button" class="btn-primary" data-espera="${o.id}" data-espera-to="0">▶️ Ya me dijo que se lo mande</button><span class="edit-hint">Al tocarlo pasa a "📦 Por enviar".</span>`;
     else if (b === "enviado") action = btn("entregado", "🎁 Ya lo recibió");
     const personal = isJuarezOrder(o) && ["por_abw", "esperando_abw", "por_enviar", "guardado"].includes(b)
@@ -5488,6 +5545,7 @@ ${itemLines}
       { n: pending, label: "Falta que paguen", hint: "Todavía sin comprobante", go: "pending", cls: "hot" },
       { n: count("por_abw"), label: "Por pedir a ABW", hint: "Ver lista de compra", go: "abw", cls: "pink" },
       { n: count("esperando_abw"), label: "Esperando ABW", hint: "Ya pedidos, en camino", go: "esperando_abw" },
+      { n: count("guia_lista"), label: "🧾 Falta empacar", hint: "Ya tienen guía hecha", go: "guia_lista", cls: "blue" },
       { n: count("guardado"), label: "No mandar todavía", hint: "La clienta va a pedir más", go: "guardado" },
       { n: swmLoaded ? pmCount : "…", label: "Por enviar", hint: "Listos para armar su caja", go: "pm", cls: "hot" },
             { n: swmLoaded ? swmNewCount : "…", label: "Dirección americana", hint: "Paquetes y envíos", go: "swm", cls: "blue" },
@@ -5610,6 +5668,7 @@ ${itemLines}
   function goToOrders(filter) {
     // La lista de pedidos "Por enviar" se juntó con la sección Por enviar (pm).
     if (filter === "por_enviar") { showView("pm"); return; }
+    if (filter === "guia_lista") { pmFiltro = "guia"; showView("pm"); return; }
     // Corea para lo de ABW; lo que mezcla las dos (por enviar, enviados…) se ve junto.
     let vista = "pedidos";
     pedidosTodosNext = false;
@@ -7269,7 +7328,10 @@ ${itemLines}
     if (!st || st.selected == null) { errEl.textContent = "Elige una paquetería primero."; return; }
     const envio = swmData.envios.find((x) => x.id === id);
     const pagado = envio && ["pagado", "en_mexico"].includes(envio.status);
-    if (kindKey !== "envioId" ? !confirm("¿Generar la guía? Se cobra en tu cuenta de la paquetería y sus pedidos se marcan enviados juntos.") : !confirm(pagado ? "¿Generar la guía? Se cobra en tu cuenta de la paquetería y a la clienta le llega el aviso." : "¿Hacer la guía y cobrarle? La guía se paga en tu cuenta de la paquetería ya; a ella le llega lo que tiene que pagar y, en cuanto pague, su guía.")) return;
+    const solo = kindKey === "orderId" && !!t.closest("[data-guia-solo]");
+    if (solo && st.rates[st.selected].provider !== "enviosperros") { errEl.textContent = "Para dejar la guía lista sin marcarlo enviado, elige una opción de Envíos Perros."; return; }
+    if (t.closest("[data-guia-solo]") && !solo) { errEl.textContent = "La guía por adelantado es solo para pedidos de la tienda."; return; }
+    if (solo ? !confirm("¿Hacer solo la guía? Se cobra ya en tu cuenta de Envíos Perros. El pedido NO se marca enviado: se queda en “Guía lista, falta empacar”.") : kindKey !== "envioId" ? !confirm("¿Generar la guía? Se cobra en tu cuenta de la paquetería y sus pedidos se marcan enviados juntos.") : !confirm(pagado ? "¿Generar la guía? Se cobra en tu cuenta de la paquetería y a la clienta le llega el aviso." : "¿Hacer la guía y cobrarle? La guía se paga en tu cuenta de la paquetería ya; a ella le llega lo que tiene que pagar y, en cuanto pague, su guía.")) return;
     const r = st.rates[st.selected];
     const destination = {
       name: g("nombre").slice(0, 30) || "Cliente", phone: g("telefono").replace(/[^0-9]/g, "").slice(-10),
@@ -7342,7 +7404,7 @@ ${itemLines}
         const dc = st.cot;
         const rc = await fetch("/.netlify/functions/admin-pack-order", {
           method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-          body: JSON.stringify({ cobrarEnvio: { orderIds: st.ordenIds, monto, kg: weight, alto: (cajaDimsDe(card) || {}).alto || 0, ancho: (cajaDimsDe(card) || {}).ancho || 0, largo: (cajaDimsDe(card) || {}).largo || 0, desglose: dc, avisar: false } }),
+          body: JSON.stringify({ cobrarEnvio: { orderIds: st.ordenIds, monto, kg: weight, alto: (cajaDimsDe(card) || {}).alto || 0, ancho: (cajaDimsDe(card) || {}).ancho || 0, largo: (cajaDimsDe(card) || {}).largo || 0, desglose: dc, avisar: solo } }),
         });
         const dj = await rc.json().catch(() => ({}));
         if (!rc.ok && !/ya está puesto/i.test(dj.error || "")) throw new Error(dj.error || "No se pudo poner el cobro de envío.");
@@ -7350,10 +7412,16 @@ ${itemLines}
       }
       const res = await fetch("/.netlify/functions/admin-generate-guide", {
         method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-        body: JSON.stringify({ [kindKey]: id, cajaExtra: kindKey === "envioId" && !!t.closest("[data-caja-extra]"), faltanPiezas: faltanPzs > 0, apartadoIds: kindKey === "envioId" ? [] : (card.dataset.apartadoIds || "").split(",").filter(Boolean), weight, kgTotal: weight, dims: cajaDimsDe(card), total: r.total, cobrarEnvio: kindKey === "orderId" ? null : g("cobrar") !== "" ? Number(g("cobrar")) : null, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: r.provider, courier: r.carrier, service: r.service, quotationId: r.quotationId, rateId: r.rateId, carrierSlug: r.carrierSlug, serviceCode: r.serviceCode, destination }),
+        body: JSON.stringify({ [kindKey]: id, ...(solo ? { soloGuia: true, avisar: !!(card.querySelector("[data-guia-solo-avisar]") || {}).checked } : {}), cajaExtra: kindKey === "envioId" && !!t.closest("[data-caja-extra]"), faltanPiezas: faltanPzs > 0, apartadoIds: kindKey === "envioId" ? [] : (card.dataset.apartadoIds || "").split(",").filter(Boolean), weight, kgTotal: weight, dims: cajaDimsDe(card), total: r.total, cobrarEnvio: kindKey === "orderId" ? null : g("cobrar") !== "" ? Number(g("cobrar")) : null, premioLealtad: !!(card.querySelector("[data-g-lealtad]") || {}).checked, provider: r.provider, courier: r.carrier, service: r.service, quotationId: r.quotationId, rateId: r.rateId, carrierSlug: r.carrierSlug, serviceCode: r.serviceCode, destination }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "No se pudo generar la guía.");
+      if (data.soloGuia) {
+        showToast(`🧾 Guía ${data.guia} lista. Está en “Guía lista, falta empacar”.${data.avisado ? " Ya se le avisó." : ""}`);
+        pmCaja = null; pmDesmarcados.clear();
+        await fetchOrders(); await loadSwm({ quiet: true });
+        return;
+      }
       if (data.error) alert(data.error);
       else if (data.guiaPendiente) alert("La guía sí se hizo, pero Skydropx todavía no da el número. En un minuto toca \"🔄 Buscar número de guía\" en su envío/pedido. Todavía no le avisé a la clienta.");
       else if (kindKey !== "envioId" && data.guiaRetenida) showToast(`✅ Guía ${data.order.trackingNumber} generada. Falta pagar ${formatPrice(data.debe)} de envío: le llegó el aviso de pago y su guía le llega cuando apruebes el pago.`);
@@ -7448,6 +7516,7 @@ ${itemLines}
       if (b === "esperando_abw") return E({ ...base, estado: "falta", nota: "🇰🇷 viene de Corea" });
       if (isEntregaPersonal(o)) return E({ ...base, estado: "personal", nota: "📍 se lo entregas en persona (Juárez)" });
       if (o.cajaEnvioId) return E({ ...base, estado: "proceso", nota: (D.envios.find((x) => x.id === o.cajaEnvioId) || {}).faltaCaja ? `⚠️ falta hacer la guía de la otra caja del envío ${folioEnvio(o.cajaEnvioId)} (ábrelo y toca “No cupo todo”)` : `📦 ya va en la caja del envío ${folioEnvio(o.cajaEnvioId)}` });
+      if (b === "guia_lista") return E({ ...base, estado: "guia", nota: "" });
       if (b === "guardado") return E({ ...base, estado: "guardado", nota: o.enEspera && o.enEspera.nota ? `🧺 ${o.enEspera.nota}` : "🧺 pidió que no se lo mandes todavía" });
       E({ ...base, estado: "listo" });
     });
@@ -7555,7 +7624,7 @@ ${itemLines}
       g.casillero = g.email && D.casilleros ? D.casilleros[g.email] || "" : "";
       // Pidió "mándame todo junto" desde su cuenta.
       g.pidio = g.dirKey && !g.dirBase ? null : (D.juntar || []).find((j) => j.email === g.email && j.status === "pendiente") || null;
-      ["listo", "guardado", "personal", "falta", "proceso"].forEach((s) => { g[s] = g.entradas.filter((x) => x.estado === s); });
+      ["listo", "guia", "guardado", "personal", "falta", "proceso"].forEach((s) => { g[s] = g.entradas.filter((x) => x.estado === s); });
       return g;
     });
   }
@@ -7614,13 +7683,13 @@ ${itemLines}
     return { nombre: d.nombre || g.nombre || "", telefono: d.telefono || g.tel || "", calle: d.calle || "", colonia: d.colonia || "", ciudad: d.ciudad || "", estado: d.estado || "", cp: d.cp || "", referencias: d.referencias || "" };
   }
   function pmVariasDirs(g) {
-    const keys = new Set([...g.listo, ...g.guardado, ...g.proceso, ...g.falta].map(pmDirDe).filter(Boolean).map((d) => d.key));
+    const keys = new Set([...g.listo, ...g.guia, ...g.guardado, ...g.proceso, ...g.falta].map(pmDirDe).filter(Boolean).map((d) => d.key));
     return keys.size > 1;
   }
 
   function pmFila(x, { check = false, marcada = true, dir = false } = {}) {
     const dd = dir ? pmDirDe(x) : null;
-    const color = { listo: "#17803d", guardado: "#6a45b8", personal: "#9b2c4f", falta: "#8a5a00", proceso: "#1b6fb3" }[x.estado];
+    const color = { listo: "#17803d", guia: "#0b5a9e", guardado: "#6a45b8", personal: "#9b2c4f", falta: "#8a5a00", proceso: "#1b6fb3" }[x.estado];
     return `<div data-pm-fila style="display:flex;align-items:flex-start;gap:8px;">
       ${check ? `<input type="checkbox" data-pm-chk="${x.tipo}:${escapeHtml(x.id)}" ${marcada ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none;accent-color:#c4466e;">` : ""}
       <div style="flex:1;min-width:0;font-size:14px;"><b>${escapeHtml(x.titulo)}</b> <span class="meta">${escapeHtml(x.corto || x.detalle || "")}${x.kg ? ` · ${x.kg.toFixed(x.kg < 1 ? 2 : 1)} kg` : ""}${pmFechaCorta(x.fecha) ? ` · 📅 ${x.tipo === "paquete" && x.p && x.p.origen !== "compra" ? "registrado" : "pidió"} el ${pmFechaCorta(x.fecha)}` : ""}</span>
@@ -7787,8 +7856,8 @@ ${itemLines}
     const idsEnCajas = new Set(envCajas.map((e) => e.id));
     const fueraDeCajas = (x) => !(x.tipo === "envio" && idsEnCajas.has(x.id)) && !(x.tipo === "pedido" && idsEnCajas.has(x.o.cajaEnvioId)) && !(x.tipo === "apartado" && idsEnCajas.has(x.a.cajaEnvioId));
     const pasosUtiles = pasos.filter((x) => !x.simple);
-    const soloUno = g.listo.length === 1 && !g.guardado.length && !g.personal.length && !g.falta.length && !g.proceso.length;
-    const chips = soloUno ? "" : [g.listo.length ? `✅ ${g.listo.length} lista${g.listo.length === 1 ? "" : "s"}` : "", g.guardado.length ? `🧺 ${g.guardado.length} guardada${g.guardado.length === 1 ? "" : "s"}` : "", g.personal.length ? `📍 ${g.personal.length} entrega personal` : "", (g.falta.length + g.proceso.length) ? `⏳ ${g.falta.length + g.proceso.length} en proceso` : ""].filter(Boolean).join(" · ");
+    const soloUno = g.listo.length === 1 && !g.guia.length && !g.guardado.length && !g.personal.length && !g.falta.length && !g.proceso.length;
+    const chips = soloUno ? "" : [g.listo.length ? `✅ ${g.listo.length} lista${g.listo.length === 1 ? "" : "s"}` : "", g.guia.length ? `🧾 ${g.guia.length} falta empacar` : "", g.guardado.length ? `🧺 ${g.guardado.length} guardada${g.guardado.length === 1 ? "" : "s"}` : "", g.personal.length ? `📍 ${g.personal.length} entrega personal` : "", (g.falta.length + g.proceso.length) ? `⏳ ${g.falta.length + g.proceso.length} en proceso` : ""].filter(Boolean).join(" · ");
     const wa = waLinkFromPhone(g.tel);
     const abierta = pmCaja && pmCaja.key === g.id;
     const varias = pmVariasDirs(g);
@@ -7806,6 +7875,7 @@ ${itemLines}
         ${abierta ? "" : `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-armar="${escapeHtml(g.id)}" ${sel.length ? "" : "disabled"}>📦 Armar caja${g.listo.length > 1 ? ` con lo marcado (${sel.length})` : ""}</button>${g.listo.some((x) => x.tipo === "paquete") && g.email ? `<button type="button" class="btn-secondary" data-pm-personal="${escapeHtml(g.id)}">📍 Se lo entregué en persona</button>` : ""}</div>`}` : ""}
       ${envCajas.map(pmCajasEnvioHTML).join("")}
       ${pmCajaHTML(g)}
+      ${g.guia.length ? `<div style="margin-top:10px;font-weight:700;color:#0b5a9e;font-size:14px;">🧾 Guía lista · falta empacar</div>${g.guia.map((x) => `${pmFila(x, { dir: varias })}`).join("")}${[...new Map(g.guia.map((x) => [x.o.guiaLista.guia, x.o])).values()].map(guiaListaHTML).join("")}` : ""}
       ${g.personal.length ? `<div style="margin-top:10px;font-weight:700;color:#9b2c4f;font-size:14px;">📍 Entrega personal <span class="meta" style="font-weight:400;">(se la das en persona en Juárez, no lleva guía)</span></div>${g.personal.map((x) => pmFila(x)).join("")}` : ""}
       ${g.guardado.length ? `<div style="margin-top:10px;font-weight:700;color:#6a45b8;font-size:14px;">🧺 No mandar todavía</div>${g.guardado.map((x) => pmFila(x, { dir: varias })).join("")}` : ""}
       ${[...g.proceso, ...g.falta].filter(fueraDeCajas).length ? `<div style="margin-top:10px;font-weight:700;color:#8a5a00;font-size:14px;">⏳ Todavía falta / en proceso</div>${[...g.proceso, ...g.falta].filter(fueraDeCajas).map((x) => pmFila(x, { dir: varias })).join("")}` : ""}
@@ -7840,6 +7910,7 @@ ${itemLines}
     actualizarGloboPm();
     const FILTROS = [
       ["listas", "✅ Listas para mandar", (g) => g.listo.length || g.pidio],
+      ["guia", "🧾 Guía lista, falta empacar", (g) => g.guia.length],
       ["personal", "📍 Entrega personal", (g) => g.personal.length],
       ["guardadas", "🧺 No mandar todavía", (g) => g.guardado.length],
       ["faltan", "⏳ Todavía falta algo", (g) => g.falta.length || g.proceso.length],
@@ -7853,7 +7924,7 @@ ${itemLines}
     const fn = FILTROS.find(([k]) => k === pmFiltro)[2];
     let lista = todos.filter((g) => (q ? pmBuscar(g, q) : fn(g)) || (pmCaja && pmCaja.key === g.id));
     lista = ordenarCon("pm", lista, PM_ORDEN, "prioridad");
-    const vacio = { listas: "Nada listo por ahora 🎉. Cuando una clienta tenga algo para mandar, aparece aquí.", personal: "No tienes entregas personales pendientes.", guardadas: "Nadie te pidió que le guardes su pedido.", faltan: "No hay nada en proceso.", todas: "Todavía no hay nada." }[pmFiltro];
+    const vacio = { listas: "Nada listo por ahora 🎉. Cuando una clienta tenga algo para mandar, aparece aquí.", personal: "No tienes entregas personales pendientes.", guardadas: "Nadie te pidió que le guardes su pedido.", faltan: "No hay nada en proceso.", guia: "No tienes guías esperando caja. Para adelantar una, arma la caja y toca “🧾 Solo hacer la guía”.", todas: "Todavía no hay nada." }[pmFiltro];
     document.getElementById("swm-empty").style.display = "none";
     const aviso = pmAviso ? `<div style="background:#eaf8f0;border:1px solid #bfe6cf;border-radius:14px;padding:12px;margin:10px 0;">
       <div style="font-weight:700;">${pmAviso.html}</div>
@@ -9161,6 +9232,11 @@ ${itemLines}
         ${rates}
         <details style="margin-top:8px;" open><summary style="cursor:pointer;font-size:13px;color:#6b6370;">📍 Dirección de envío (revísala si quieres)</summary>${dir}</details>
         <div style="margin-top:10px;"><button type="button" class="btn-primary" data-guia-generar disabled>2️⃣ Hacer guía y marcar enviados</button></div>
+        <div style="margin-top:10px;border-top:1px dashed #e3c3d0;padding-top:10px;">
+          <button type="button" class="btn-secondary" data-guia-solo>🧾 Solo hacer la guía, la empaco después</button>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;"><input type="checkbox" id="gsa-${escapeHtml(e.id || "x")}" data-guia-solo-avisar style="width:22px;height:22px;margin:0;flex:none;accent-color:#c4466e;"><label for="gsa-${escapeHtml(e.id || "x")}" style="margin:0;">Avisarle que su guía ya está lista</label></div>
+          <div class="meta">No se marca enviado: se queda en “🧾 Guía lista, falta empacar”. Pon el peso y la caja que de verdad vas a usar.</div>
+        </div>
       </div>`;
     }
     if (cobrar) {
@@ -9499,7 +9575,7 @@ ${itemLines}
       if (ok) { swmEnviarEmail = ""; swmTab = "enviados"; renderSwmAdmin(); }
       return;
     }
-    if (t.closest("[data-guia-cotizar]") || t.closest("[data-guia-generar]") || t.closest("[data-guia-rate]")) {
+    if (t.closest("[data-guia-cotizar]") || t.closest("[data-guia-generar]") || t.closest("[data-guia-solo]") || t.closest("[data-guia-rate]")) {
       swmGuia(t);
       return;
     }
@@ -10992,6 +11068,7 @@ ${itemLines}
   bucketTabsEl.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.dataset.bucket === "por_enviar") { showView("pm"); return; }
+      if (btn.dataset.bucket === "guia_lista") { pmFiltro = "guia"; showView("pm"); return; }
       currentBucket = btn.dataset.bucket;
       syncFilterTabs();
       applyFilters();
