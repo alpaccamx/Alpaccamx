@@ -94,21 +94,6 @@ const CONFIG = {
       ctaHref: "https://chat.whatsapp.com/Jx4rYqxZvES93A4y4zvfXu",
     },
     {
-      imageCard: "assets/hero/hero-stock-mexico-v2-card.webp",
-      imageAlt: "Stock en México, sin mínimo de compra. Ver productos.",
-      ctaHref: "?ver=stock",
-    },
-    {
-      imageCard: "assets/hero/hero-direccion-americana-v2-card.webp",
-      imageAlt: "Dirección americana: compra en EE.UU. y te lo traemos.",
-      ctaHref: "?ver=direccion-americana",
-    },
-    {
-      imageCard: "assets/hero/hero-personal-shopper-v2-card.webp",
-      imageAlt: "Personal shopper: yo compro por ti en EE.UU.",
-      ctaHref: "?ver=personal-shopper",
-    },
-    {
       imageCard: "assets/hero/hero-kit-emprende-card.webp",
       imageAlt: "Kit Emprende: arma tu negocio de belleza -- skincare y maquillaje coreano para surtir tu negocio, 3 presupuestos desde $6,000.",
       ctaHref: "?ver=kits",
@@ -117,6 +102,51 @@ const CONFIG = {
       imageCard: "assets/hero/hero-anua-100-serum-card.webp",
       imageAlt: "Anua 100+ PDRN: el sérum No.1 de Corea -- rutina con sérum, crema y discos iluminadores para una piel más firme e hidratada.",
       ctaHref: "?q=anua+pdrn",
+    },
+    {
+      imageCard: "assets/hero/hero-medicube-card.webp",
+      imageAlt: "Medicube -- Trata. Cuida. Transforma. Limpiador en gel PDRN, sérum TXA Niacinamide 15 y sérum Deep Vita C.",
+      ctaHref: "?marca=Medicube",
+    },
+    {
+      imageCard: "assets/hero/hero-anua-txa-card.webp",
+      imageAlt: "Anua TXA: kit para una piel más luminosa y radiante -- mascarilla, sérum, tónico y almohadillas.",
+      ctaHref: "?q=anua+txa",
+    },
+    {
+      imageCard: "assets/hero/hero-nida-skincare-card.webp",
+      imageAlt: "El mejor skincare coreano: cremas, sérums y contorno de ojos NIDA.",
+      ctaHref: "?marca=NIDA",
+    },
+    {
+      imageCard: "assets/hero/hero-cuida-tu-piel-card.webp",
+      imageAlt: "Cuida tu piel en cualquier momento y lugar: base Clio, sérum y crema solar Goodal, labial Ink Velvet.",
+      ctaHref: "?marca=CLIO",
+    },
+    {
+      imageCard: "assets/hero/hero-girl-dinner-card.webp",
+      imageAlt: "Girl Dinner: contorno de ojos Dr.Melaxin, sérum Medicube EGF Peptide y mist Anua servidos en un plato de corazón.",
+      ctaHref: "?marca=Dr.Melaxin",
+    },
+    {
+      imageCard: "assets/hero/hero-regalo-labios-card.webp",
+      imageAlt: "Un regalo para ti, para consentirte: tinta Rom&nd Glasting Color, esencia de labios Torriden Solid In y tinta Amuse.",
+      ctaHref: "?marca=rom%26nd",
+    },
+    {
+      imageCard: "assets/hero/hero-medicube-toner-card.webp",
+      imageAlt: "Elige tu tónico Medicube: luminosidad, calma o ilumina. ¿Cuál es para ti?",
+      ctaHref: "?q=medicube+toner",
+    },
+    {
+      imageCard: "assets/hero/hero-pdrn-card.webp",
+      imageAlt: "PDRN: estimula la regeneración celular, repara la piel y mejora la elasticidad -- crema, sérum, mascarilla y esencia.",
+      ctaHref: "?q=pdrn",
+    },
+    {
+      imageCard: "assets/hero/hero-torriden-cellmazing-card.webp",
+      imageAlt: "Torriden Cellmazing: rutina reafirmante con crema, contorno de ojos, ampolleta y mascarilla de gel.",
+      ctaHref: "?q=torriden+cellmazing",
     },
   ],
 
@@ -4021,15 +4051,15 @@ function renderQuickIcons() {
   };
   const avail = products.filter((p) => !p.enStock);
   const icons = [];
-  // Stock, Corea y EE.UU. ya tienen su entrada grande en la portada.
+  // Primero de dónde quiere comprar; lo demás se desliza.
+  icons.push({ key: "stock", label: "Ya en México", img: icon("stock") });
+  icons.push({ key: "catalog", label: "Desde Corea", img: icon("catalogo") });
+  icons.push({ key: "usa", label: "Desde EE.UU.", img: icon("envio") });
   icons.push({ key: "howto", label: "Cómo comprar", img: icon("como-comprar") });
 
   if (avail.some((p) => (p.destacado || []).includes("Best Seller"))) {
     icons.push({ key: "best", label: "Lo más vendido", img: icon("best") });
   }
-  // Calculadora de Personal shopper (precio en dólares → pesos en México).
-  if (typeof openPsCalc === "function") icons.push({ key: "calc", label: "Calculadora USA", emoji: "🧮" });
-
   const counts = new Map();
   avail.forEach((p) => p.categoria && counts.set(p.categoria, (counts.get(p.categoria) || 0) + 1));
   [...counts.entries()]
@@ -4047,7 +4077,8 @@ function renderQuickIcons() {
   if (!document.getElementById("brands-section").classList.contains("hidden")) {
     icons.push({ key: "brands", label: "Marcas", img: icon("marcas") });
   }
-  icons.push({ key: "shipping", label: "Tiempos de entrega", img: icon("envio") });
+  // Calculadora de Personal shopper (precio en dólares → pesos en México).
+  if (typeof openPsCalc === "function") icons.push({ key: "calc", label: "Calculadora USA", emoji: "🧮" });
 
   el.innerHTML = icons
     .map(
@@ -4080,9 +4111,9 @@ function renderQuickIcons() {
     else if (key === "best") goHomeTo("featured-section");
     else if (key === "stock") openStockSection();
     else if (key === "catalog") openFullCatalog();
+    else if (key === "usa") openSwmSection();
     else if (key === "calc") openPsCalc();
     else if (key === "brands") goHomeTo("brands-section");
-    else if (key === "shipping") document.getElementById("shipping-times-open").click();
     else if (key.startsWith("cat:")) showCategoryProducts(key.slice(4));
   };
 }
@@ -9098,6 +9129,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("stock-clear").addEventListener("click", () => showHomeView("home"));
 
   renderTopBar();
+  renderQuickIcons(); // los accesos salen antes de que cargue el catálogo
   renderHeroSlide();
   wireHeroControls();
   restartHeroTimer();
