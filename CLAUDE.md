@@ -24,6 +24,7 @@
 - No empieces con "Hola" si ya hay una conversación en curso.
 - No pongas fechas en los mensajes a clientas. En entregas di que es aproximada.
 - En mensajes para el grupo no pongas datos personales (nombre de la clienta ni número de pedido).
+- **No prometas nada que Mae no haya confirmado** (ej. "voy a pedirle a FedEx que la entreguen hoy", "te aviso hoy mismo", fechas u horas de entrega). Di solo lo que ya pasó y lo que se sabe, para no dar falsas esperanzas.
 - No digas "tienes razón" si Mae todavía no ha hablado con la clienta.
 - Antes de dar un mensaje o link, revisa que no tenga ninguna de estas palabras.
 - **Referencias:** siempre que una clienta pida referencias, dale este link (historia destacada de Instagram): https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MTA4OTEwNTg1ODQ0MjA0?story_media_id=3972647563868665130&avpt=MTBvbm5vZWVwc2c0bQ==
