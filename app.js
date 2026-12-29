@@ -62,7 +62,7 @@ const CONFIG = {
   // Con "href", el mensaje se puede tocar (se abre en otra pestaña).
   TOP_BAR_MESSAGES: [
     { text: "📦 Stock en México sin mínimo de compra ✨" },
-    { text: "💬 Únete a nuestro grupo de WhatsApp 👉", href: "https://chat.whatsapp.com/Jx4rYqxZvES93A4y4zvfXu" },
+    { text: "💬 Únete a nuestro grupo de WhatsApp 👉", href: "https://chat.whatsapp.com/Gidpk2khWnk0vTiaq3ua60" },
   ],
 
   // Pedido mínimo para poder enviar la cotización, en pesos mexicanos (monto fijo).
@@ -91,7 +91,7 @@ const CONFIG = {
     {
       imageCard: "assets/hero/hero-grupo-whatsapp-card.webp",
       imageAlt: "Únete al grupo de WhatsApp de Alpacca: preventas, ofertas y novedades primero.",
-      ctaHref: "https://chat.whatsapp.com/Jx4rYqxZvES93A4y4zvfXu",
+      ctaHref: "https://chat.whatsapp.com/Gidpk2khWnk0vTiaq3ua60",
     },
     {
       imageCard: "assets/hero/hero-kit-emprende-card.webp",
