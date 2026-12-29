@@ -4923,10 +4923,20 @@ function compareByMarcaThenNombre(a, b) {
 }
 const FRUIT_FUSION_RE = /^body mist\b[^()]*?(?:#|·\s*)(berry bliss|cherry crush|watermelon whirl|tangerine twirl|plum please)\s*$|body mist.*\(#(berry bliss|cherry crush|watermelon whirl|tangerine twirl|plum please)\)/i;
 
+// Link para mandarle a una clienta solo una parte del Stock, ej.
+// ?ver=stock&filtro=skincare (cualquier categoría del Stock). El Stock puede
+// llegar después de abrir la vista, así que se aplica en cuanto haya de esa.
+let stockFiltroLink = "";
 function renderStockGrid(restore = true) {
   // Lo agotado no se muestra en Stock en México (regresa solo cuando Mae le
   // vuelve a poner piezas en su hoja de Stock).
   mountListing("stock", products.filter((p) => p.enStock && p.disponible && !(p.stockPiezas <= 0)), { restore, id: "stock" });
+  const st = listingState.stock;
+  const cat = stockFiltroLink && st.raw.map((p) => p.categoria).find((c) => c && normalizeForSearch(c) === stockFiltroLink);
+  if (!cat) return;
+  stockFiltroLink = "";
+  st.filters.categoria = cat;
+  renderListing("stock");
 }
 
 function openStockSection({ restore = false } = {}) {
@@ -5541,7 +5551,10 @@ function openRouteView(params, restore) {
       renderListing("catalog");
     }
   }
-  else if (ver === "stock") openStockSection({ restore });
+  else if (ver === "stock") {
+    if (!restore) stockFiltroLink = normalizeForSearch(params.get("filtro") || "");
+    openStockSection({ restore });
+  }
   else if (ver === "preventa" && typeof openPreventa === "function") openPreventa({ restore });
   else if (ver === "favoritos") openWishlistSection();
   else if (ver === "tipo-de-piel") openSkinQuiz({ restore });

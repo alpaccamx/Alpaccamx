@@ -186,6 +186,7 @@ async function listingMeta(q) {
   }
   if (q.ver === "stock") {
     const image = await ogImage("ver", "stock");
+    if (/^skincare$/i.test(q.filtro || "")) return { title: "Skincare en stock en México — Alpacca", desc: "Skincare que ya está en México: se envía sin pedido mínimo.", url: `${SITE}/?ver=stock&filtro=skincare`, image, ogSize: Boolean(image) };
     return { title: "Stock en México, entrega inmediata — Alpacca", desc: "Productos que ya están en México: se envían de inmediato, sin pedido mínimo.", url: `${SITE}/?ver=stock`, image, ogSize: Boolean(image) };
   }
   if (q.ver === "catalogo") {
