@@ -18,6 +18,7 @@
 - No inventar promociones.
 
 ## Mensajes para clientas (WhatsApp)
+- **El link de WhatsApp siempre lleva el mensaje ya escrito:** `https://wa.me/52XXXXXXXXXX?text=` + el mensaje codificado. Nunca el link solo con el número.
 - **Nunca uses la palabra "late"** (ni "te late", ni "si te late"). Di "si estás de acuerdo", "si te interesa", etc.
 - No digas "brumas": di "mist".
 - No empieces con "Hola" si ya hay una conversación en curso.
