@@ -4470,6 +4470,11 @@ PASOS
      checklist. Cada renglón se separa con punto y coma. */
   const debePartes = (o) => String((o && o.notaCaja && o.notaCaja.texto) || "").split(";").map((x) => x.trim()).filter(Boolean);
   const debeListo = (o) => (o && o.notaCaja && o.notaCaja.listo) || [];
+  // Se aparta solo de Stock; si no se pudo saber cuál es, dice por qué.
+  const debeStockTxt = (o, x) => {
+    const s = ((o.notaCaja || {}).stock || {})[x]; const no = ((o.notaCaja || {}).sinRestar || {})[x];
+    return s ? `<small>Ya restado de tu stock${s.n > 1 ? ` (${s.n})` : ""}: ${escapeHtml(s.nombre)}</small>` : no ? `<small class="no">Sin restar: ${escapeHtml(no)}</small>` : "";
+  };
   const debeFalta = (o) => debePartes(o).filter((x) => !debeListo(o).includes(x)).length;
   function notaCajaHTML(o, { boton = true } = {}) {
     const partes = debePartes(o);
@@ -4477,7 +4482,7 @@ PASOS
     const faltan = debeFalta(o);
     return `<div class="debe-caja${faltan ? "" : " listo"}" data-debe-caja="${escapeHtml(o.id)}">
       <div class="debe-t"><b>${faltan ? "📌 Le sigues debiendo" : "✅ Lo que le debías ya va en la caja"}</b>${faltan ? `<span>${partes.length - faltan} de ${partes.length}</span>` : ""}</div>
-      ${partes.map((x, i) => { const ok = debeListo(o).includes(x); return `<button type="button" class="debe-i${ok ? " ok" : ""}" data-debe="${escapeHtml(o.id)}:${i}" aria-pressed="${ok}"><span>${escapeHtml(x)}</span><i aria-hidden="true">${ok ? "✓" : ""}</i></button>`; }).join("")}
+      ${partes.map((x, i) => { const ok = debeListo(o).includes(x); return `<button type="button" class="debe-i${ok ? " ok" : ""}" data-debe="${escapeHtml(o.id)}:${i}" aria-pressed="${ok}"><span><b>${escapeHtml(x)}</b>${debeStockTxt(o, x)}</span><i aria-hidden="true">${ok ? "✓" : ""}</i></button>`; }).join("")}
       ${boton ? `<button type="button" class="debe-ed" data-nota-caja="${escapeHtml(o.id)}">✏️ Cambiar o quitar</button>` : ""}
     </div>`;
   }
@@ -4511,9 +4516,10 @@ PASOS
     const o = allOrders.find((x) => x.id === btn.dataset.notaCaja);
     if (!o) return;
     const antes = (o.notaCaja && o.notaCaja.texto) || "";
-    const texto = prompt("¿Qué más va en su caja? Separa cada cosa con punto y coma (;). Déjalo vacío para quitar la nota. La clienta no la ve.", antes);
+    const texto = prompt("¿Qué más va en su caja? Separa cada cosa con punto y coma (;). Se resta solo de tu stock. Déjalo vacío para quitar la nota. La clienta no la ve.", antes);
     if (texto === null || texto.trim() === antes) return;
     await linkAct({ orderId: o.id, notaCaja: texto }, btn);
+    inventoryLoaded = false; // el Inventario se vuelve a pedir: cambió el stock
     if (document.querySelector("[data-pm-card]")) renderSwmAdmin();
   });
 
