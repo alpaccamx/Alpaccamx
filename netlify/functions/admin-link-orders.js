@@ -13,6 +13,8 @@
 //        pidió que no se lo mande todavía (para juntarlo con algo que pida
 //        después y pagar un solo envío). No sale en "Por enviar".
 //   POST { orderId, espera: false }       -> ya se puede enviar
+//   POST { orderId, notaCaja: "texto" }   -> nota privada de Mae: qué más hay que
+//        echar en su caja (algo que le debe, un regalo). Vacía = se quita.
 //   POST { orderIds, cajaEnvioId }        -> estos pedidos van en la caja de ese envío
 //        de Dirección americana (se marcan enviados cuando el envío sale con guía);
 //        cajaEnvioId: null los saca de la caja
@@ -64,6 +66,13 @@ exports.handler = async (event) => {
       const { refrescarConsolidacion } = require("./lib/swm-core.js");
       for (const c of cajas) await refrescarConsolidacion(c);
       return json(200, { orders });
+    }
+
+    if (typeof b.notaCaja === "string") {
+      const o = buscar(b.orderId);
+      if (!o) return json(404, { error: "No encontré ese pedido." });
+      const texto = b.notaCaja.trim().slice(0, 500);
+      return json(200, { orders: [await updateOrderFields(o.id, { notaCaja: texto ? { texto, at: new Date().toISOString() } : null })] });
     }
 
     if (typeof b.espera === "boolean") {

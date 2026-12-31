@@ -47,6 +47,7 @@ exports.handler = async (event) => {
 const PRIVATE_ORDER_FIELDS = [
   "exchangeRate", "supplierOrderNumber", "stageHistory", "reviewReason", "paymentReceivedAfterStatus",
   "stockBlobAppliedAt", "sheetAppliedAt", "notifiedAt", "paymentId", "deliveryFollowupSentAt",
+  "notaCaja",
 ];
 
 const STAGE_ORDER = ["pagado", "pedido_abw", "llego", "enviado", "entregado"];

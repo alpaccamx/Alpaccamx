@@ -2506,6 +2506,7 @@ PASOS
         ${cardSummaryHTML(o, chips, expanded)}
         <div class="card-body" id="card-body-${o.id}" ${expanded ? "" : "hidden"}>
           ${pasosHTML(o)}
+          ${notaCajaHTML(o)}
           <div class="card-cols"><div class="col-a">
           <ul class="pis">${itemsListHTML(o)}</ul>
           <div class="cuenta">${totalsBreakdownHTML(o)}
@@ -2519,7 +2520,7 @@ PASOS
           ${guiaYa ? guideBlockHTML(o) : ""}
           ${guiaAMano ? "" : trackingBlockHTML(o)}
           ${porPedir ? supplierBlock : ""}
-          ${masAccionesHTML(o, [ligado ? "" : linkBlockHTML(o), guiaAMano ? trackingBlockHTML(o) : "", guiaYa ? "" : guideBlockHTML(o), editBlock, porPedir ? "" : supplierBlock, supplierNote, deleteBtn])}
+          ${masAccionesHTML(o, [notaCajaBotonHTML(o), ligado ? "" : linkBlockHTML(o), guiaAMano ? trackingBlockHTML(o) : "", guiaYa ? "" : guideBlockHTML(o), editBlock, porPedir ? "" : supplierBlock, supplierNote, deleteBtn])}
           </div></div>
         </div>
       </div>`;
@@ -4464,6 +4465,32 @@ PASOS
     return `<button type="button" class="btn-secondary" data-espera="${o.id}" data-espera-to="1" style="margin:6px 0;font-size:13px;">🧺 No mandar todavía (la clienta va a pedir más)</button>`;
   }
 
+  /* Nota privada de Mae en un pedido: qué más va en la caja (algo que le debe
+     a la clienta, un regalo). Sale en el pedido, en Por enviar y en el
+     checklist. Cada renglón se separa con punto y coma. */
+  function notaCajaHTML(o, { boton = true } = {}) {
+    const texto = (o && o.notaCaja && o.notaCaja.texto) || "";
+    if (!texto) return "";
+    const partes = texto.split(/\s*;\s*/).filter(Boolean);
+    return `<div class="nota-caja" style="background:#fff7df;border:2px solid #f0cf7a;border-radius:12px;padding:10px 12px;margin:8px ${boton ? "0" : "16px"};font-size:14px;color:#5c4300;">
+      <b>📌 Agrega también a su caja:</b>
+      <ul style="margin:4px 0 0;padding-left:20px;">${partes.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+      ${boton ? `<button type="button" class="btn-link" data-nota-caja="${escapeHtml(o.id)}" style="margin-top:6px;font-size:13px;background:none;border:none;padding:0;color:#8a5a00;text-decoration:underline;cursor:pointer;">✏️ Cambiar o quitar</button>` : ""}
+    </div>`;
+  }
+  const notaCajaBotonHTML = (o) => (o.status !== "paid" || o.trackingNumber || (o.notaCaja && o.notaCaja.texto) ? "" : `<button type="button" class="btn-secondary" data-nota-caja="${escapeHtml(o.id)}" style="padding:4px 10px;font-size:12px;">📌 Anotar algo que le debo</button>`);
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest && e.target.closest("[data-nota-caja]");
+    if (!btn) return;
+    const o = allOrders.find((x) => x.id === btn.dataset.notaCaja);
+    if (!o) return;
+    const antes = (o.notaCaja && o.notaCaja.texto) || "";
+    const texto = prompt("¿Qué más va en su caja? Separa cada cosa con punto y coma (;). Déjalo vacío para quitar la nota. La clienta no la ve.", antes);
+    if (texto === null || texto.trim() === antes) return;
+    await linkAct({ orderId: o.id, notaCaja: texto }, btn);
+    if (document.querySelector("[data-pm-card]")) renderSwmAdmin();
+  });
+
   async function linkAct(body, btn) {
     if (btn) btn.disabled = true;
     try {
@@ -4981,6 +5008,7 @@ PASOS
       </div>
       <div class="pack-progress"><i style="width:${pct}%"></i></div>
       <div class="pack-count">${cajasHechas.length ? `📦 Caja ${cajasHechas.length + 1}: <b>${libres} pieza${libres === 1 ? "" : "s"}</b> palomeadas · ${cajasHechas.map((c) => `Caja ${c.n} cerrada (${c.piezas})`).join(" · ")} · faltan ${total - listos}` : completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
+      ${orders.map((o) => notaCajaHTML(o, { boton: false })).join("")}
       ${packBuscadorHTML()}
       <div class="pack-list">
         ${filas.map((r, k) => {
@@ -5018,6 +5046,7 @@ PASOS
       </div>
       <div class="pack-progress"><i style="width:${pct}%"></i></div>
       <div class="pack-count">${completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
+      ${orders.map((o) => notaCajaHTML(o, { boton: false })).join("")}
       ${packBuscadorHTML()}
       <div class="pack-list">
         ${orders.map((o) => `${orders.length > 1 ? `<div class="pack-sec">Pedido #${orderNumber(o)}</div>` : ""}
@@ -7801,6 +7830,7 @@ PASOS
       ${check ? `<input type="checkbox" data-pm-chk="${x.tipo}:${escapeHtml(x.id)}" ${marcada ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none;accent-color:#c4466e;">` : ""}
       <div style="flex:1;min-width:0;font-size:14px;"><b>${escapeHtml(x.titulo)}</b> <span class="meta">${escapeHtml(x.corto || x.detalle || "")}${x.kg ? ` · ${x.kg.toFixed(x.kg < 1 ? 2 : 1)} kg` : ""}${pmFechaCorta(x.fecha) ? ` · 📅 ${x.tipo === "paquete" && x.p && x.p.origen !== "compra" ? "registrado" : "pidió"} el ${pmFechaCorta(x.fecha)}` : ""}</span>
         ${(x.avisos || []).map((a) => `<div class="pm-aviso">${escapeHtml(a)}</div>`).join("")}
+        ${x.tipo === "pedido" ? notaCajaHTML(x.o) : ""}
         ${x.nota ? `<div style="color:${color};font-size:13px;">${escapeHtml(x.nota)}</div>` : ""}
         ${dir ? `<div style="font-size:13px;color:#9a3412;margin-top:2px;">📍 ${dd ? escapeHtml(dd.txt) : "sin dirección en este pedido"}</div>` : ""}
       ${pmProductos(x) ? tiraFotosHTML(pmProductos(x), 5) : ""}
@@ -7809,6 +7839,7 @@ PASOS
         ${x.estado === "guardado" && x.tipo === "pedido" ? `<button type="button" class="btn-secondary" data-pm-ya="${escapeHtml(x.id)}" style="padding:4px 10px;font-size:12px;">▶️ Ya puede salir</button>` : ""}
         ${pmProductos(x) ? `<button type="button" class="btn-secondary" data-pm-ver="${x.tipo}:${escapeHtml(x.id)}" aria-expanded="${pmAbiertos.has(`${x.tipo}:${x.id}`)}" style="padding:4px 10px;font-size:12px;">${pmAbiertos.has(`${x.tipo}:${x.id}`) ? "Ocultar ▴" : "Ver productos ▾"}</button>`
           : x.go ? `<button type="button" class="btn-secondary" data-global-go="${x.go.go}" data-global-q="${escapeHtml(x.go.q)}"${x.go.first ? ` data-global-first="${escapeHtml(x.go.first)}"` : ""} style="padding:4px 10px;font-size:12px;">Abrir</button>` : ""}
+        ${x.tipo === "pedido" && x.estado !== "personal" ? notaCajaBotonHTML(x.o) : ""}
       </div></div></div>${pmAbiertos.has(`${x.tipo}:${x.id}`) ? pmProductosHTML(x) : ""}`;
   }
 
