@@ -2214,9 +2214,114 @@ ${itemLines}
     </div>`;
   }
 
+  /* Prompt para que Claude en Chrome llene la guía con seguro en Envíos
+     Perros: dirección, medidas, valor a asegurar y cuánto puede costar para
+     ganar mínimo $100. Se detiene antes de pagar: Mae da el visto bueno. */
+  const GUIA_SEGURO_URL = "https://app.enviosperros.com";
+  const GANANCIA_MIN = 100;
+  const segCajas = new Map(); // ids de los pedidos -> { os, dir, v }
+  // Los pedidos que van en la misma caja que este (ligados y sin enviar).
+  const segMismaCaja = (o) => [o, ...allOrders.filter((x) => o.envioJunto && x.id !== o.id && x.envioJunto === o.envioJunto && x.status === "paid" && !x.trackingNumber && orderBucket(x) === "por_enviar")];
+  function segPagado(os) {
+    const envio = os.reduce((t, o) => t + (Number(o.shippingNacionalMXN != null ? o.shippingNacionalMXN : o.shippingMXN) || 0), 0);
+    const seguro = os.reduce((t, o) => t + (Number(o.extras && (o.extras.seguroMXNBase || o.extras.seguroMXN)) || 0), 0);
+    return { envio, seguro, total: envio + seguro, tope: Math.max(0, envio + seguro - GANANCIA_MIN) };
+  }
+  function segFaltas(d) {
+    const out = [];
+    if (!String(d.nombre || "").trim()) out.push("el nombre");
+    if (!String(d.calle || "").trim()) out.push("la calle"); else if (!/\d/.test(d.calle)) out.push("el número de la calle");
+    if (!String(d.colonia || "").trim()) out.push("la colonia");
+    if (!/^\d{5}$/.test(String(d.cp || "").trim())) out.push("el código postal");
+    if (String(d.telefono || "").replace(/\D/g, "").length < 10) out.push("el teléfono");
+    return out;
+  }
+  function segPrompt({ os, dir: d, v }) {
+    const p = segPagado(os);
+    const linea = (k, x) => `- ${k}: ${String(x || "").trim() || "(no lo tengo: pregúntame)"}`;
+    const n = (x) => String(x || "").trim() || "(pregúntame)";
+    return `Ayúdame a hacer una guía de envío CON SEGURO en Envíos Perros (${GUIA_SEGURO_URL}). Ya tengo mi sesión abierta.
+
+REGLAS
+- Llena todo, pero NO generes, pagues ni confirmes la guía hasta que yo te escriba "genérala". Una guía hecha no se puede corregir.
+- Usa los datos exactamente como están aquí. No inventes nada: si falta algo o la página no lo acepta, detente y pregúntame.
+- La guía TIENE que llevar seguro. Si no encuentras la opción o esa paquetería no la da, detente y avísame.
+- No recargues saldo ni metas datos de tarjeta.
+
+DATOS
+Remitente: mi dirección guardada (Maelyn Arias, Ciudad Juárez).
+
+Destinatario:
+${linea("Nombre", d.nombre)}
+${linea("Teléfono", String(d.telefono || "").replace(/\D/g, "").slice(-10))}
+${linea("Calle y número", d.calle)}
+${linea("Colonia", d.colonia)}
+${linea("Ciudad o municipio", d.ciudad)}
+${linea("Estado", d.estado)}
+${linea("Código postal", d.cp)}
+- Referencias (máximo 25 letras, acórtalas si no caben): ${String(d.referencias || "").trim() || "Sin referencias"}
+Separa la calle, el número exterior y el interior en sus casillas. La colonia va en su casilla, no junto con la calle.
+
+Paquete:
+- 1 caja de ${n(v.largo)} × ${n(v.ancho)} × ${n(v.alto)} cm (largo × ancho × alto)
+- Peso: ${n(v.peso)} kg
+- Contenido: productos de cuidado personal y cosméticos
+
+Seguro:
+- Actívalo y pon como valor declarado (valor de la mercancía) $${n(v.valor)} MXN. Es lo que valen los productos, sin contar el envío.
+
+PASOS
+1. Entra a crear un envío y llena remitente, destinatario y paquete.
+2. Activa el seguro con ese valor declarado.
+3. Compara las paqueterías que acepten el seguro y elige la más barata con entrega a domicilio.
+4. Detente y dame este resumen: nombre, dirección completa, peso, paquetería, días de entrega, costo de la guía, costo del seguro y total.
+5. La clienta ya pagó ${formatPrice(p.total)} (envío ${formatPrice(p.envio)} + seguro ${formatPrice(p.seguro)}). Dime cuánto gano: ${formatPrice(p.total)} menos el total. Tengo que ganar mínimo ${formatPrice(GANANCIA_MIN)}, así que guía + seguro no deben pasar de ${formatPrice(p.tope)}. Si se pasa, avísame.
+6. Cuando te escriba "genérala", hazla, descarga la etiqueta en PDF tamaño térmico (4x6) y dame la paquetería y el número de guía completo.`;
+  }
+  function guiaSeguroHTML(os, dir) {
+    const c0 = os[0].customer || {};
+    const d = dir || { nombre: c0.name, telefono: c0.phone, calle: c0.street, colonia: c0.colonia, ciudad: c0.municipio, estado: c0.estado, cp: c0.cp, referencias: c0.referencias };
+    const key = os.map((o) => o.id).sort().join(",");
+    const kg = os.reduce((t, o) => { try { return t + (orderPiecesAndWeight(o).weightKg || 0); } catch (e) { return t; } }, 0);
+    const caja = cajaDims(CAJA_DEF) || {};
+    const v = (segCajas.get(key) || {}).v || { peso: String(Math.max(1, Math.ceil(kg - 1e-9))), largo: String(caja.largo || ""), ancho: String(caja.ancho || ""), alto: String(caja.alto || ""),
+      valor: String(Math.ceil(os.reduce((t, o) => t + (Number(o.subtotalBase != null ? o.subtotalBase : o.subtotal) || 0), 0))) };
+    segCajas.set(key, { os, dir: d, v });
+    const p = segPagado(os);
+    const faltas = segFaltas(d);
+    const dueña = (os.find((o) => o.cuentaNombre) || {}).cuentaNombre || "";
+    const inp = (k, l) => `<label>${l}<input data-seg-f="${k}" type="text" inputmode="decimal" value="${escapeHtml(v[k])}"></label>`;
+    return `<div data-seg="${escapeHtml(key)}" style="background:#fff;border:1px solid #cfe0f3;border-radius:12px;padding:10px 12px;margin:8px 0;">
+      <b>🤖 Que Claude en Chrome te haga la guía</b>
+      <div class="meta" style="margin-top:2px;">Pesa la caja, corrige estos datos si hace falta, copia el prompt y pégalo en Claude en Chrome con Envíos Perros abierto. Llena todo y se detiene antes de pagar para que tú le digas “genérala”.</div>
+      ${faltas.length ? `<div style="color:#b33660;font-size:14px;margin-top:6px;">⚠️ A su dirección le falta ${escapeHtml(faltas.join(", "))}. Pídeselo antes de hacer la guía.</div>` : ""}
+      ${d.nombre && dueña && pmNombreDistinto(d.nombre, dueña) ? `<div style="color:#b33660;font-size:14px;margin-top:6px;">⚠️ La guía sale a nombre de ${escapeHtml(d.nombre)}, pero la cuenta es de ${escapeHtml(dueña)}. Confírmalo antes.</div>` : ""}
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin-top:8px;">${inp("peso", "Peso (kg)")}${inp("largo", "Largo (cm)")}${inp("ancho", "Ancho (cm)")}${inp("alto", "Alto (cm)")}${inp("valor", "Valor a asegurar")}</div>
+      <div style="font-size:14px;margin-top:8px;">💰 Ella ya pagó <b>${formatPrice(p.total)}</b> (envío ${formatPrice(p.envio)} + seguro ${formatPrice(p.seguro)}). Para ganar mínimo ${formatPrice(GANANCIA_MIN)}, guía y seguro no deben pasar de <b>${formatPrice(p.tope)}</b>.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-seg-copiar>📋 Copiar prompt para Claude</button><a class="btn-secondary" href="${GUIA_SEGURO_URL}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;padding:8px 14px;">🔗 Abrir Envíos Perros</a></div>
+      <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:14px;">Ver el prompt</summary><textarea readonly data-seg-texto rows="12" aria-label="Prompt para Claude en Chrome" style="width:100%;font-size:14px;padding:8px;box-sizing:border-box;margin-top:6px;">${escapeHtml(segPrompt({ os, dir: d, v }))}</textarea></details>
+    </div>`;
+  }
+  document.addEventListener("input", (e) => {
+    const f = e.target.dataset && e.target.dataset.segF;
+    const box = f && e.target.closest("[data-seg]");
+    const c = box && segCajas.get(box.dataset.seg);
+    if (!c) return;
+    c.v = { ...c.v, [f]: normalizeMoneyText(e.target.value) };
+    box.querySelector("[data-seg-texto]").value = segPrompt(c);
+  });
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest("[data-seg-copiar]");
+    if (!btn) return;
+    const area = btn.closest("[data-seg]").querySelector("[data-seg-texto]");
+    const aMano = () => { area.closest("details").open = true; area.focus(); area.select(); showToast("Selecciona el texto y cópialo"); };
+    if (!navigator.clipboard) return aMano();
+    navigator.clipboard.writeText(area.value).then(() => showToast("📋 Prompt copiado: pégalo en Claude en Chrome"), aMano);
+  });
+
   function guideBlockHTML(o) {
     if (o.status !== "paid" || isEntregaPersonal(o)) return "";
-    if (conSeguro(o) && !o.trackingNumber) return avisoSeguroHTML([o]);
+    if (conSeguro(o) && !o.trackingNumber) return avisoSeguroHTML([o]) + (orderBucket(o) === "por_enviar" ? guiaSeguroHTML(segMismaCaja(o)) : "");
     if (orderBucket(o) === "guia_lista") return guiaListaHTML(o);
     const c = o.customer || {};
     return `
@@ -7766,8 +7871,9 @@ ${itemLines}
       return `<div style="background:#fdf6f9;border:2px solid #f0d5e0;border-radius:14px;padding:12px;margin-top:10px;">
         <div style="font-weight:700;">📦 Armar la caja</div>
         ${avisoSeguroHTML(segs)}
-        <div class="meta">Arma la caja con el checklist si quieres, y haz la guía en la paquetería. Después, en la tarjeta del pedido, pega el número de guía y se marca como enviado.</div>
-        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-checklist style="padding:6px 12px;font-size:13px;">✅ Checklist para armar la caja</button><button type="button" class="btn-secondary" data-pm-cancelar>Cerrar</button></div>
+        ${guiaSeguroHTML((c.orderIds || []).map((id) => allOrders.find((x) => x.id === id)).filter(Boolean), c.dir)}
+        <div class="meta">Cuando tengas la guía, pega su número en la tarjeta del pedido y se marca como enviado.</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button type="button" class="btn-primary" data-pm-checklist style="padding:6px 12px;font-size:13px;">✅ Checklist para armar la caja</button><button type="button" class="btn-secondary" data-global-go="pedidos" data-global-q="#${escapeHtml(orderNumber(segs[0]))}" style="padding:6px 12px;font-size:13px;">🧾 Pegar su número de guía ›</button><button type="button" class="btn-secondary" data-pm-cancelar>Cerrar</button></div>
       </div>`;
     }
     // paso "guia": mismo formulario de guía de Dirección americana.
