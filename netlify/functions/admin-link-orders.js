@@ -15,6 +15,7 @@
 //   POST { orderId, espera: false }       -> ya se puede enviar
 //   POST { orderId, notaCaja: "texto" }   -> nota privada de Mae: qué más hay que
 //        echar en su caja (algo que le debe, un regalo). Vacía = se quita.
+//        Cada cosa se busca sola en Stock y se aparta (ver lib/debe-stock.js).
 //   POST { orderId, notaCajaListo: ["texto", ...] } -> de esa nota, lo que ya
 //        echó en la caja (se guarda por texto, así cambiar la nota no lo revuelve)
 //   POST { orderIds, cajaEnvioId }        -> estos pedidos van en la caja de ese envío
@@ -26,8 +27,8 @@
 
 const { getOrder, listOrders, updateOrderFields } = require("./lib/blob-store.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
-
-const partesNota = (texto) => String(texto || "").split(";").map((x) => x.trim()).filter(Boolean);
+const { listStockProducts, applySheetStockDelta } = require("./lib/google-sheets.js");
+const { partesNota, planNota } = require("./lib/debe-stock.js");
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return { statusCode: 405, body: "Method Not Allowed" };
@@ -76,8 +77,13 @@ exports.handler = async (event) => {
       const o = buscar(b.orderId);
       if (!o) return json(404, { error: "No encontré ese pedido." });
       const texto = b.notaCaja.trim().slice(0, 500);
-      const listo = (o.notaCaja && Array.isArray(o.notaCaja.listo) ? o.notaCaja.listo : []).filter((x) => partesNota(texto).includes(x));
-      return json(200, { orders: [await updateOrderFields(o.id, { notaCaja: texto ? { texto, listo, at: new Date().toISOString() } : null })] });
+      // Lo que anota se aparta solo de su Stock; lo que quita, regresa.
+      const hoja = await listStockProducts({ sinCatalogo: true });
+      if (!hoja || !hoja.ok) return json(502, { error: "No pude leer tu stock. Intenta otra vez." });
+      const rows = hoja.products.map((p) => ({ sku: p.sku, nombre: p.nombre, piezas: Number(p.piezas) || 0 }));
+      const { nota, delta } = planNota(o, texto, rows);
+      if (Object.keys(delta).length) await applySheetStockDelta(delta);
+      return json(200, { orders: [await updateOrderFields(o.id, { notaCaja: nota })], delta });
     }
     if (Array.isArray(b.notaCajaListo)) {
       const o = buscar(b.orderId);
