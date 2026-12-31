@@ -5510,7 +5510,7 @@ ${itemLines}
         return { tipo: "caja", quien: g.nombre || g.email || g.tel, que: cobro ? "Esperando que pague su envío" : "Armar su caja", det: pz ? `${pz} pieza${pz === 1 ? "" : "s"}` : `${g.listo.length} paquete${g.listo.length === 1 ? "" : "s"}`, d: dias(desde), espera: cobro, attrs: `data-global-go="pm" data-global-q="${escapeHtml(g.nombre || g.email || g.tel || "")}"` };
       }).sort((a, b) => (a.espera ? 1 : 0) - (b.espera ? 1 : 0) || (b.d || 0) - (a.d || 0)).forEach((x) => out.push(x));
       swmPendientes().enviar.forEach((e) => out.push({ tipo: "caja", quien: e.name || e.email, que: e.entrega === "personal" ? "Entregarle en persona" : e.guia ? "Ya tiene guía: mandar su caja" : "Ya pagó: hacer su guía", det: e.folio, d: dias((e.pago && e.pago.paidAt) || e.updatedAt), attrs: `data-global-go="${envioEsPs(e, swmData) ? "ps" : "swm"}" data-global-q="${escapeHtml(e.folio || "")}"` }));
-      swmData.compras.filter((c) => c.status === "pagado" && !c.yaComprado).forEach((c) => out.push({ tipo: "compra", quien: c.name || c.email, que: "Comprar lo que ya pagó", det: c.folio, d: dias((c.pago && c.pago.paidAt) || c.updatedAt), attrs: `data-global-go="ps" data-global-q="${escapeHtml(c.folio || "")}"` }));
+      swmData.compras.filter((c) => c.status === "pagado" && !c.yaComprado && !psDifHecha(c)).forEach((c) => out.push({ tipo: "compra", quien: c.name || c.email, que: "Comprar lo que ya pagó", det: c.folio, d: dias((c.pago && c.pago.paidAt) || c.updatedAt), attrs: `data-global-go="ps" data-global-q="${escapeHtml(c.folio || "")}"` }));
       swmData.compras.filter((c) => c.status === "solicitud").forEach((c) => out.push({ tipo: "compra", quien: c.name || c.email, que: "Cotizarle su compra", det: c.folio, d: dias(c.createdAt), attrs: `data-global-go="ps" data-global-q="${escapeHtml(c.folio || "")}"` }));
     }
     allOrders.filter((o) => orderBucket(o) === "por_abw").forEach((o) => out.push({ tipo: "compra", quien: nombreReal(o).nombre, que: "Pedir a ABW", det: precioLimpio(o.grandTotal), d: dias(o.createdAt), attrs: `data-global-go="${pedidoTipo(o) === "corea" ? "corea" : "pedidos"}" data-global-q="#${orderNumber(o)}"` }));
@@ -7153,14 +7153,14 @@ ${itemLines}
   }
   function psPendientes() {
     const envs = swmData.envios.filter((e) => envioEsPs(e));
-    return swmData.compras.filter((c) => ["solicitud", "pagado"].includes(c.status) || (c.pago && c.pago.status === "revision")).length
+    return swmData.compras.filter((c) => (["solicitud", "pagado"].includes(c.status) && !psDifHecha(c)) || (c.pago && c.pago.status === "revision")).length
       + envs.filter((e) => ["solicitado", "pagado", "en_mexico"].includes(e.status) || (e.pago && e.pago.status === "revision")).length;
   }
 
   function swmPendientes() {
     return {
       cotizarCompra: swmData.compras.filter((c) => c.status === "solicitud"),
-      comprar: swmData.compras.filter((c) => c.status === "pagado"),
+      comprar: swmData.compras.filter((c) => c.status === "pagado" && !psDifHecha(c)),
       cotizarEnvio: swmData.envios.filter((e) => e.status === "solicitado"),
       sinDuena: swmData.paquetes.filter((p) => p.status === "sin_dueña"),
       enviar: swmData.envios.filter((e) => e.status === "pagado" || e.status === "en_mexico"),
@@ -7540,7 +7540,7 @@ ${itemLines}
     });
 
     D.compras.forEach((c) => {
-      if (!c.email || ["comprado", "cancelado"].includes(c.status)) return;
+      if (!c.email || ["comprado", "cancelado"].includes(c.status) || psDifHecha(c)) return;
       const nota = c.status === "solicitud" ? "🆕 hay que cotizarle" : c.status === "cotizado" ? `💳 falta su pago (${formatPrice(c.cotizacion ? c.cotizacion.total : 0)})` : "🛒 ya pagó: hay que comprarlo";
       E({ tipo: "compra", id: c.id, c, fecha: c.createdAt, email: pmEmail(c.email), tel: pmTel(c.phone), nombre: c.name || "", titulo: `🛍️ Compra ${c.folio}`, detalle: c.tienda || "compra por ella", estado: "falta", nota, go: { go: "ps", q: c.folio } });
     });
@@ -7643,7 +7643,9 @@ ${itemLines}
   }
 
   const pmBuscar = (g, q) => buscaEnTodo([g.nombre, g.email, g.tel, g.casillero], q) || g.entradas.some((x) => (x.tipo === "pedido" ? matchesSearch(x.o, q) : x.tipo === "paquete" || x.tipo === "envio" ? swmMatches(x.p || x.e, q) : x.tipo === "apartado" ? buscaEnTodo([x.a.folio, x.a.name, x.a.phone, x.a.email, ...Object.values(x.a.direccion || {}), ...(x.a.items || []).map((it) => `${it.marca || ""} ${it.nombre || ""} ${it.variante || ""}`)], q) : buscaEnTodo([x.titulo, x.detalle], q)));
-  const pmPorMandarN = () => pmGrupos().filter((g) => g.listo.length || g.pidio).length;
+  // Una caja por clienta (y dirección), aunque lleve varios pedidos. Quien pidió
+  // "todo junto" pero todavía no tiene nada listo no cuenta: sale en "Todavía falta algo".
+  const pmPorMandarN = () => pmGrupos().filter((g) => g.listo.length).length;
 
   const pmSeleccion = (g) => g.listo.filter((x) => !pmDesmarcados.has(`${x.tipo}:${x.id}`));
 
@@ -7909,7 +7911,7 @@ ${itemLines}
     const todos = pmGrupos();
     actualizarGloboPm();
     const FILTROS = [
-      ["listas", "✅ Listas para mandar", (g) => g.listo.length || g.pidio],
+      ["listas", "✅ Listas para mandar", (g) => g.listo.length],
       ["guia", "🧾 Guía lista, falta empacar", (g) => g.guia.length],
       ["personal", "📍 Entrega personal", (g) => g.personal.length],
       ["guardadas", "🧺 No mandar todavía", (g) => g.guardado.length],
@@ -8350,9 +8352,14 @@ ${itemLines}
     const m = swmData.compras.find((x) => x.id === c.diferenciaDeId);
     return m && m !== c ? m : null;
   }
+  // Diferencia ya pagada de una compra que Mae ya hizo: no hay nada que comprar.
+  function psDifHecha(c) {
+    const m = c.status === "pagado" && psPrincipal(c);
+    return !!m && m.status === "comprado";
+  }
   function psFasesDe(c) {
     if (c.status === "cancelado") return [];
-    if (c.status === "comprado" && psPrincipal(c)) return psFasesDe(psPrincipal(c));
+    if ((c.status === "comprado" || psDifHecha(c)) && psPrincipal(c)) return psFasesDe(psPrincipal(c));
     if (c.status === "pagado") return ["pedir"];
     if (c.status !== "comprado") return [];
     const ps = psPaquetes(c).filter((p) => p.status !== "cancelado");
