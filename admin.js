@@ -4468,17 +4468,43 @@ PASOS
   /* Nota privada de Mae en un pedido: qué más va en la caja (algo que le debe
      a la clienta, un regalo). Sale en el pedido, en Por enviar y en el
      checklist. Cada renglón se separa con punto y coma. */
+  const debePartes = (o) => String((o && o.notaCaja && o.notaCaja.texto) || "").split(";").map((x) => x.trim()).filter(Boolean);
+  const debeListo = (o) => (o && o.notaCaja && o.notaCaja.listo) || [];
+  const debeFalta = (o) => debePartes(o).filter((x) => !debeListo(o).includes(x)).length;
   function notaCajaHTML(o, { boton = true } = {}) {
-    const texto = (o && o.notaCaja && o.notaCaja.texto) || "";
-    if (!texto) return "";
-    const partes = texto.split(/\s*;\s*/).filter(Boolean);
-    return `<div class="nota-caja" style="background:#fff7df;border:2px solid #f0cf7a;border-radius:12px;padding:10px 12px;margin:8px ${boton ? "0" : "16px"};font-size:14px;color:#5c4300;">
-      <b>📌 Agrega también a su caja:</b>
-      <ul style="margin:4px 0 0;padding-left:20px;">${partes.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
-      ${boton ? `<button type="button" class="btn-link" data-nota-caja="${escapeHtml(o.id)}" style="margin-top:6px;font-size:13px;background:none;border:none;padding:0;color:#8a5a00;text-decoration:underline;cursor:pointer;">✏️ Cambiar o quitar</button>` : ""}
+    const partes = debePartes(o);
+    if (!partes.length) return "";
+    const faltan = debeFalta(o);
+    return `<div class="debe-caja${faltan ? "" : " listo"}" data-debe-caja="${escapeHtml(o.id)}">
+      <div class="debe-t"><b>${faltan ? "📌 Le sigues debiendo" : "✅ Lo que le debías ya va en la caja"}</b>${faltan ? `<span>${partes.length - faltan} de ${partes.length}</span>` : ""}</div>
+      ${partes.map((x, i) => { const ok = debeListo(o).includes(x); return `<button type="button" class="debe-i${ok ? " ok" : ""}" data-debe="${escapeHtml(o.id)}:${i}" aria-pressed="${ok}"><span>${escapeHtml(x)}</span><i aria-hidden="true">${ok ? "✓" : ""}</i></button>`; }).join("")}
+      ${boton ? `<button type="button" class="debe-ed" data-nota-caja="${escapeHtml(o.id)}">✏️ Cambiar o quitar</button>` : ""}
     </div>`;
   }
   const notaCajaBotonHTML = (o) => (o.status !== "paid" || o.trackingNumber || (o.notaCaja && o.notaCaja.texto) ? "" : `<button type="button" class="btn-secondary" data-nota-caja="${escapeHtml(o.id)}" style="padding:4px 10px;font-size:12px;">📌 Anotar algo que le debo</button>`);
+  // Palomear algo que le debía: se ve al instante en todos lados y se guarda solo.
+  const debePinta = (o) => document.querySelectorAll(`[data-debe-caja="${CSS.escape(o.id)}"]`).forEach((el) => {
+    el.outerHTML = notaCajaHTML(o, { boton: Boolean(el.querySelector("[data-nota-caja]")) });
+  });
+  const debeCola = new Map(); // id -> último guardado, para que no se crucen si palomea rápido
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest("[data-debe]");
+    if (!btn) return;
+    const [id, i] = btn.dataset.debe.split(":");
+    const o = allOrders.find((x) => x.id === id);
+    const txt = debePartes(o)[Number(i)];
+    if (!txt) return;
+    const antes = debeListo(o);
+    const listo = antes.includes(txt) ? antes.filter((x) => x !== txt) : [...antes, txt];
+    o.notaCaja = { ...o.notaCaja, listo };
+    debePinta(o);
+    if (pack && document.querySelector(".pack-sheet")) packRender();
+    debeCola.set(id, (debeCola.get(id) || Promise.resolve()).then(() => pmApi("admin-link-orders", { orderId: id, notaCajaListo: listo })).catch((err) => {
+      const ya = allOrders.find((x) => x.id === id);
+      if (ya && ya.notaCaja) { ya.notaCaja = { ...ya.notaCaja, listo: antes }; debePinta(ya); }
+      showToast(err.message || "No se guardó. Intenta otra vez.");
+    }));
+  });
   document.addEventListener("click", async (e) => {
     const btn = e.target.closest && e.target.closest("[data-nota-caja]");
     if (!btn) return;
@@ -4990,6 +5016,8 @@ PASOS
     const { total, listos } = packTotals();
     const pct = total ? Math.round((listos / total) * 100) : 0;
     const completo = total > 0 && listos >= total;
+    const debe = orders.reduce((t, o) => t + debeFalta(o), 0);
+    const todoTxt = debe ? `📌 Los productos ya están; falta ${debe === 1 ? "1 cosa" : `${debe} cosas`} que le debes` : "🎉 ¡Todo está en la caja!";
     const quien = orders[0] && orders[0].customer && orders[0].customer.name ? orders[0].customer.name : "";
 
     if (pack.paso === "faltan") return packRenderFaltan(el, orders);
@@ -5007,7 +5035,7 @@ PASOS
         <button type="button" class="pack-x" data-pack-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div>
       <div class="pack-progress"><i style="width:${pct}%"></i></div>
-      <div class="pack-count">${cajasHechas.length ? `📦 Caja ${cajasHechas.length + 1}: <b>${libres} pieza${libres === 1 ? "" : "s"}</b> palomeadas · ${cajasHechas.map((c) => `Caja ${c.n} cerrada (${c.piezas})`).join(" · ")} · faltan ${total - listos}` : completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
+      <div class="pack-count">${cajasHechas.length ? `📦 Caja ${cajasHechas.length + 1}: <b>${libres} pieza${libres === 1 ? "" : "s"}</b> palomeadas · ${cajasHechas.map((c) => `Caja ${c.n} cerrada (${c.piezas})`).join(" · ")} · faltan ${total - listos}` : completo ? todoTxt : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
       ${orders.map((o) => notaCajaHTML(o, { boton: false })).join("")}
       ${packBuscadorHTML()}
       <div class="pack-list">
@@ -5030,7 +5058,7 @@ PASOS
       <div class="pack-foot">
         ${cerrarCajaHTML}
         ${completo
-          ? (cerrarCajaHTML ? "" : `<button type="button" class="btn-primary" data-pack-close>✅ Listo, ya está todo</button>`)
+          ? (cerrarCajaHTML ? "" : `<button type="button" class="btn-primary" data-pack-close>${debe ? "Cerrar (falta lo que le debes)" : "✅ Listo, ya está todo"}</button>`)
           : orders.length || packAps().length ? `<button type="button" class="btn-secondary pack-falta" data-pack-faltan>⚠️ No encontré algo / me falta</button>` : ""}
         ${deshacerCajaHTML}
         <span class="meta">${pack.cajaKey && !cajasHechas.length && !completo ? "¿No cabe todo en una caja? Palomea lo que sí cupo y toca “Cerrar caja 1”. " : ""}Se guarda solo: puedes cerrar y seguir después.</span>
@@ -5045,7 +5073,7 @@ PASOS
         <button type="button" class="pack-x" data-pack-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div>
       <div class="pack-progress"><i style="width:${pct}%"></i></div>
-      <div class="pack-count">${completo ? "🎉 ¡Todo está en la caja!" : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
+      <div class="pack-count">${completo ? todoTxt : `${listos} de ${total} piezas en la caja · toca cada producto cuando lo eches`}</div>
       ${orders.map((o) => notaCajaHTML(o, { boton: false })).join("")}
       ${packBuscadorHTML()}
       <div class="pack-list">
@@ -5065,7 +5093,7 @@ PASOS
       </div>
       <div class="pack-foot">
         ${completo
-          ? `<button type="button" class="btn-primary" data-pack-close>✅ Listo, ya está todo</button>`
+          ? `<button type="button" class="btn-primary" data-pack-close>${debe ? "Cerrar (falta lo que le debes)" : "✅ Listo, ya está todo"}</button>`
           : `<button type="button" class="btn-secondary pack-falta" data-pack-faltan>⚠️ No encontré algo / me falta</button>`}
         <span class="meta">Se guarda solo: puedes cerrar y seguir después.</span>
       </div>

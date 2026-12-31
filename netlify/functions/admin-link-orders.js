@@ -15,6 +15,8 @@
 //   POST { orderId, espera: false }       -> ya se puede enviar
 //   POST { orderId, notaCaja: "texto" }   -> nota privada de Mae: qué más hay que
 //        echar en su caja (algo que le debe, un regalo). Vacía = se quita.
+//   POST { orderId, notaCajaListo: ["texto", ...] } -> de esa nota, lo que ya
+//        echó en la caja (se guarda por texto, así cambiar la nota no lo revuelve)
 //   POST { orderIds, cajaEnvioId }        -> estos pedidos van en la caja de ese envío
 //        de Dirección americana (se marcan enviados cuando el envío sale con guía);
 //        cajaEnvioId: null los saca de la caja
@@ -24,6 +26,8 @@
 
 const { getOrder, listOrders, updateOrderFields } = require("./lib/blob-store.js");
 const { checkAdminKey } = require("./lib/admin-auth.js");
+
+const partesNota = (texto) => String(texto || "").split(";").map((x) => x.trim()).filter(Boolean);
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return { statusCode: 405, body: "Method Not Allowed" };
@@ -72,7 +76,14 @@ exports.handler = async (event) => {
       const o = buscar(b.orderId);
       if (!o) return json(404, { error: "No encontré ese pedido." });
       const texto = b.notaCaja.trim().slice(0, 500);
-      return json(200, { orders: [await updateOrderFields(o.id, { notaCaja: texto ? { texto, at: new Date().toISOString() } : null })] });
+      const listo = (o.notaCaja && Array.isArray(o.notaCaja.listo) ? o.notaCaja.listo : []).filter((x) => partesNota(texto).includes(x));
+      return json(200, { orders: [await updateOrderFields(o.id, { notaCaja: texto ? { texto, listo, at: new Date().toISOString() } : null })] });
+    }
+    if (Array.isArray(b.notaCajaListo)) {
+      const o = buscar(b.orderId);
+      if (!o || !o.notaCaja || !o.notaCaja.texto) return json(404, { error: "Ese pedido no tiene nada anotado." });
+      const listo = partesNota(o.notaCaja.texto).filter((x) => b.notaCajaListo.map(String).includes(x));
+      return json(200, { orders: [await updateOrderFields(o.id, { notaCaja: { ...o.notaCaja, listo } })] });
     }
 
     if (typeof b.espera === "boolean") {
