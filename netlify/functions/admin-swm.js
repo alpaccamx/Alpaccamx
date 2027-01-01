@@ -183,6 +183,9 @@ exports.handler = async (event) => {
           // Si ya estaba recibido, la hora de llegada también corrige "llegó".
           if (llego && p.status === "recibido" && !p.enMexicoAt) p.receivedAt = p.llegoDireccionAt;
           if (cobrar) { p.registroTardio = true; p.cargoSinRegistro = CARGO_SIN_REGISTRO; }
+          // sinGuia: sí lo registró a tiempo, pero nunca puso su guía (ej. escribió
+          // el número de pedido). Así la clienta ve el motivo correcto.
+          if (cobrar && b.sinGuia === true) p.llegoSinGuia = true;
           else if (p.registroTardio) { delete p.registroTardio; if (p.origen !== "sin_registro") delete p.cargoSinRegistro; }
           push(p, "llegada_registro", { llegoAt: p.llegoDireccionAt || null, cobrar });
           return p;
